@@ -651,4 +651,6 @@
     <string name="speech_audio_busy">Audio focus unavailable. Try again shortly.</string>
     <string name="speech_playback_failed">Speech failed. Check your speech engine, voice data and connection, then retry.</string>
     <string name="speech_reader_unavailable">Unable to read this chapter. Navigate to the text and retry.</string>
+    <string name="rs_toc_expand">Expand section</string>
+    <string name="rs_toc_collapse">Collapse section</string>
 </resources>

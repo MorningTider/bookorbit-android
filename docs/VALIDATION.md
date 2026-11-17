@@ -240,3 +240,8 @@ custom.7采集107帧，输入至起动61.82ms，总帧中位数17.14ms、P95为3
 
 - full安装包为`app/build/outputs/custom/BookOrbit-0.9.0-custom.2-zh-CN.apk`，SHA-256为`a221b2b6c06ba1bfafb9f55d25c5f12917d255aec0e90e27d60b9c0bb2b5638a`，大小31275577字节。
 - fdroid安装包为`app/build/outputs/custom/BookOrbit-0.9.0-custom.2-fdroid-zh-CN.apk`，SHA-256为`208a5a1651d36c4357a001871e8041528a08bfef770952ffaa4c9f46f0fc1d0f`，大小28590489字节。
+
+
+## 2026-11-17 多层级目录
+
+FullDebug 的 ReaderContentsTest 定向测试及 assembleFullDebug 通过，覆盖原有 10000 条目录稳定位置、无链接分组、三层折叠、搜索祖先与倒序。未执行真机交互验收。产物为调试 APK。

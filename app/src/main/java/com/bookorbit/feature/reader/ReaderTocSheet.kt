@@ -11,6 +11,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.MyLocation
 import androidx.compose.material.icons.filled.Search
@@ -42,18 +44,36 @@ data class ReaderContentsEntry(
     val href: String,
     val depth: Int,
     val position: Int,
+    val ancestors: List<Int> = emptyList(),
+    val hasChildren: Boolean = false,
 )
 
-fun readerContents(items: List<TocItem>): List<ReaderContentsEntry> {
-    val pending = ArrayDeque<Pair<TocItem, Int>>()
-    items.asReversed().forEach { pending.addLast(it to 0) }
+fun readerContents(items: List<TocItem>, includeGroups: Boolean = false): List<ReaderContentsEntry> {
+    val pending = ArrayDeque<Triple<TocItem, Int, List<Int>>>()
+    items.asReversed().forEach { pending.addLast(Triple(it, 0, emptyList())) }
     return buildList {
         while (pending.isNotEmpty()) {
-            val (item, depth) = pending.removeLast()
-            item.href?.let { add(ReaderContentsEntry(item.label, it, depth, size)) }
-            item.subitems.asReversed().forEach { pending.addLast(it to depth + 1) }
+            val (item, depth, ancestors) = pending.removeLast()
+            val included = item.href != null || (includeGroups && item.subitems.isNotEmpty())
+            val position = size
+            if (included) add(ReaderContentsEntry(item.label, item.href.orEmpty(), depth, position, ancestors, item.subitems.isNotEmpty()))
+            val parents = if (included) ancestors + position else ancestors
+            item.subitems.asReversed().forEach { pending.addLast(Triple(it, depth + 1, parents)) }
         }
     }
+}
+
+fun visibleReaderContents(
+    entries: List<ReaderContentsEntry>, expanded: Set<Int>, query: String, reversed: Boolean,
+): List<ReaderContentsEntry> {
+    val search = query.trim()
+    val visible = if (search.isEmpty()) entries.filter { item -> item.ancestors.all { it in expanded } }
+        else {
+            val matches = entries.filter { it.label.contains(search, ignoreCase = true) }
+            val positions = matches.flatMap { it.ancestors + it.position }.toHashSet()
+            entries.filter { it.position in positions }
+        }
+    return if (reversed) visible.asReversed() else visible
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -74,16 +94,17 @@ fun ReaderTocSheet(
     annotations: List<BookAnnotation> = emptyList(),
     onBookDetails: (() -> Unit)? = null,
 ) {
-    val flat = remember(toc) { readerContents(toc) }
+    val flat = remember(toc) { readerContents(toc, includeGroups = true) }
     var query by rememberSaveable { mutableStateOf("") }
     var tab by rememberSaveable { mutableIntStateOf(1) }
     var searching by rememberSaveable { mutableStateOf(false) }
     var reversed by rememberSaveable { mutableStateOf(false) }
-    val matching =
-        remember(flat, query, reversed) {
-            val entries = flat.filter { it.label.contains(query.trim(), ignoreCase = true) }
-            if (reversed) entries.asReversed() else entries
-        }
+    var expandedPositions by rememberSaveable(bookId) {
+        mutableStateOf(flat.firstOrNull { it.href == currentHref }?.ancestors.orEmpty())
+    }
+    val matching = remember(flat, query, reversed, expandedPositions) {
+        visibleReaderContents(flat, expandedPositions.toSet(), query, reversed)
+    }
     val currentIndex = matching.indexOfFirst { it.href == currentHref }.coerceAtLeast(0)
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = currentIndex)
     val scope = rememberCoroutineScope()
@@ -197,8 +218,15 @@ fun ReaderTocSheet(
                         )
                     }
                     IconButton(
-                        onClick = { scope.launch { listState.animateScrollToItem(currentIndex) } },
-                        enabled = matching.any { it.href == currentHref },
+                        onClick = {
+                            val current = flat.firstOrNull { it.href == currentHref }
+                            if (current != null) {
+                                expandedPositions = (expandedPositions + current.ancestors).distinct()
+                                val entries = visibleReaderContents(flat, expandedPositions.toSet(), query, reversed)
+                                scope.launch { listState.animateScrollToItem(entries.indexOfFirst { it.position == current.position }.coerceAtLeast(0)) }
+                            }
+                        },
+                        enabled = flat.any { it.href == currentHref },
                     ) {
                         Icon(
                             Icons.Default.MyLocation,
@@ -270,7 +298,10 @@ fun ReaderTocSheet(
                                 Row(
                                     Modifier.fillMaxWidth()
                                         .semantics { this.selected = selected }
-                                        .clickable { onSelect(item.href) }
+                                        .clickable {
+                                            if (item.href.isNotBlank()) onSelect(item.href)
+                                            else if (item.hasChildren) expandedPositions = if (item.position in expandedPositions) expandedPositions - item.position else expandedPositions + item.position
+                                        }
                                         .padding(
                                             start = 22.dp + (item.depth.coerceAtMost(4) * 12).dp,
                                             end = 20.dp,
@@ -279,6 +310,15 @@ fun ReaderTocSheet(
                                         ),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
+                                    if (item.hasChildren) {
+                                        val expanded = item.position in expandedPositions || query.isNotBlank()
+                                        IconButton(onClick = {
+                                            query = ""
+                                            expandedPositions = if (item.position in expandedPositions) expandedPositions - item.position else expandedPositions + item.position
+                                        }) {
+                                            Icon(if (expanded) Icons.Default.ExpandMore else Icons.Default.ChevronRight, stringResource(if (expanded) R.string.rs_toc_collapse else R.string.rs_toc_expand))
+                                        }
+                                    }
                                     if (selected)
                                         Icon(
                                             Icons.Default.MyLocation,

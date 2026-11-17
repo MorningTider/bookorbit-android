@@ -180,3 +180,8 @@ BA-C34接入Android TextToSpeech，EPUB与TXT均从当前CFI位置开始，支�
 BA-C38增加后台分页的交互门控。触摸按住与原生纸张动画共同阻止隐藏章节排版，最后输入750毫秒后自动继续。隐藏页面继续暂停测量。保留字号、字体、粗体、标题就绪及整本页码计算。
 
 语音与焦点行为依据Android平台API实施。[TextToSpeech](https://developer.android.com/reference/android/speech/tts/TextToSpeech)、[音频焦点](https://developer.android.com/media/optimize/audio-focus)。
+
+
+## 2026-11-17 多层级目录折叠
+
+阅读器目录保留 EPUB 父子关系，支持有链接及无链接的父目录展开与收起。折叠按钮与章节跳转独立，搜索显示命中条目及祖先，定位当前章节展开其全部祖先。以目录位置区分重复标题及重复链接。
