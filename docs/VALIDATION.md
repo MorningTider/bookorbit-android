@@ -245,3 +245,6 @@ custom.7采集107帧，输入至起动61.82ms，总帧中位数17.14ms、P95为3
 ## 2026-11-17 多层级目录
 
 FullDebug 的 ReaderContentsTest 定向测试及 assembleFullDebug 通过，覆盖原有 10000 条目录稳定位置、无链接分组、三层折叠、搜索祖先与倒序。未执行真机交互验收。产物为调试 APK。
+
+
+2026-11-17 正式构建方式为 `assembleFullRelease -PbookorbitCustomRelease=true`，版本 0.9.0-custom.3、版本码 903、应用标识 com.bookorbit.compat。Release 关闭调试并启用 R8 与资源压缩，lintVital 通过。沿用旧中文包本机证书，SHA256 bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983，证书名称仍为 Android Debug。APK SHA256 e84628c6dd34621b867bdf931dbbfb94d611e7f66ca2054719da00bbe6131bad。真机覆盖安装待用户验证。
