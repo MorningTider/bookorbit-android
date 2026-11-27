@@ -47,6 +47,10 @@ class BookDetailViewModel @Inject constructor(
         val logError: Boolean = false,
         val statusUpdating: Boolean = false,
         val ratingUpdating: Boolean = false,
+        val follow: com.bookorbit.core.model.BookFollowResponse? = null,
+        val serializationBadge: com.bookorbit.core.model.SerializationBadge? = null,
+        val followBusy: Boolean = false,
+        val followError: Boolean = false,
     )
 
     data class CollectionsState(
@@ -63,6 +67,12 @@ class BookDetailViewModel @Inject constructor(
 
     val canRate: Boolean = session.currentUser?.let {
         it.isSuperuser || EDIT_METADATA_PERMISSION in it.permissions
+    } ?: false
+
+    val canManageFollow: Boolean = session.currentUser?.let {
+        it.isSuperuser || it.permissions.any { permission ->
+            permission in setOf("library_upload", "book_request_self_fulfill", "library_edit_metadata")
+        }
     } ?: false
 
     private var localAtFetch: Map<Int, com.bookorbit.core.db.ReaderProgressEntity>? = null
@@ -112,7 +122,70 @@ class BookDetailViewModel @Inject constructor(
         }
     }
 
+    fun refreshFollow() {
+        viewModelScope.launch {
+            try {
+                val badge = repo.serialization(bookId)
+                _ui.update { it.copy(serializationBadge = badge) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) { }
+        }
+        viewModelScope.launch {
+            try {
+                val response = repo.follow(bookId)
+                _ui.update { it.copy(follow = response, followError = false) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(followError = true) }
+            }
+        }
+    }
+
+    fun saveFollow(settings: com.bookorbit.core.model.BookFollowSettings) {
+        if (!canManageFollow || _ui.value.followBusy) return
+        _ui.update { it.copy(followBusy = true, followError = false) }
+        viewModelScope.launch {
+            try {
+                val response = repo.saveFollow(bookId, settings)
+                val book = repo.detail(bookId)
+                _ui.update { it.copy(follow = response, book = book) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(followError = true) }
+            } finally {
+                _ui.update { it.copy(followBusy = false) }
+            }
+        }
+    }
+
+    fun checkFollow() = runFollow("check")
+
+    fun updateFollow() = runFollow("update")
+
+    private fun runFollow(operation: String) {
+        if (!canManageFollow) return
+        if (_ui.value.followBusy) return
+        _ui.update { it.copy(followBusy = true, followError = false) }
+        viewModelScope.launch {
+            try {
+                repo.runFollow(bookId, operation)
+                val response = repo.follow(bookId)
+                _ui.update { it.copy(follow = response) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(followError = true) }
+            } finally {
+                _ui.update { it.copy(followBusy = false) }
+            }
+        }
+    }
+
     fun refreshReadingState() {
+        refreshFollow()
         viewModelScope.launch {
             val book = _ui.value.book ?: return@launch
             val snapshot = repo.localProgress(book.files.map { it.id }).associateBy { it.fileId }

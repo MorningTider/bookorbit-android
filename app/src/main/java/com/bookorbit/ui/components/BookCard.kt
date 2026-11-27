@@ -86,6 +86,18 @@ fun BookCard(
                 }
             }
 
+            val badge = book.serializationBadge
+            if (badge?.unreadUpdate == true || badge?.status == "ongoing") {
+                androidx.compose.material3.Surface(
+                    modifier = Modifier.align(androidx.compose.ui.Alignment.TopStart).padding(8.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Text(stringResource(if (badge.unreadUpdate) R.string.card_updated else R.string.follow_ongoing),
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall)
+                }
+            }
             if (primaryFormat != null) {
                 Text(
                     primaryFormat.uppercase(),

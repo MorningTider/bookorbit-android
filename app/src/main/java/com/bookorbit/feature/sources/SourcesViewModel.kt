@@ -36,6 +36,8 @@ constructor(
         val searching: Boolean = false,
         val searched: Boolean = false,
         val busy: Boolean = false,
+        val selectedJobs: Set<Int> = emptySet(),
+        val bulkResults: List<SourceBulkItem> = emptyList(),
         val sources: List<String> = emptyList(),
         val libraries: List<Library> = emptyList(),
         val libraryId: Int? = null,
@@ -294,6 +296,30 @@ constructor(
 
     fun retry(job: SourceJob) = action {
         api.retrySourceJob(job.id)
+        refreshJobs()
+    }
+
+    val canDeleteBooks: Boolean
+        get() = session.currentUser?.let { it.isSuperuser || "library_delete_books" in it.permissions } == true
+
+    fun selectJob(id: Int) {
+        if (state.value.busy) return
+        _state.update {
+            val selected = it.selectedJobs
+            it.copy(selectedJobs = if (id in selected) selected - id else if (selected.size < 25) selected + id else selected)
+        }
+    }
+
+    fun bulkJobs(ids: List<Int>, operation: String) = action {
+        require(ids.isNotEmpty() && ids.size <= 25)
+        val request = SourceBulkRequest(ids, operation, true)
+        val result = if (operation in setOf("delete-books", "delete-both")) {
+            api.bulkSourceBooks(request)
+        } else api.bulkSourceJobs(request)
+        _state.update { it.copy(
+            selectedJobs = it.selectedJobs - result.results.filter { row -> row.outcome == "completed" }.map { row -> row.id }.toSet(),
+            bulkResults = result.results,
+        ) }
         refreshJobs()
     }
 

@@ -114,3 +114,7 @@ data class SourceAcquisition(
 @Serializable data class FileVersion(val sha256: String)
 
 @Serializable data class SourceDestination(val libraryId: Int? = null, val folderId: Int? = null)
+
+@Serializable data class SourceBulkRequest(val ids: List<Int>, val action: String, val confirmed: Boolean)
+@Serializable data class SourceBulkItem(val id: Int, val outcome: String, val message: String? = null, val reason: String? = null)
+@Serializable data class SourceBulkResult(val results: List<SourceBulkItem>)

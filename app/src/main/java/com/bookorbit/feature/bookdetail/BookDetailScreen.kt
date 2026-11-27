@@ -67,6 +67,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.bookorbit.R
 import com.bookorbit.core.model.BookAnnotation
+import com.bookorbit.core.model.followVisible
 import com.bookorbit.core.model.BookDetail
 import com.bookorbit.core.model.BookFiles
 import com.bookorbit.feature.reader.highlightColor
@@ -90,6 +91,14 @@ fun BookDetailScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val collections by vm.collections.collectAsStateWithLifecycle()
+    androidx.compose.runtime.LaunchedEffect(ui.follow?.job?.status) {
+        if (ui.follow?.job?.status in listOf("queued", "running")) {
+            while (true) {
+                kotlinx.coroutines.delay(2_000)
+                vm.refreshFollow()
+            }
+        }
+    }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refreshReadingState()
     }
@@ -201,12 +210,22 @@ private fun BookDetailContent(
     val download by vm.downloadState.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        DetailHero(book, onAuthorClick = onAuthorClick, onSeriesClick = onSeriesClick)
+        DetailHero(book, onAuthorClick = onAuthorClick, onSeriesClick = onSeriesClick, badge = ui.serializationBadge)
 
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
             DownloadControl(download, onStartDownload, vm::removeDownload)
         }
 
+        if (book.linkedBooks.isNotEmpty()) {
+            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(stringResource(R.string.detail_other_editions), style = MaterialTheme.typography.titleMedium)
+                book.linkedBooks.forEach { edition ->
+                    androidx.compose.material3.TextButton(onClick = { onBookClick(edition.bookId) }) {
+                        Text(edition.label())
+                    }
+                }
+            }
+        }
         FormatChips(book, ui.fileProgress)
         androidx.compose.material3.TextButton(
             onClick = { reviews = true },
@@ -215,6 +234,8 @@ private fun BookDetailContent(
             Text(stringResource(R.string.comments_reviews))
         }
 
+        val showFollow = ui.follow?.followVisible == true
+        if (!showFollow && tab == 4) tab = 0
         val tabs =
             listOf(
                 stringResource(R.string.detail_tab_details),
@@ -223,7 +244,7 @@ private fun BookDetailContent(
                     stringResource(R.string.detail_tab_highlights_n, ui.highlights.size)
                 else stringResource(R.string.detail_tab_highlights),
                 stringResource(R.string.detail_tab_reading_log),
-            )
+            ) + if (showFollow) listOf(stringResource(R.string.follow_title)) else emptyList()
         androidx.compose.material3.ScrollableTabRow(
             selectedTabIndex = tab,
             edgePadding = 12.dp,
@@ -252,6 +273,7 @@ private fun BookDetailContent(
                 )
             1 -> FilesTab(book)
             2 -> HighlightsTab(ui.highlights)
+            4 -> FollowPanel(ui, vm)
             else ->
                 ReadingLogPanel(
                     ui.readingLog,
@@ -273,6 +295,7 @@ internal fun DetailHero(
     book: BookDetail,
     onAuthorClick: (Int, String) -> Unit,
     onSeriesClick: (Int, String) -> Unit,
+    badge: com.bookorbit.core.model.SerializationBadge? = null,
 ) {
     Row(
         Modifier.fillMaxWidth()
@@ -287,12 +310,21 @@ internal fun DetailHero(
             .padding(20.dp),
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
+        Box {
         AsyncImage(
             LocalImageUrls.current.cover(book.id),
             contentDescription = book.title,
             contentScale = ContentScale.Crop,
             modifier = Modifier.size(108.dp, 162.dp).clip(RoundedCornerShape(10.dp)),
         )
+            if (badge?.unreadUpdate == true || badge?.status == "ongoing") {
+                Surface(modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primaryContainer) {
+                    Text(stringResource(if (badge.unreadUpdate) R.string.card_updated else R.string.follow_ongoing),
+                        Modifier.padding(horizontal = 6.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                }
+            }
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 book.title ?: stringResource(R.string.card_unknown_title),

@@ -45,7 +45,8 @@ fun SourcesScreen(onBookClick: (Int) -> Unit, vm: SourcesViewModel = hiltViewMod
         if (!state.loading) owner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { vm.poll() }
     }
     var chooseLibrary by remember { mutableStateOf(false) }
-    var deleting by remember { mutableStateOf<SourceJob?>(null) }
+    var deleting by remember { mutableStateOf<List<Int>?>(null) }
+    var deleteAction by remember { mutableStateOf<String?>(null) }
     if (chooseLibrary)
         AlertDialog(
             onDismissRequest = { chooseLibrary = false },
@@ -70,23 +71,41 @@ fun SourcesScreen(onBookClick: (Int) -> Unit, vm: SourcesViewModel = hiltViewMod
                 }
             },
         )
-    deleting?.let { job ->
+    deleting?.let { ids ->
         AlertDialog(
-            onDismissRequest = { deleting = null },
+            onDismissRequest = { deleting = null; deleteAction = null },
             title = { Text(stringResource(R.string.sources_delete)) },
-            text = { Text(stringResource(R.string.sources_delete_hint)) },
-            confirmButton = {
-                TextButton(
-                    onClick = {
-                        vm.delete(job)
-                        deleting = null
+            text = {
+                Column {
+                    if (deleteAction == null) {
+                        Text(stringResource(R.string.sources_delete_choose))
+                        listOf(
+                            "delete-records" to R.string.sources_delete_records,
+                            "delete-books" to R.string.sources_delete_books,
+                            "delete-both" to R.string.sources_delete_both,
+                        ).forEach { (action, label) ->
+                            if (action == "delete-records" || vm.canDeleteBooks) {
+                                TextButton(onClick = { deleteAction = action }) { Text(stringResource(label)) }
+                            }
+                        }
+                    } else {
+                        Text(stringResource(when (deleteAction) {
+                            "delete-books" -> R.string.sources_delete_books_confirm
+                            "delete-both" -> R.string.sources_delete_both_confirm
+                            else -> R.string.sources_delete_hint
+                        }))
                     }
-                ) {
-                    Text(stringResource(R.string.sources_delete))
                 }
             },
+            confirmButton = {
+                if (deleteAction != null) TextButton(onClick = {
+                    vm.bulkJobs(ids, deleteAction!!)
+                    deleting = null
+                    deleteAction = null
+                }, enabled = !state.busy) { Text(stringResource(R.string.sources_delete)) }
+            },
             dismissButton = {
-                TextButton(onClick = { deleting = null }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { deleting = null; deleteAction = null }) { Text(stringResource(R.string.cancel)) }
             },
         )
     }
@@ -219,6 +238,18 @@ fun SourcesScreen(onBookClick: (Int) -> Unit, vm: SourcesViewModel = hiltViewMod
         }
         item {
             Text(stringResource(R.string.sources_jobs), style = MaterialTheme.typography.titleLarge)
+            Text(stringResource(R.string.sources_bulk_limit))
+            Row {
+                TextButton(onClick = { vm.bulkJobs(state.selectedJobs.toList(), "retry") }, enabled = state.selectedJobs.isNotEmpty() && !state.busy) {
+                    Text(stringResource(R.string.sources_bulk_retry, state.selectedJobs.size))
+                }
+                TextButton(onClick = { deleting = state.selectedJobs.toList(); deleteAction = null }, enabled = state.selectedJobs.isNotEmpty() && !state.busy) {
+                    Text(stringResource(R.string.sources_bulk_delete, state.selectedJobs.size))
+                }
+            }
+            state.bulkResults.filter { it.outcome != "completed" }.forEach { result ->
+                Text("#${result.id}: ${result.message ?: result.reason ?: result.outcome}", color = MaterialTheme.colorScheme.error)
+            }
             TextButton(onClick = { vm.latestJobs() }) {
                 Text(stringResource(R.string.sources_reload))
             }
@@ -227,7 +258,12 @@ fun SourcesScreen(onBookClick: (Int) -> Unit, vm: SourcesViewModel = hiltViewMod
         items(state.jobs, key = { "job-${it.id}" }) { job ->
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(job.title, style = MaterialTheme.typography.titleMedium)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Checkbox(checked = job.id in state.selectedJobs,
+                            onCheckedChange = { vm.selectJob(job.id) },
+                            enabled = !state.busy && (job.id in state.selectedJobs || state.selectedJobs.size < 25))
+                        Text(job.title, style = MaterialTheme.typography.titleMedium)
+                    }
                     Text(sourceLabel(job.source ?: "fanqie") + " · " + jobStatus(job.status))
                     val progress = job.progress
                     val total = progress?.totalChapters
@@ -260,7 +296,7 @@ fun SourcesScreen(onBookClick: (Int) -> Unit, vm: SourcesViewModel = hiltViewMod
                             Text(stringResource(R.string.sources_retry))
                         }
                     if (job.status in setOf("completed", "failed", "cancelled"))
-                        TextButton(enabled = !state.busy, onClick = { deleting = job }) {
+                        TextButton(enabled = !state.busy, onClick = { deleting = listOf(job.id); deleteAction = null }) {
                             Text(stringResource(R.string.sources_delete))
                         }
                 }

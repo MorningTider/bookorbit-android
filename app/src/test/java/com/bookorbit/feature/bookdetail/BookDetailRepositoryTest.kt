@@ -199,4 +199,17 @@ class BookDetailRepositoryTest {
             .001,
         )
     }
+    @Test fun `follow status reset sends explicit null with actual network JSON settings`() = runTest {
+        val response = com.bookorbit.core.model.BookFollowResponse(true)
+        coEvery { api.saveBookFollow(any(), any()) } returns response
+        repo.saveFollow(1, com.bookorbit.core.model.BookFollowSettings(3, "7667415571012520985", false, null))
+        coVerify {
+            api.saveBookFollow(1, match { body ->
+                val json = com.bookorbit.core.di.NetworkModule.provideJson()
+                val encoded = json.encodeToString(kotlinx.serialization.json.JsonObject.serializer(), body)
+                encoded.contains("\"statusOverride\":null") && encoded.contains("\"autoEnabled\":false")
+            })
+        }
+    }
+
 }

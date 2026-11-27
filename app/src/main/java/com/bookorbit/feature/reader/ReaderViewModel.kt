@@ -235,6 +235,17 @@ class ReaderViewModel @Inject constructor(
     }
 
     fun onLoaded(toc: List<TocItem>, title: String?) {
+        _ui.value.resolved?.let { resolved ->
+            viewModelScope.launch {
+                try {
+                    source.acknowledgeRead(bookId, resolved.fileId, resolved.ref)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    // An offline read keeps the update marker until this revision can be verified online.
+                }
+            }
+        }
         _ui.value.resolved?.let { sessions.beginReading(it.fileId, it.initial.fraction?.let { fraction -> fraction * 100 },
             ) }
         _ui.update { it.copy(loaded = true, toc = toc, chapterTitle = it.chapterTitle ?: title) }

@@ -248,3 +248,16 @@ FullDebug 的 ReaderContentsTest 定向测试及 assembleFullDebug 通过，覆�
 
 
 2026-11-17 正式构建方式为 `assembleFullRelease -PbookorbitCustomRelease=true`，版本 0.9.0-custom.3、版本码 903、应用标识 com.bookorbit.compat。Release 关闭调试并启用 R8 与资源压缩，lintVital 通过。沿用旧中文包本机证书，SHA256 bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983，证书名称仍为 Android Debug。APK SHA256 e84628c6dd34621b867bdf931dbbfb94d611e7f66ca2054719da00bbe6131bad。真机覆盖安装待用户验证。
+
+
+## 2026-11-28 0.9.0-custom.4 服务端3.10适配
+
+- 版本码904，应用标识com.bookorbit.compat，Full release构建与R8、Lint通过。
+- Full/F-Droid各397项JVM测试通过，无失败或跳过；阅读器JS兼容51项通过；中文686项资源覆盖与占位符校验通过。
+- 独立API35模拟器SourcesScreenTest与BookExperienceTest共4项通过，验证重复导入、点击删除后选择范围及最终确认、原有详情体验。
+- 新增单元回归覆盖追更标签隐藏、末章待补/人工核对、来源长ID、旧服务端缺失版本字段、真实网络JSON中的显式null、批量徽标100本边界，以及读取旧缓存不能清除新文件修订。
+- APK：app/build/outputs/apk/full/release/app-full-release.apk。
+- SHA256：a9cbc0fedd8c5eae46d915730cabed65348b16fe5409565e64de7f0eda39bc1f。
+- 签名SHA256：bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983，与custom.3一致。
+- 未执行用户真机覆盖安装、真实书籍追加下载及跨端阅读联调；模拟器没有访问生产书库，也没有删除真实图书。追更新面板主要由模型/请求回归与编译验证，实际手机交互仍待验收。
+- 网络依赖补齐期间出现一次Maven TLS失败，直连Maven后恢复。最终完整Gradle命令成功，早期重复字段和旧Mock分页夹具问题均已修复并重跑。

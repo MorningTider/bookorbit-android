@@ -69,6 +69,7 @@ data class BookCard(
     val hasCover: Boolean = false,
     val tags: List<String> = emptyList(),
     val narrators: List<String> = emptyList(),
+    val serializationBadge: SerializationBadge? = null,
 )
 
 /** Populated subset of the server BookDetailDto that the detail screen renders. */
@@ -101,6 +102,9 @@ data class BookDetail(
     val readStatus: UserBookStatus? = null,
     val collections: List<CollectionRef> = emptyList(),
     val audioMetadata: AudioMetadata? = null,
+    val linkedBooks: List<LinkedBookSummary> = emptyList(),
+    val editionName: String? = null,
+    val originalPublishedYear: Int? = null,
 )
 
 @Serializable
@@ -171,3 +175,25 @@ data class SetReadStatusRequest(val status: String)
 
 @Serializable
 data class SetRatingRequest(val bookIds: List<Int>, val rating: Int?)
+
+@Serializable
+data class LinkedBookSummary(
+    val bookId: Int,
+    val libraryId: Int,
+    val libraryName: String,
+    val title: String? = null,
+    val formats: List<String> = emptyList(),
+    val editionName: String? = null,
+    val publisher: String? = null,
+    val publishedYear: Int? = null,
+    val originalPublishedYear: Int? = null,
+    val narrators: List<String> = emptyList(),
+) {
+    fun label(): String = listOfNotNull(
+        editionName?.takeIf { it.isNotBlank() },
+        publisher?.takeIf { it.isNotBlank() },
+        publishedYear?.toString(),
+        formats.takeIf { it.isNotEmpty() }?.joinToString("/"),
+        libraryName,
+    ).joinToString(" · ")
+}

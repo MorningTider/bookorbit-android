@@ -32,6 +32,22 @@ class BookDetailRepository @Inject constructor(
     private val syncScheduler: SyncScheduler,
     private val progressDao: ReaderProgressDao,
 ) {
+    suspend fun serialization(id: Int) = api.serializationBadges(com.bookorbit.core.model.SerializationQuery(listOf(id))).firstOrNull()
+
+    suspend fun follow(id: Int) = api.bookFollow(id)
+
+    suspend fun saveFollow(id: Int, settings: com.bookorbit.core.model.BookFollowSettings) =
+        api.saveBookFollow(id, kotlinx.serialization.json.buildJsonObject {
+            put("fileId", kotlinx.serialization.json.JsonPrimitive(settings.fileId))
+            put("sourceBookId", kotlinx.serialization.json.JsonPrimitive(settings.sourceBookId))
+            put("autoEnabled", kotlinx.serialization.json.JsonPrimitive(settings.autoEnabled))
+            put("statusOverride", settings.statusOverride?.let { kotlinx.serialization.json.JsonPrimitive(it) }
+                ?: kotlinx.serialization.json.JsonNull)
+        })
+
+    suspend fun runFollow(id: Int, operation: String) =
+        api.enqueueBookFollow(id, com.bookorbit.core.model.BookFollowOperation(operation))
+
     suspend fun bookProgress(id: Int) = api.getBookFileProgress(id)
 
     fun observeProgress(fileIds: List<Int>): Flow<List<ReaderProgressEntity>> {

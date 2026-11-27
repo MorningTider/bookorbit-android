@@ -8,6 +8,7 @@ import com.bookorbit.core.model.BookFileRef
 import com.bookorbit.core.model.BookFiles
 import com.bookorbit.core.network.ApiService
 import com.bookorbit.core.storage.LocalRef
+import com.bookorbit.core.storage.openInputStream
 import com.bookorbit.core.storage.exists
 import com.bookorbit.feature.downloads.DownloadsRepository
 import dagger.hilt.android.qualifiers.ApplicationContext
@@ -30,6 +31,25 @@ class ReaderSource @Inject constructor(
     @ApplicationContext private val context: Context,
 ) {
     data class ResolvedFile(val ref: LocalRef, val format: String, val fileId: Int)
+
+    suspend fun acknowledgeRead(bookId: Int, fileId: Int, ref: LocalRef) = withContext(Dispatchers.IO) {
+        val userId = session.currentUser?.id ?: return@withContext
+        val badge = api.serializationBadges(com.bookorbit.core.model.SerializationQuery(listOf(bookId)))
+            .firstOrNull { it.fileId == fileId && it.viewerId == userId && it.unreadUpdate } ?: return@withContext
+        val digest = java.security.MessageDigest.getInstance("SHA-256")
+        ref.openInputStream(context).use { input ->
+            val buffer = ByteArray(64 * 1024)
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                digest.update(buffer, 0, count)
+            }
+        }
+        val hash = digest.digest().joinToString("") { "%02x".format(it) }
+        if (hash != badge.fileHash || session.currentUser?.id != userId) return@withContext
+        api.acknowledgeSerialization(com.bookorbit.core.model.SerializationRead(userId, fileId, badge.revision, hash))
+        Unit
+    }
 
     /** Resolve the foliate-readable file for a book to a local file. */
     suspend fun resolve(book: BookDetail): ResolvedFile {

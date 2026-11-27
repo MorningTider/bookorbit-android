@@ -54,9 +54,9 @@ class SourcesScreenTest {
                                     )
                             path == "/imports/check" ->
                                 """[{"key":"fanqie:123","matches":[{"bookId":4,"libraryId":7,"libraryName":"电子书","title":"现有书籍","canEdit":true,"files":[{"id":6,"filename":"existing.epub","format":"epub"}]}]}]"""
-                            request.method == "DELETE" -> {
+                            path == "/book-sources/jobs/bulk" -> {
                                 deleted = true
-                                """{"id":9,"libraryId":7,"title":"已完成测试","status":"completed"}"""
+                                """{"results":[{"id":9,"outcome":"completed"}]}"""
                             }
                             path == "/book-sources/jobs" ->
                                 if (deleted) """{"items":[],"nextCursor":null}"""
@@ -160,6 +160,8 @@ class SourcesScreenTest {
                 .onNodeWithText(context.getString(R.string.sources_delete))
                 .performScrollTo()
                 .performClick()
+            compose.onNodeWithText(context.getString(R.string.sources_delete_choose)).assertExists()
+            compose.onNodeWithText(context.getString(R.string.sources_delete_records)).performClick()
             compose.onNodeWithText(context.getString(R.string.sources_delete_hint)).assertExists()
             compose
                 .onAllNodesWithText(context.getString(R.string.sources_delete))

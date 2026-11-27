@@ -105,3 +105,12 @@
 - reader-idle.js维护指针与原生翻页两个活动来源，reader-pagination.js在隐藏或交互时暂停测量。ReaderPageCurlHost覆盖从按住到动画完成的区间，避免pointercancel提前释放原生动画的门控。
 - ReaderSpeechTest用独立静音TextToSpeechService验收EPUB/TXT、开始按钮、暂停/续播、后台、通知媒体控制、CFI及完结。测试引擎采用平台Java类，可在独立测试APK进程运行。语音引擎设置和显示配置需在测试后恢复。reader-speech与reader-idle的JS测试覆盖代理对、分段、会话隔离和测量恢复。
 - 阅读器字体、CFI、排版同步及数据库版本保持既有实现。新增20个朗读字符串均在英文与简体中文资源中维护。
+
+
+## 2026-11-28 服务端3.10移动适配
+
+- BA-C40：关联版本展示与切换，采用服务端linkedBooks/editionName/originalPublishedYear，保留独立进度。
+- BA-C41：追更独立页、来源设置、手动完结、自动追更、左上角徽标及实际文件哈希绑定的阅读确认。
+- BA-C42：后台下载任务批量重试和三范围删除，使用专用图书删除接口与明确确认。
+
+接口、验证边界和官方功能差距见 [MOBILE_PARITY.md](MOBILE_PARITY.md)。原有BA-C01至BA-C39继续按原清单复验，本次不自动把既有待验项目标记完成。

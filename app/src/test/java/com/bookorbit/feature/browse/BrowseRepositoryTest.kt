@@ -21,12 +21,12 @@ import retrofit2.Response
 class BrowseRepositoryTest {
     private val api = mockk<ApiService>()
     private val repo = BrowseRepository(CompatibleApiService(api), Json, mockk())
-    private val result = mockk<BooksPage>()
+    private val result = BooksPage(page = 2, size = 50)
 
     @Test
     fun `smart scope uses session query route preserving scope and pagination`() = runTest {
         coEvery { api.querySmartScopeBooks(7, BookQuery(pagination = Pagination(2, 50))) } returns result
-        assertSame(result, repo.smartScopeBooks(7, 2, 50))
+        assertEquals(result, repo.smartScopeBooks(7, 2, 50))
         coVerify(exactly = 0) { api.getSmartScopeBooks(any(), any(), any(), any()) }
     }
 
@@ -35,7 +35,7 @@ class BrowseRepositoryTest {
         for (code in listOf(404, 405)) {
             coEvery { api.querySmartScopeBooks(any(), any()) } throws httpError(code)
             coEvery { api.getSmartScopeBooks(7, 2, 50) } returns result
-            assertSame(result, repo.smartScopeBooks(7, 2, 50))
+            assertEquals(result, repo.smartScopeBooks(7, 2, 50))
         }
     }
 
@@ -49,6 +49,21 @@ class BrowseRepositoryTest {
             assertEquals(403, error.code())
         }
         coVerify(exactly = 0) { api.getSmartScopeBooks(any(), any(), any(), any()) }
+    }
+
+    @Test fun `badges use bounded batches without dropping page metadata`() = runTest {
+        val books = (1..150).map { com.bookorbit.core.model.BookCard(it, addedAt = "2026-11-28") }
+        coEvery { api.querySmartScopeBooks(any(), any()) } returns BooksPage(books, 10000, 2, 150)
+        coEvery { api.serializationBadges(any()) } answers {
+            firstArg<com.bookorbit.core.model.SerializationQuery>().bookIds.map {
+                com.bookorbit.core.model.SerializationBadge(1, it, it, "ongoing", 1, "a".repeat(64), true)
+            }
+        }
+        val page = repo.smartScopeBooks(7, 2, 150)
+        assertEquals(10000, page.total)
+        assertEquals(150, page.items.size)
+        assertEquals(150, page.items.count { it.serializationBadge?.unreadUpdate == true })
+        coVerify(exactly = 2) { api.serializationBadges(match { it.bookIds.size <= 100 }) }
     }
 
     private fun httpError(code: Int) = HttpException(Response.error<Any>(code, "{}".toResponseBody()))

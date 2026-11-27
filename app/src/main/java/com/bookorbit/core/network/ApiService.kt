@@ -70,6 +70,21 @@ import retrofit2.http.Streaming
  * Endpoints mirror the server's `/api/v1` REST surface one-to-one.
  */
 interface ApiService {
+    @POST("book-sources/serialization/read")
+    suspend fun acknowledgeSerialization(@Body body: com.bookorbit.core.model.SerializationRead): List<com.bookorbit.core.model.SerializationBadge>
+
+    @POST("book-sources/serialization/query")
+    suspend fun serializationBadges(@Body body: com.bookorbit.core.model.SerializationQuery): List<com.bookorbit.core.model.SerializationBadge>
+
+    @GET("books/{id}/follow")
+    suspend fun bookFollow(@Path("id") id: Int): com.bookorbit.core.model.BookFollowResponse
+
+    @PUT("books/{id}/follow")
+    suspend fun saveBookFollow(@Path("id") id: Int, @Body body: kotlinx.serialization.json.JsonObject): com.bookorbit.core.model.BookFollowResponse
+
+    @POST("books/{id}/follow/jobs")
+    suspend fun enqueueBookFollow(@Path("id") id: Int, @Body body: com.bookorbit.core.model.BookFollowOperation): kotlinx.serialization.json.JsonObject
+
     @GET("reader/defaults")
     suspend fun readerDefaults(): Map<String, kotlinx.serialization.json.JsonObject>
     @GET("reader/preferences/{id}")
@@ -112,6 +127,12 @@ interface ApiService {
 
     @POST("book-sources/jobs/{id}/retry")
     suspend fun retrySourceJob(@Path("id") id: Int): SourceJob
+
+    @POST("book-sources/jobs/bulk")
+    suspend fun bulkSourceJobs(@Body body: SourceBulkRequest): SourceBulkResult
+
+    @POST("book-sources/jobs/bulk-books")
+    suspend fun bulkSourceBooks(@Body body: SourceBulkRequest): SourceBulkResult
 
     @DELETE("book-sources/jobs/{id}")
     suspend fun deleteSourceJob(@Path("id") id: Int): SourceJob

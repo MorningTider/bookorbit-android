@@ -64,4 +64,25 @@ class ReaderSourceTest {
                 directory.deleteRecursively()
             }
         }
+    @Test fun `old cached file cannot clear update for a new revision`() = runBlocking {
+        val file = Files.createTempFile("serialization-read", ".epub").toFile()
+        file.writeText("old chapter bytes")
+        val context = mockk<Context>()
+        val session = mockk<SessionManager> { every { currentUser } returns AuthUser(1, "test") }
+        val api = mockk<ApiService>()
+        val badge = com.bookorbit.core.model.SerializationBadge(1, 2, 3, "ongoing", 7, "a".repeat(64), true)
+        coEvery { api.serializationBadges(any()) } returns listOf(badge)
+        val source = ReaderSource(api, mockk(), session, context)
+        try {
+            source.acknowledgeRead(2, 3, LocalRef.PlainFile(file))
+            coVerify(exactly = 0) { api.acknowledgeSerialization(any()) }
+            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
+                .joinToString("") { "%02x".format(it) }
+            coEvery { api.serializationBadges(any()) } returns listOf(badge.copy(fileHash = hash))
+            coEvery { api.acknowledgeSerialization(any()) } returns emptyList()
+            source.acknowledgeRead(2, 3, LocalRef.PlainFile(file))
+            coVerify(exactly = 1) { api.acknowledgeSerialization(com.bookorbit.core.model.SerializationRead(1, 3, 7, hash)) }
+        } finally { file.delete() }
+    }
+
 }
