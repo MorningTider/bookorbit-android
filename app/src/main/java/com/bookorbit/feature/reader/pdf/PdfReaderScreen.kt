@@ -1,8 +1,5 @@
 package com.bookorbit.feature.reader.pdf
 
-import com.bookorbit.ui.asString
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import android.content.ActivityNotFoundException
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -31,6 +28,8 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Bookmarks
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.AlertDialog
@@ -56,10 +55,13 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bookorbit.R
+import com.bookorbit.ui.asString
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.launch
@@ -67,10 +69,7 @@ import kotlinx.coroutines.launch
 private val PDF_BACKDROP = Color(0xFF20242A)
 
 @Composable
-fun PdfReaderScreen(
-    onBack: () -> Unit,
-    vm: PdfReaderViewModel = hiltViewModel(),
-) {
+fun PdfReaderScreen(onBack: () -> Unit, vm: PdfReaderViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -78,6 +77,8 @@ fun PdfReaderScreen(
     var settingsVisible by remember { mutableStateOf(false) }
     var searchVisible by remember { mutableStateOf(false) }
     var jumpVisible by remember { mutableStateOf(false) }
+    var notesVisible by remember { mutableStateOf(false) }
+    var draft by remember { mutableStateOf<Pair<Int, android.graphics.RectF>?>(null) }
 
     val view = LocalView.current
     DisposableEffect(Unit) {
@@ -93,17 +94,35 @@ fun PdfReaderScreen(
                 ui = ui,
                 vm = vm,
                 onToggleChrome = { chromeVisible = !chromeVisible },
+                onAnnotate = { page, rect -> draft = page to rect },
                 onLink = { link -> handleLink(context, vm, link) },
                 onCopyText = { page ->
                     if (ui.hasTextLayer) {
                         scope.launch {
                             val text = core.pageText(page)
                             if (text.isBlank()) {
-                                Toast.makeText(context, context.getString(R.string.pdf_no_text), Toast.LENGTH_SHORT).show()
+                                Toast.makeText(
+                                        context,
+                                        context.getString(R.string.pdf_no_text),
+                                        Toast.LENGTH_SHORT,
+                                    )
+                                    .show()
                             } else {
-                                val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
-                                clipboard.setPrimaryClip(ClipData.newPlainText(context.getString(R.string.pdf_clip_label), text))
-                                Toast.makeText(context, context.getString(R.string.pdf_text_copied), Toast.LENGTH_SHORT).show()
+                                val clipboard =
+                                    context.getSystemService(Context.CLIPBOARD_SERVICE)
+                                        as ClipboardManager
+                                clipboard.setPrimaryClip(
+                                    ClipData.newPlainText(
+                                        context.getString(R.string.pdf_clip_label),
+                                        text,
+                                    )
+                                )
+                                Toast.makeText(
+                                        context,
+                                        context.getString(R.string.pdf_text_copied),
+                                        Toast.LENGTH_SHORT,
+                                    )
+                                    .show()
                             }
                         }
                     }
@@ -112,7 +131,9 @@ fun PdfReaderScreen(
         }
 
         if (ui.loading && ui.error == null) {
-            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { CircularProgressIndicator() }
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                CircularProgressIndicator()
+            }
         }
         ui.error?.let { message ->
             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
@@ -125,15 +146,19 @@ fun PdfReaderScreen(
 
         if (chromeVisible) {
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .background(Color(0xCC0A0A0A))
-                    .statusBarsPadding()
-                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .background(Color(0xCC0A0A0A))
+                        .statusBarsPadding()
+                        .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White)
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = Color.White,
+                    )
                 }
                 Text(
                     ui.title ?: "",
@@ -144,25 +169,58 @@ fun PdfReaderScreen(
                 )
                 if (ui.hasTextLayer) {
                     IconButton(onClick = { searchVisible = !searchVisible }) {
-                        Icon(Icons.Filled.Search, contentDescription = stringResource(R.string.search), tint = Color.White)
+                        Icon(
+                            Icons.Filled.Search,
+                            contentDescription = stringResource(R.string.search),
+                            tint = Color.White,
+                        )
                     }
                 }
+                IconButton(onClick = vm::toggleAnnotationMode) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.Filled.Edit,
+                        contentDescription = stringResource(R.string.pdf_annotate),
+                        tint =
+                            if (ui.annotationMode)
+                                androidx.compose.material3.MaterialTheme.colorScheme.primary
+                            else Color.White,
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        vm.refreshNotes()
+                        notesVisible = true
+                    }
+                ) {
+                    Icon(
+                        androidx.compose.material.icons.Icons.Filled.Bookmarks,
+                        contentDescription = stringResource(R.string.pdf_notes),
+                        tint = Color.White,
+                    )
+                }
                 IconButton(onClick = { settingsVisible = true }) {
-                    Icon(Icons.Filled.Settings, contentDescription = stringResource(R.string.settings), tint = Color.White)
+                    Icon(
+                        Icons.Filled.Settings,
+                        contentDescription = stringResource(R.string.settings),
+                        tint = Color.White,
+                    )
                 }
             }
 
             Box(
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .fillMaxWidth()
-                    .background(Color(0xCC0A0A0A))
-                    .navigationBarsPadding()
-                    .padding(vertical = 6.dp),
+                modifier =
+                    Modifier.align(Alignment.BottomCenter)
+                        .fillMaxWidth()
+                        .background(Color(0xCC0A0A0A))
+                        .navigationBarsPadding()
+                        .padding(vertical = 6.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 TextButton(onClick = { jumpVisible = true }) {
-                    Text("${ui.currentPage + 1} / ${ui.pageCount}", color = Color.White.copy(alpha = 0.85f))
+                    Text(
+                        "${ui.currentPage + 1} / ${ui.pageCount}",
+                        color = Color.White.copy(alpha = 0.85f),
+                    )
                 }
             }
         }
@@ -173,7 +231,10 @@ fun PdfReaderScreen(
                 onQuery = vm::search,
                 onPrev = vm::prevMatch,
                 onNext = vm::nextMatch,
-                onClose = { searchVisible = false; vm.clearSearch() },
+                onClose = {
+                    searchVisible = false
+                    vm.clearSearch()
+                },
                 modifier = Modifier.statusBarsPadding(),
             )
         }
@@ -190,8 +251,21 @@ fun PdfReaderScreen(
         JumpToPageDialog(
             pageCount = ui.pageCount,
             current = ui.currentPage,
-            onGo = { page -> vm.onPageChanged(page); jumpVisible = false },
+            onGo = { page ->
+                vm.jumpTo(page)
+                jumpVisible = false
+            },
             onDismiss = { jumpVisible = false },
+        )
+    }
+    if (notesVisible) PdfNotesSheet(ui, vm, onDismiss = { notesVisible = false })
+    draft?.let { (page, rect) ->
+        PdfAnnotationDialog(
+            onSave = { note, color ->
+                vm.saveAnnotation(page, rect, note, color)
+                draft = null
+            },
+            onDismiss = { draft = null },
         )
     }
 }
@@ -202,29 +276,52 @@ private fun PdfContent(
     ui: PdfReaderViewModel.UiState,
     vm: PdfReaderViewModel,
     onToggleChrome: () -> Unit,
+    onAnnotate: (Int, android.graphics.RectF) -> Unit,
     onLink: (PdfLink) -> Unit,
     onCopyText: (Int) -> Unit,
 ) {
     val density = LocalDensity.current
-    val onToggleZoom = remember(vm) {
-        {
-            val s = vm.ui.value.settings
-            if (s.zoomMode == PdfReaderSettings.ZoomMode.CUSTOM) {
-                vm.updateSettings(s.copy(zoomMode = PdfReaderSettings.ZoomMode.FIT_WIDTH))
-            } else {
-                vm.updateSettings(s.withCustomScale(2.0))
+    val onToggleZoom =
+        remember(vm) {
+            {
+                val s = vm.ui.value.settings
+                if (s.zoomMode == PdfReaderSettings.ZoomMode.CUSTOM) {
+                    vm.updateSettings(s.copy(zoomMode = PdfReaderSettings.ZoomMode.FIT_WIDTH))
+                } else {
+                    vm.updateSettings(s.withCustomScale(2.0))
+                }
             }
         }
-    }
 
     BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
         val widthPx = with(density) { maxWidth.roundToPx() }
         val heightPx = with(density) { maxHeight.roundToPx() }
 
         if (ui.settings.scrollMode == PdfReaderSettings.ScrollMode.CONTINUOUS) {
-            PdfContinuous(core, ui, vm, widthPx, heightPx, onToggleChrome, onLink, onCopyText, onToggleZoom)
+            PdfContinuous(
+                core,
+                ui,
+                vm,
+                widthPx,
+                heightPx,
+                onToggleChrome,
+                onLink,
+                onCopyText,
+                onToggleZoom,
+                onAnnotate,
+            )
         } else {
-            PdfPaginated(core, ui, vm, widthPx, heightPx, onLink, onCopyText, onToggleZoom)
+            PdfPaginated(
+                core,
+                ui,
+                vm,
+                widthPx,
+                heightPx,
+                onLink,
+                onCopyText,
+                onToggleZoom,
+                onAnnotate,
+            )
         }
     }
 }
@@ -240,30 +337,37 @@ private fun PdfContinuous(
     onLink: (PdfLink) -> Unit,
     onCopyText: (Int) -> Unit,
     onToggleZoom: () -> Unit,
+    onAnnotate: (Int, android.graphics.RectF) -> Unit,
 ) {
     val listState = rememberLazyListState(initialFirstVisibleItemIndex = ui.initialPage)
 
     LaunchedEffect(listState) {
         snapshotFlow {
-            val layout = listState.layoutInfo
-            PdfLayout.mostVisiblePage(
-                pages = layout.visibleItemsInfo.map { PdfLayout.VisiblePage(it.index, it.offset, it.size) },
-                viewportStart = layout.viewportStartOffset,
-                viewportEnd = layout.viewportEndOffset,
-            )
-        }
+                val layout = listState.layoutInfo
+                PdfLayout.mostVisiblePage(
+                    pages =
+                        layout.visibleItemsInfo.map {
+                            PdfLayout.VisiblePage(it.index, it.offset, it.size)
+                        },
+                    viewportStart = layout.viewportStartOffset,
+                    viewportEnd = layout.viewportEndOffset,
+                )
+            }
             .filterNotNull()
             .distinctUntilChanged()
             .collect { vm.onPageChanged(it) }
     }
     val active = ui.search?.active
     LaunchedEffect(active) { active?.let { listState.animateScrollToItem(it.page) } }
+    LaunchedEffect(ui.jumpTarget) { ui.jumpTarget?.let { listState.animateScrollToItem(it.first) } }
 
     LazyColumn(
         state = listState,
-        modifier = Modifier
-            .fillMaxSize()
-            .pointerInput(Unit) { detectTapGestures(onTap = { onToggleChrome() }) },
+        userScrollEnabled = !ui.annotationMode,
+        modifier =
+            Modifier.fillMaxSize().pointerInput(Unit) {
+                detectTapGestures(onTap = { onToggleChrome() })
+            },
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items(ui.pageCount) { index ->
@@ -277,11 +381,15 @@ private fun PdfContinuous(
                     baseWidthPx = widthPx,
                     containerHeightPx = heightPx,
                     settings = ui.settings,
-                    highlights = ui.search?.hits?.filter { it.page == index }?.map { it.rect }.orEmpty(),
+                    highlights =
+                        ui.search?.hits?.filter { it.page == index }?.map { it.rect }.orEmpty(),
                     activeHighlight = active?.takeIf { it.page == index }?.rect,
                     onLink = onLink,
                     onLongPress = onCopyText,
                     onToggleZoom = onToggleZoom,
+                    annotations = ui.annotations.filter { it.pdf?.page == index },
+                    annotationMode = ui.annotationMode,
+                    onAnnotate = onAnnotate,
                 )
             }
         }
@@ -298,13 +406,16 @@ private fun PdfPaginated(
     onLink: (PdfLink) -> Unit,
     onCopyText: (Int) -> Unit,
     onToggleZoom: () -> Unit,
+    onAnnotate: (Int, android.graphics.RectF) -> Unit,
 ) {
-    val items = remember(ui.pageCount, ui.settings.spread) {
-        PdfLayout.spreadItems(ui.pageCount, ui.settings.spread)
-    }
-    val pagerState = rememberPagerState(
-        initialPage = PdfLayout.itemForPage(items, ui.initialPage),
-    ) { items.size }
+    val items =
+        remember(ui.pageCount, ui.settings.spread) {
+            PdfLayout.spreadItems(ui.pageCount, ui.settings.spread)
+        }
+    val pagerState =
+        rememberPagerState(initialPage = PdfLayout.itemForPage(items, ui.initialPage)) {
+            items.size
+        }
 
     LaunchedEffect(pagerState, items) {
         snapshotFlow { pagerState.currentPage }
@@ -312,9 +423,20 @@ private fun PdfPaginated(
             .collect { vm.onPageChanged(PdfLayout.firstPageOfItem(items, it)) }
     }
     val active = ui.search?.active
-    LaunchedEffect(active, items) { active?.let { pagerState.animateScrollToPage(PdfLayout.itemForPage(items, it.page)) } }
+    LaunchedEffect(active, items) {
+        active?.let { pagerState.animateScrollToPage(PdfLayout.itemForPage(items, it.page)) }
+    }
+    LaunchedEffect(ui.jumpTarget) {
+        ui.jumpTarget?.let {
+            pagerState.animateScrollToPage(PdfLayout.itemForPage(items, it.first))
+        }
+    }
 
-    HorizontalPager(state = pagerState, modifier = Modifier.fillMaxSize()) { item ->
+    HorizontalPager(
+        state = pagerState,
+        modifier = Modifier.fillMaxSize(),
+        userScrollEnabled = !ui.annotationMode,
+    ) { item ->
         val pages = items.getOrElse(item) { listOf(0) }
         Box(
             modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
@@ -329,11 +451,15 @@ private fun PdfPaginated(
                         baseWidthPx = baseW,
                         containerHeightPx = heightPx,
                         settings = ui.settings,
-                        highlights = ui.search?.hits?.filter { it.page == index }?.map { it.rect }.orEmpty(),
+                        highlights =
+                            ui.search?.hits?.filter { it.page == index }?.map { it.rect }.orEmpty(),
                         activeHighlight = active?.takeIf { it.page == index }?.rect,
                         onLink = onLink,
                         onLongPress = onCopyText,
                         onToggleZoom = onToggleZoom,
+                        annotations = ui.annotations.filter { it.pdf?.page == index },
+                        annotationMode = ui.annotationMode,
+                        onAnnotate = onAnnotate,
                     )
                 }
             }
@@ -361,12 +487,18 @@ private fun JumpToPageDialog(
             )
         },
         confirmButton = {
-            TextButton(onClick = {
-                val page = (text.toIntOrNull() ?: (current + 1)).coerceIn(1, pageCount) - 1
-                onGo(page)
-            }) { Text(stringResource(R.string.go)) }
+            TextButton(
+                onClick = {
+                    val page = (text.toIntOrNull() ?: (current + 1)).coerceIn(1, pageCount) - 1
+                    onGo(page)
+                }
+            ) {
+                Text(stringResource(R.string.go))
+            }
         },
-        dismissButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) } },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
     )
 }
 
@@ -375,14 +507,22 @@ private fun handleLink(context: Context, vm: PdfReaderViewModel, link: PdfLink) 
         is PdfLink.Internal -> vm.onPageChanged(link.targetPage)
         is PdfLink.External -> {
             runCatching {
-                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(link.uri)).apply {
-                    addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                })
-            }.onFailure {
-                if (it is ActivityNotFoundException) {
-                    Toast.makeText(context, context.getString(R.string.pdf_no_link_app), Toast.LENGTH_SHORT).show()
+                    context.startActivity(
+                        Intent(Intent.ACTION_VIEW, Uri.parse(link.uri)).apply {
+                            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        }
+                    )
                 }
-            }
+                .onFailure {
+                    if (it is ActivityNotFoundException) {
+                        Toast.makeText(
+                                context,
+                                context.getString(R.string.pdf_no_link_app),
+                                Toast.LENGTH_SHORT,
+                            )
+                            .show()
+                    }
+                }
         }
     }
 }

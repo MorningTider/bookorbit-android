@@ -68,10 +68,15 @@ fun ReaderScreen(
     val speech = speechVm.player
     val speechState by speech.state.collectAsStateWithLifecycle()
     var speechVisible by remember { mutableStateOf(false) }
+    var readAlong by remember { mutableStateOf(ReaderEvent.ReadAlong(false, false, 1.0)) }
+    androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
+        controller.readAlong("pause")
+    }
     DisposableEffect(controller) {
         speech.attach(controller, ui.title.orEmpty(), controller::speech)
         controller.beforeNavigate = speech::stop
         onDispose {
+            controller.readAlong("stop")
             controller.beforeNavigate = null
             speech.detach(controller)
         }
@@ -210,14 +215,26 @@ fun ReaderScreen(
             when (event) {
                 is ReaderEvent.Speech -> {
                     if (speech.accept(event)) {
-                        vm.onRelocate(event.cfi, event.fraction, event.chapter.takeIf { it.isNotBlank() }, event.chapterHref)
+                        vm.onRelocate(
+                            event.cfi,
+                            event.fraction,
+                            event.chapter.takeIf { it.isNotBlank() },
+                            event.chapterHref,
+                        )
                     }
                 }
+                is ReaderEvent.ReadAlong -> readAlong = event
                 is ReaderEvent.Ready -> ready = true
                 is ReaderEvent.Loaded -> vm.onLoaded(event.toc, event.title)
                 is ReaderEvent.Pages -> vm.onPages(event.current, event.total, event.wholeBook)
                 is ReaderEvent.Relocate ->
-                    if (!speech.state.value.active) vm.onRelocate(event.cfi, event.fraction, event.chapterTitle, event.chapterHref)
+                    if (!speech.state.value.active)
+                        vm.onRelocate(
+                            event.cfi,
+                            event.fraction,
+                            event.chapterTitle,
+                            event.chapterHref,
+                        )
                 ReaderEvent.AutoReadStopped -> autoReading = false
                 ReaderEvent.PageTurnRequested,
                 ReaderEvent.PageTurnCompleted -> Unit
@@ -271,7 +288,11 @@ fun ReaderScreen(
             withContext(Dispatchers.IO) {
                 controller.open(
                     openParamsFor(resolved.ref, resolved.format, resolved.initial, ui.settings)
-                        .copy(fontFaces = ui.fontFaces, title = resolved.textTitle ?: ui.title.orEmpty(), author = ui.author),
+                        .copy(
+                            fontFaces = ui.fontFaces,
+                            title = resolved.textTitle ?: ui.title.orEmpty(),
+                            author = ui.author,
+                        ),
                     context,
                 )
             }
@@ -304,6 +325,16 @@ fun ReaderScreen(
                         },
                     )
                 }
+            }
+            if (readAlong.available) {
+                ReadAlongControls(
+                    readAlong,
+                    onCommand = { action, rate ->
+                        speech.stop()
+                        autoReading = false
+                        controller.readAlong(action, rate)
+                    },
+                )
             }
             if (ui.settings.showReadingStatus) {
                 Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp, vertical = 8.dp)) {
@@ -409,7 +440,8 @@ fun ReaderScreen(
             }
         }
 
-        if (speechVisible) ReaderSpeechSheet(ui.settings, speech, speechState) { speechVisible = false }
+        if (speechVisible)
+            ReaderSpeechSheet(ui.settings, speech, speechState) { speechVisible = false }
 
         ui.toolbar?.let { target ->
             val annotation =

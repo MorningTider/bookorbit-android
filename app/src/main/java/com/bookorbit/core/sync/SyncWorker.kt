@@ -20,7 +20,9 @@ import dagger.assisted.AssistedInject
  * Signed out, it sends nothing: every write stays queued, and signing in schedules a new run.
  */
 @HiltWorker
-class SyncWorker @AssistedInject constructor(
+class SyncWorker
+@AssistedInject
+constructor(
     @Assisted appContext: Context,
     @Assisted params: WorkerParameters,
     private val readerProgressRepository: ReaderProgressRepository,
@@ -29,19 +31,22 @@ class SyncWorker @AssistedInject constructor(
     private val readingSessionTracker: ReadingSessionTracker,
     private val annotationRepository: ReaderAnnotationRepository,
     private val session: SessionManager,
+    private val bookmarkRepository: com.bookorbit.feature.reader.ReaderBookmarkRepository? = null,
 ) : CoroutineWorker(appContext, params) {
 
     override suspend fun doWork(): Result {
         if (session.currentUser == null) return Result.success()
         // Run every flush (no short-circuiting `||`): one stuck queue must not starve the others.
-        val pending = listOf(
-            readingSessionTracker.flushPending(),
-            annotationRepository.flushPending(),
-            readerProgressRepository.flushPending(),
-            audioProgressRepository.flushPending(),
-            bookDetailRepository.flushPendingRatings(),
-            bookDetailRepository.flushPendingReadStatus(),
-        )
+        val pending =
+            listOf(
+                readingSessionTracker.flushPending(),
+                annotationRepository.flushPending(),
+                bookmarkRepository?.flushPending() ?: false,
+                readerProgressRepository.flushPending(),
+                audioProgressRepository.flushPending(),
+                bookDetailRepository.flushPendingRatings(),
+                bookDetailRepository.flushPendingReadStatus(),
+            )
         val stillPending = pending.any { it }
         return if (stillPending) Result.retry() else Result.success()
     }

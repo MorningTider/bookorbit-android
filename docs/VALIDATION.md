@@ -261,3 +261,22 @@ FullDebug 的 ReaderContentsTest 定向测试及 assembleFullDebug 通过，覆�
 - 签名SHA256：bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983，与custom.3一致。
 - 未执行用户真机覆盖安装、真实书籍追加下载及跨端阅读联调；模拟器没有访问生产书库，也没有删除真实图书。追更新面板主要由模型/请求回归与编译验证，实际手机交互仍待验收。
 - 网络依赖补齐期间出现一次Maven TLS失败，直连Maven后恢复。最终完整Gradle命令成功，早期重复字段和旧Mock分页夹具问题均已修复并重跑。
+
+
+## 2026-11-28 0.9.0-custom.5
+
+版本码905，com.bookorbit.compat，Full release，保留custom.3/custom.4签名。新增BA-C43至BA-C46，保留既有阅读器、字体、TXT、段评、进度和追更定制。
+
+最终完整Gradle运行通过：Full/F-Droid各403项JVM测试，双变体Lint，Full release APK。Android15隔离模拟器14项通过：数据库5/7/8到9迁移、原有详情和下载任务、阅读器字体/导航/分页、PDF实际拖画及旋转坐标、离线漫画/变更来源保护、书签双用户隔离、播放队列重启/双用户/有界查询、SMIL实际音频触发逐句高亮。JS53项通过，中文资源与格式参数717项通过。
+
+增加追更文件同大小更新、下载哈希错误不替换缓存、离线重开新版缓存回归。PDF写入验证cfi缺省而pdf存在、bookFileId和原始坐标；离线批注持久队列可编辑和补传。PDF页书签使用包含文件ID的Android定位，服务器保存并同步，网页批注继续使用统一PDF位置格式；页书签是否能在其他客户端跳转依赖其定位支持。
+
+数据库9迁移仅新增pending_annotation_ops.pdfJson和annotation_cache.ownerUserId。旧版本图书文件、下载、位置、评分、状态和未同步队列保留；旧的无主缓存需在线刷新后明确归属，不把一个用户的笔记显示给同服务器另一个用户。新书签和播放队列按服务器及用户分别保存。
+
+Read Along要求EPUB本身包含SMIL同步信息与音频，普通文字书继续使用系统TTS；本轮验证使用自制静音WAV，不代表实际手机音色或扬声器验收。Read Along离开页面暂停，独立有声书继续由既有Media3后台服务承接。没有把无时间对齐的独立电子书/有声书自动标为可同步。
+
+APK：app/build/outputs/apk/full/release/app-full-release.apk。
+SHA256：4c0197c3edf130158a02288f78ed96aa0497141036c0b8689a9806b4ac9d065c。
+签名SHA256：bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983。
+
+未对用户手机覆盖安装或执行真实NAS下载、删除和批注操作。模拟器、HTTP夹具与自制EPUB/PDF/PNG验证隔离运行。官方整套视觉逐页对照、真实音频/车机和手机跨端接续仍属设备验收。

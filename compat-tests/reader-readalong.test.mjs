@@ -1,0 +1,33 @@
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+const source = await readFile(new URL("../app/src/main/assets/reader/reader-readalong.js", import.meta.url), "utf8");
+const { createReadAlong } = await import("data:text/javascript;base64," + Buffer.from(source).toString("base64"));
+test("read along controls resume, clamp rate, pause and clean up", async () => {
+  const events = [];
+  const calls = [];
+  const overlay = Object.assign(new EventTarget(), Object.fromEntries(["pause","resume","stop","next","prev","setRate"].map(key => [key, (...args) => calls.push([key,...args])])));
+  const view = { mediaOverlay: overlay, startMediaOverlay: async () => calls.push(["start"]) };
+  const reader = createReadAlong(() => view, value => events.push(value));
+  reader.attach();
+  assert.equal(events.at(-1).available, true);
+  await reader.command({ action:"toggle" });
+  await reader.command({ action:"toggle" });
+  await reader.command({ action:"toggle" });
+  assert.equal(calls.filter(x => x[0] === "start").length, 1);
+  assert.equal(calls.filter(x => x[0] === "resume").length, 1);
+  await reader.command({ action:"rate", rate:9 });
+  assert.equal(events.at(-1).rate, 4);
+  overlay.dispatchEvent(new Event("end"));
+  assert.equal(events.at(-1).playing, false);
+  reader.detach();
+  assert.ok(calls.some(x => x[0] === "stop"));
+});
+test("books without SMIL do not expose read along controls", async () => {
+  const events = [];
+  const reader = createReadAlong(() => ({}), value => events.push(value));
+  reader.attach();
+  await reader.command({action:"toggle"});
+  assert.equal(events.at(-1).available, false);
+  assert.equal(events.at(-1).playing, false);
+});

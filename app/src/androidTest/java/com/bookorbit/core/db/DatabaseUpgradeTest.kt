@@ -12,6 +12,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DatabaseUpgradeTest {
+    @Test fun versionEightPreservesDownloadsAndQueues() = verifyUpgrade(8)
+
     @Test fun versionSevenPreservesDownloadsPositionsAndOfflineQueues() = verifyUpgrade(7)
 
     @Test fun versionFiveRunsTheCompleteMigrationChain() = verifyUpgrade(5)
@@ -50,7 +52,7 @@ class DatabaseUpgradeTest {
                 )
                 old.execSQL("INSERT INTO pending_ratings VALUES (3,4,1000)")
                 old.execSQL("INSERT INTO pending_read_status VALUES (3,'READING',1000)")
-                if (previousVersion == 7) {
+                if (previousVersion >= 7) {
                     old.execSQL(
                         "INSERT INTO pending_reading_sessions VALUES ('legacy-session',9,'READ',0,60000,60,1.0,21.5)"
                     )
@@ -61,14 +63,20 @@ class DatabaseUpgradeTest {
                     )
                     old.execSQL("INSERT INTO annotation_cache VALUES (3,'[]')")
                 }
+                if (previousVersion == 8) {
+                    old.execSQL("ALTER TABLE `pending_annotation_ops` ADD COLUMN `userId` INTEGER")
+                    old.execSQL(
+                        "ALTER TABLE `pending_reading_sessions` ADD COLUMN `userId` INTEGER"
+                    )
+                }
                 old.version = previousVersion
             }
             migrated =
                 Room.databaseBuilder(context, BookOrbitDatabase::class.java, name)
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8)
+                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
                     .build()
             val database = migrated.openHelper.writableDatabase
-            assertEquals(8, database.version)
+            assertEquals(9, database.version)
             database.query("SELECT cfi,percentage,dirty FROM reader_progress WHERE fileId=9").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("epubcfi(saved)", it.getString(0))
@@ -88,7 +96,7 @@ class DatabaseUpgradeTest {
             }
             for (table in listOf("pending_reading_sessions", "pending_annotation_ops")) {
                 database.query("SELECT userId FROM $table").use {
-                    assertEquals(if (previousVersion == 7) 1 else 0, it.count)
+                    assertEquals(if (previousVersion >= 7) 1 else 0, it.count)
                     if (it.moveToFirst()) assertTrue(it.isNull(0))
                 }
             }

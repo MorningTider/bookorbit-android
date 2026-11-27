@@ -25,7 +25,9 @@ import kotlinx.coroutines.launch
 private const val PROGRESS_THROTTLE_MS = 2_000L
 
 @HiltViewModel
-class ReaderViewModel @Inject constructor(
+class ReaderViewModel
+@Inject
+constructor(
     savedStateHandle: SavedStateHandle,
     private val bookRepo: BookDetailRepository,
     private val downloads: DownloadsRepository,
@@ -150,9 +152,12 @@ class ReaderViewModel @Inject constructor(
             refreshFonts()
 
             // Fall back to the offline-downloaded copy when the network is unavailable.
-            val book = runCatching { bookRepo.detail(bookId) }.getOrNull() ?: downloads.cachedBook(bookId)
+            val book =
+                runCatching { bookRepo.detail(bookId) }.getOrNull() ?: downloads.cachedBook(bookId)
             if (book == null) {
-                _ui.update { it.copy(loadingFile = false, error = UiText.of(R.string.reader_err_load_book)) }
+                _ui.update {
+                    it.copy(loadingFile = false, error = UiText.of(R.string.reader_err_load_book))
+                }
                 return@launch
             }
             _ui.update {
@@ -169,10 +174,16 @@ class ReaderViewModel @Inject constructor(
                         .getOrDefault(historicalStats)
                 }
                 val resolved = source.resolve(book)
-                val profile = preferenceSync.load(resolved.fileId, settings, resolved.format.lowercase() != "cbz")
+                val profile =
+                    preferenceSync.load(
+                        resolved.fileId,
+                        settings,
+                        resolved.format.lowercase() != "cbz",
+                    )
                 val fonts = fontRepository.catalog(false)
                 val selected = fonts.firstOrNull { it.cssFamily == profile.settings.fontFamily }
-                if (selected != null && !selected.downloaded) runCatching { fontRepository.download(selected) }
+                if (selected != null && !selected.downloaded)
+                    runCatching { fontRepository.download(selected) }
                 val faces = fontRepository.cachedFaces(selected)
                 val initial = progress.resolveInitial(resolved.fileId)
                 historicalStats = history.await()
@@ -184,7 +195,17 @@ class ReaderViewModel @Inject constructor(
                         syncSettings = profile.sync,
                         settingsPending = profile.pending,
                         fontFaces = faces,
-                        resolved = ResolvedOpen(resolved.ref, resolved.format, resolved.fileId, initial, book.files.firstOrNull { f -> f.id == resolved.fileId }?.filename?.substringBeforeLast('.')),
+                        resolved =
+                            ResolvedOpen(
+                                resolved.ref,
+                                resolved.format,
+                                resolved.fileId,
+                                initial,
+                                book.files
+                                    .firstOrNull { f -> f.id == resolved.fileId }
+                                    ?.filename
+                                    ?.substringBeforeLast('.'),
+                            ),
                     )
                 }
             } catch (e: Exception) {
@@ -242,20 +263,26 @@ class ReaderViewModel @Inject constructor(
                 } catch (e: CancellationException) {
                     throw e
                 } catch (_: Exception) {
-                    // An offline read keeps the update marker until this revision can be verified online.
+                    // An offline read keeps the update marker until this revision can be verified
+                    // online.
                 }
             }
         }
-        _ui.value.resolved?.let { sessions.beginReading(it.fileId, it.initial.fraction?.let { fraction -> fraction * 100 },
-            ) }
+        _ui.value.resolved?.let {
+            sessions.beginReading(
+                it.fileId,
+                it.initial.fraction?.let { fraction -> fraction * 100 },
+            )
+        }
         _ui.update { it.copy(loaded = true, toc = toc, chapterTitle = it.chapterTitle ?: title) }
         readingTimeJob?.cancel()
-        readingTimeJob = viewModelScope.launch {
-            while (_ui.value.loaded) {
-                refreshReadingTime()
-                kotlinx.coroutines.delay(1_000)
+        readingTimeJob =
+            viewModelScope.launch {
+                while (_ui.value.loaded) {
+                    refreshReadingTime()
+                    kotlinx.coroutines.delay(1_000)
+                }
             }
-        }
     }
 
     /** Keep the last reading position and reset page state before a fresh WebView is created. */
@@ -266,10 +293,13 @@ class ReaderViewModel @Inject constructor(
                 loaded = false,
                 toolbar = null,
                 search = null,
-                resolved = state.resolved?.let { resolved ->
-                    resolved.copy(initial = InitialProgress(
-                        currentCfi ?: resolved.initial.cfi,
-                        if (state.loaded) state.precisePercentage / 100.0
+                resolved =
+                    state.resolved?.let { resolved ->
+                        resolved.copy(
+                            initial =
+                                InitialProgress(
+                                    currentCfi ?: resolved.initial.cfi,
+                                    if (state.loaded) state.precisePercentage / 100.0
                                     else resolved.initial.fraction,
                                 )
                         )
@@ -284,7 +314,6 @@ class ReaderViewModel @Inject constructor(
         }
     }
 
-
     private fun refreshReadingTime() {
         val snap = sessions.currentReading(_ui.value.resolved?.fileId ?: return)
         val seconds = (snap?.durationSeconds ?: 0).toLong()
@@ -295,11 +324,14 @@ class ReaderViewModel @Inject constructor(
                 historicalStats.paceProgressDelta + (snap?.progressDelta ?: 0.0).coerceAtLeast(0.0),
                 historicalStats.paceDurationSeconds + seconds,
             )
-        _ui.update { it.copy(elapsedSeconds = elapsed, remainingSeconds = remaining)
-        }
+        _ui.update { it.copy(elapsedSeconds = elapsed, remainingSeconds = remaining) }
     }
 
-    fun onRelocate(cfi: String?, fraction: Double?, chapterTitle: String?, chapterHref: String? = null,
+    fun onRelocate(
+        cfi: String?,
+        fraction: Double?,
+        chapterTitle: String?,
+        chapterHref: String? = null,
     ) {
         _ui.update {
             it.copy(
@@ -328,25 +360,38 @@ class ReaderViewModel @Inject constructor(
 
     fun clearSearch() = _ui.update { it.copy(search = null) }
 
-    fun onSearchResults(label: String, hits: List<SearchHit>) = _ui.update { s ->
-        val cur = s.search ?: return@update s
-        cur.copy(groups = cur.groups + SearchGroup(label, hits), total = cur.total + hits.size).let { s.copy(search = it) }
-    }
+    fun onSearchResults(label: String, hits: List<SearchHit>) =
+        _ui.update { s ->
+            val cur = s.search ?: return@update s
+            cur.copy(groups = cur.groups + SearchGroup(label, hits), total = cur.total + hits.size)
+                .let { s.copy(search = it) }
+        }
 
-    fun onSearchProgress(progress: Double) = _ui.update { s ->
-        s.search?.let { s.copy(search = it.copy(progress = progress)) } ?: s
-    }
+    fun onSearchProgress(progress: Double) =
+        _ui.update { s -> s.search?.let { s.copy(search = it.copy(progress = progress)) } ?: s }
 
-    fun onSearchDone(total: Int, capped: Boolean) = _ui.update { s ->
-        s.search?.let { s.copy(search = it.copy(running = false, done = true, total = total, capped = capped, progress = 1.0,
-                        )) } ?: s
-    }
+    fun onSearchDone(total: Int, capped: Boolean) =
+        _ui.update { s ->
+            s.search?.let {
+                s.copy(
+                    search =
+                        it.copy(
+                            running = false,
+                            done = true,
+                            total = total,
+                            capped = capped,
+                            progress = 1.0,
+                        )
+                )
+            } ?: s
+        }
 
     // --- bookmarks ---
 
     fun loadBookmarks() {
         viewModelScope.launch {
-            runCatching { bookmarkRepo.list(bookId) }.onSuccess { list -> _ui.update { it.copy(bookmarks = list) } }
+            runCatching { bookmarkRepo.list(bookId) }
+                .onSuccess { list -> _ui.update { it.copy(bookmarks = list) } }
         }
     }
 
@@ -358,15 +403,21 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { bookmarkRepo.add(bookId, cfi, title) }
                 .onSuccess { created -> _ui.update { it.copy(bookmarks = it.bookmarks + created) } }
-                .onFailure { _ui.update { it.copy(message = UiText.of(R.string.reader_err_bookmark_save)) } }
+                .onFailure {
+                    _ui.update { it.copy(message = UiText.of(R.string.reader_err_bookmark_save)) }
+                }
         }
     }
 
     fun deleteBookmark(id: Int) {
         viewModelScope.launch {
             runCatching { bookmarkRepo.delete(bookId, id) }
-                .onSuccess { _ui.update { s -> s.copy(bookmarks = s.bookmarks.filterNot { it.id == id }) } }
-                .onFailure { _ui.update { it.copy(message = UiText.of(R.string.reader_err_bookmark_delete)) } }
+                .onSuccess {
+                    _ui.update { s -> s.copy(bookmarks = s.bookmarks.filterNot { it.id == id }) }
+                }
+                .onFailure {
+                    _ui.update { it.copy(message = UiText.of(R.string.reader_err_bookmark_delete)) }
+                }
         }
     }
 
@@ -376,7 +427,9 @@ class ReaderViewModel @Inject constructor(
         viewModelScope.launch {
             // Show what we already have straight away (cached server copy + queued changes), then
             // push anything queued and refresh from the server.
-            _ui.update { it.copy(annotations = annotationRepo.local(bookId)) }
+            _ui.update {
+                it.copy(annotations = annotationRepo.local(bookId).filter { it.cfi != null })
+            }
             syncAnnotations()
         }
     }
@@ -385,17 +438,26 @@ class ReaderViewModel @Inject constructor(
     private fun syncAnnotations() {
         viewModelScope.launch {
             annotationRepo.flushPending()
-            _ui.update { it.copy(annotations = annotationRepo.load(bookId)) }
+            _ui.update {
+                it.copy(annotations = annotationRepo.load(bookId).filter { it.cfi != null })
+            }
         }
     }
 
     private suspend fun refreshLocalAnnotations() {
-        _ui.update { it.copy(annotations = annotationRepo.local(bookId), toolbar = null) }
+        _ui.update {
+            it.copy(
+                annotations = annotationRepo.local(bookId).filter { it.cfi != null },
+                toolbar = null,
+            )
+        }
     }
 
     fun onSelection(text: String, cfi: String?, rect: ViewportRect?) {
         if (cfi == null) return
-        _ui.update { it.copy(toolbar = ToolbarTarget(rect, selection = PendingSelection(text, cfi))) }
+        _ui.update {
+            it.copy(toolbar = ToolbarTarget(rect, selection = PendingSelection(text, cfi)))
+        }
     }
 
     fun onSelectionCleared() {
@@ -424,27 +486,34 @@ class ReaderViewModel @Inject constructor(
         val fileId = _ui.value.resolved?.fileId
         viewModelScope.launch {
             runCatching {
-                when {
-                    target.annotationId != null -> {
-                        if (color != null) annotationRepo.setColor(bookId, target.annotationId, color)
-                        if (note != null) annotationRepo.setNote(bookId, target.annotationId, note)
+                    when {
+                        target.annotationId != null -> {
+                            if (color != null)
+                                annotationRepo.setColor(bookId, target.annotationId, color)
+                            if (note != null)
+                                annotationRepo.setNote(bookId, target.annotationId, note)
+                        }
+                        target.selection != null && fileId != null ->
+                            annotationRepo.create(
+                                bookId = bookId,
+                                fileId = fileId,
+                                cfi = target.selection.cfi,
+                                text = target.selection.text,
+                                color = color ?: ReaderAnnotationRepository.COLORS.first().second,
+                                note = note,
+                                chapterTitle = _ui.value.chapterTitle,
+                            )
                     }
-                    target.selection != null && fileId != null -> annotationRepo.create(
-                        bookId = bookId,
-                        fileId = fileId,
-                        cfi = target.selection.cfi,
-                        text = target.selection.text,
-                        color = color ?: ReaderAnnotationRepository.COLORS.first().second,
-                        note = note,
-                        chapterTitle = _ui.value.chapterTitle,
-                    )
                 }
-            }.onSuccess {
-                refreshLocalAnnotations()
-                syncAnnotations()
-            }.onFailure {
-                _ui.update { s -> s.copy(message = UiText.of(R.string.reader_err_highlight_save)) }
-            }
+                .onSuccess {
+                    refreshLocalAnnotations()
+                    syncAnnotations()
+                }
+                .onFailure {
+                    _ui.update { s ->
+                        s.copy(message = UiText.of(R.string.reader_err_highlight_save))
+                    }
+                }
         }
     }
 
@@ -455,19 +524,24 @@ class ReaderViewModel @Inject constructor(
                     refreshLocalAnnotations()
                     syncAnnotations()
                 }
-                .onFailure { _ui.update { s -> s.copy(message = UiText.of(R.string.reader_err_highlight_delete)) } }
+                .onFailure {
+                    _ui.update { s ->
+                        s.copy(message = UiText.of(R.string.reader_err_highlight_delete))
+                    }
+                }
         }
     }
 
     fun onError(message: String) {
-        val resource = when (message) {
-            "TXT_SIZE" -> R.string.reader_txt_size
-            "TXT_ENCODING" -> R.string.reader_txt_encoding
-            "TXT_SECTIONS" -> R.string.reader_txt_sections
-            "TXT_LINE" -> R.string.reader_txt_line
-            "TXT_EMPTY" -> R.string.reader_txt_empty
-            else -> null
-        }
+        val resource =
+            when (message) {
+                "TXT_SIZE" -> R.string.reader_txt_size
+                "TXT_ENCODING" -> R.string.reader_txt_encoding
+                "TXT_SECTIONS" -> R.string.reader_txt_sections
+                "TXT_LINE" -> R.string.reader_txt_line
+                "TXT_EMPTY" -> R.string.reader_txt_empty
+                else -> null
+            }
         _ui.update { it.copy(error = resource?.let { id -> UiText.of(id) } ?: UiText.raw(message)) }
     }
 
@@ -475,18 +549,25 @@ class ReaderViewModel @Inject constructor(
         val before = _ui.value
         _ui.update { it.copy(settings = settings) }
         val fileId = before.resolved?.fileId ?: return
-        preferenceSync.enqueueSave(fileId, before.settings, settings, before.perBookSettings, before.syncSettings)
+        preferenceSync.enqueueSave(
+            fileId,
+            before.settings,
+            settings,
+            before.perBookSettings,
+            before.syncSettings,
+        )
         if (!before.perBookSettings) viewModelScope.launch { settingsStore.save(settings) }
         syncSettingsLater()
     }
 
     private fun syncSettingsLater() {
         settingsSaveJob?.cancel()
-        settingsSaveJob = viewModelScope.launch {
-            kotlinx.coroutines.delay(600)
-            val success = preferenceSync.flush()
-            _ui.update { it.copy(settingsPending = !success) }
-        }
+        settingsSaveJob =
+            viewModelScope.launch {
+                kotlinx.coroutines.delay(600)
+                val success = preferenceSync.flush()
+                _ui.update { it.copy(settingsPending = !success) }
+            }
     }
 
     fun setSettingsScope(perBook: Boolean) {
@@ -495,7 +576,13 @@ class ReaderViewModel @Inject constructor(
             if (!perBook) {
                 preferenceSync.useDefaults(fileId, _ui.value.syncSettings)
                 val profile = preferenceSync.load(fileId, settingsStore.load())
-                _ui.update { it.copy(settings = profile.settings, perBookSettings = false, settingsPending = profile.pending) }
+                _ui.update {
+                    it.copy(
+                        settings = profile.settings,
+                        perBookSettings = false,
+                        settingsPending = profile.pending,
+                    )
+                }
                 refreshFonts()
             } else _ui.update { it.copy(perBookSettings = true) }
         }
@@ -507,9 +594,18 @@ class ReaderViewModel @Inject constructor(
             try {
                 preferenceSync.setSync(enabled)
                 val profile = preferenceSync.load(fileId, _ui.value.settings)
-                _ui.update { it.copy(settings = profile.settings, syncSettings = profile.sync, perBookSettings = profile.perBook, settingsPending = profile.pending) }
+                _ui.update {
+                    it.copy(
+                        settings = profile.settings,
+                        syncSettings = profile.sync,
+                        perBookSettings = profile.perBook,
+                        settingsPending = profile.pending,
+                    )
+                }
                 refreshFonts()
-            } catch (e: CancellationException) { throw e } catch (_: Exception) {
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
                 _ui.update { it.copy(message = UiText.of(R.string.rs_sync_failed)) }
             }
         }
@@ -517,29 +613,35 @@ class ReaderViewModel @Inject constructor(
 
     fun refreshFonts() {
         fontLoadJob?.cancel()
-        fontLoadJob = viewModelScope.launch {
-            _ui.update { it.copy(fontsLoading = true) }
-            try {
-                for (refresh in listOf(false, true)) {
-                    val fonts = fontRepository.catalog(refresh)
-                    val selected = fonts.firstOrNull { it.cssFamily == _ui.value.settings.fontFamily }
-                    val faces = fontRepository.cachedFaces(selected)
-                    _ui.update { state ->
-                        state.copy(
-                            fonts = fonts,
-                            fontFaces = if (faces.isNotEmpty()) faces
-                                else state.fontFaces.filter { it.family == state.settings.fontFamily },
-                        )
+        fontLoadJob =
+            viewModelScope.launch {
+                _ui.update { it.copy(fontsLoading = true) }
+                try {
+                    for (refresh in listOf(false, true)) {
+                        val fonts = fontRepository.catalog(refresh)
+                        val selected =
+                            fonts.firstOrNull { it.cssFamily == _ui.value.settings.fontFamily }
+                        val faces = fontRepository.cachedFaces(selected)
+                        _ui.update { state ->
+                            state.copy(
+                                fonts = fonts,
+                                fontFaces =
+                                    if (faces.isNotEmpty()) faces
+                                    else
+                                        state.fontFaces.filter {
+                                            it.family == state.settings.fontFamily
+                                        },
+                            )
+                        }
                     }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    _ui.update { it.copy(message = UiText.of(R.string.rs_fonts_error)) }
+                } finally {
+                    _ui.update { it.copy(fontsLoading = false) }
                 }
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                _ui.update { it.copy(message = UiText.of(R.string.rs_fonts_error)) }
-            } finally {
-                _ui.update { it.copy(fontsLoading = false) }
             }
-        }
     }
 
     fun selectFont(font: ReaderFontFamily) {
@@ -549,10 +651,16 @@ class ReaderViewModel @Inject constructor(
             try {
                 fontRepository.download(font)
                 val faces = fontRepository.cachedFaces(font)
-                _ui.update { state -> state.copy(fontFaces = faces, fonts = state.fonts.map {
-                    if (it.cssFamily == font.cssFamily) it.copy(downloaded = true) else it
-                },
-                    ) }
+                _ui.update { state ->
+                    state.copy(
+                        fontFaces = faces,
+                        fonts =
+                            state.fonts.map {
+                                if (it.cssFamily == font.cssFamily) it.copy(downloaded = true)
+                                else it
+                            },
+                    )
+                }
                 updateSettings(_ui.value.settings.copy(fontFamily = font.cssFamily))
             } catch (e: CancellationException) {
                 throw e

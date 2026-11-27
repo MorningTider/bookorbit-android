@@ -67,9 +67,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.bookorbit.R
 import com.bookorbit.core.model.BookAnnotation
-import com.bookorbit.core.model.followVisible
 import com.bookorbit.core.model.BookDetail
 import com.bookorbit.core.model.BookFiles
+import com.bookorbit.core.model.followVisible
 import com.bookorbit.feature.reader.highlightColor
 import com.bookorbit.ui.LocalImageUrls
 import com.bookorbit.ui.components.RecommendationScroller
@@ -105,11 +105,16 @@ fun BookDetailScreen(
     var statusSheet by remember { mutableStateOf(false) }
     var collectionSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
-    val notificationPermissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestPermission()) { vm.startDownload() }
+    val notificationPermissionLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
+            vm.startDownload()
+        }
     val startDownload = {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-            ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS,
+        if (
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                ContextCompat.checkSelfPermission(
+                    context,
+                    Manifest.permission.POST_NOTIFICATIONS,
                 ) != PackageManager.PERMISSION_GRANTED
         ) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
@@ -134,7 +139,9 @@ fun BookDetailScreen(
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back),
+                        Icon(
+                            Icons.AutoMirrored.Filled.ArrowBack,
+                            contentDescription = stringResource(R.string.back),
                         )
                     }
                 },
@@ -143,25 +150,32 @@ fun BookDetailScreen(
     ) { padding ->
         Box(modifier = Modifier.fillMaxSize().padding(padding)) {
             when {
-                ui.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-                ui.error || ui.book == null -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(stringResource(R.string.failed_to_load_book_details), color = MaterialTheme.colorScheme.error,
+                ui.loading ->
+                    Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
+                ui.error || ui.book == null ->
+                    Box(Modifier.fillMaxSize(), Alignment.Center) {
+                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(
+                                stringResource(R.string.failed_to_load_book_details),
+                                color = MaterialTheme.colorScheme.error,
                             )
-                        Button(onClick = vm::load, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
+                            Button(onClick = vm::load, modifier = Modifier.padding(top = 12.dp)) {
+                                Text(stringResource(R.string.retry))
+                            }
+                        }
                     }
-                }
-                else -> BookDetailContent(
-                    book = ui.book!!,
-                    vm = vm,
-                    ui = ui,
-                    onBookClick = onBookClick,
-                    onAuthorClick = onAuthorClick,
-                    onSeriesClick = onSeriesClick,
-                    onStartDownload = startDownload,
-                    onOpenStatusSheet = { statusSheet = true },
-                    onOpenCollectionSheet = { collectionSheet = true },
-                )
+                else ->
+                    BookDetailContent(
+                        book = ui.book!!,
+                        vm = vm,
+                        ui = ui,
+                        onBookClick = onBookClick,
+                        onAuthorClick = onAuthorClick,
+                        onSeriesClick = onSeriesClick,
+                        onStartDownload = startDownload,
+                        onOpenStatusSheet = { statusSheet = true },
+                        onOpenCollectionSheet = { collectionSheet = true },
+                    )
             }
         }
     }
@@ -210,17 +224,51 @@ private fun BookDetailContent(
     val download by vm.downloadState.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
-        DetailHero(book, onAuthorClick = onAuthorClick, onSeriesClick = onSeriesClick, badge = ui.serializationBadge)
+        DetailHero(
+            book,
+            onAuthorClick = onAuthorClick,
+            onSeriesClick = onSeriesClick,
+            badge = ui.serializationBadge,
+        )
 
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
             DownloadControl(download, onStartDownload, vm::removeDownload)
+            if (BookFiles.comicFile(book) != null)
+                Text(
+                    stringResource(R.string.comic_offline_hint),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            if (ui.queueError)
+                Text(
+                    stringResource(R.string.up_next_add_error),
+                    color = MaterialTheme.colorScheme.error,
+                )
+            if (BookFiles.isAudiobook(book))
+                androidx.compose.material3.OutlinedButton(
+                    onClick = vm::addToUpNext,
+                    enabled = !ui.queued,
+                ) {
+                    Text(
+                        stringResource(
+                            if (ui.queued) R.string.up_next_added else R.string.up_next_add
+                        )
+                    )
+                }
         }
 
         if (book.linkedBooks.isNotEmpty()) {
-            Column(Modifier.padding(horizontal = 20.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(stringResource(R.string.detail_other_editions), style = MaterialTheme.typography.titleMedium)
+            Column(
+                Modifier.padding(horizontal = 20.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    stringResource(R.string.detail_other_editions),
+                    style = MaterialTheme.typography.titleMedium,
+                )
                 book.linkedBooks.forEach { edition ->
-                    androidx.compose.material3.TextButton(onClick = { onBookClick(edition.bookId) }) {
+                    androidx.compose.material3.TextButton(
+                        onClick = { onBookClick(edition.bookId) }
+                    ) {
                         Text(edition.label())
                     }
                 }
@@ -311,17 +359,26 @@ internal fun DetailHero(
         horizontalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         Box {
-        AsyncImage(
-            LocalImageUrls.current.cover(book.id),
-            contentDescription = book.title,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier.size(108.dp, 162.dp).clip(RoundedCornerShape(10.dp)),
-        )
+            AsyncImage(
+                LocalImageUrls.current.cover(book.id),
+                contentDescription = book.title,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.size(108.dp, 162.dp).clip(RoundedCornerShape(10.dp)),
+            )
             if (badge?.unreadUpdate == true || badge?.status == "ongoing") {
-                Surface(modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
-                    shape = RoundedCornerShape(6.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                    Text(stringResource(if (badge.unreadUpdate) R.string.card_updated else R.string.follow_ongoing),
-                        Modifier.padding(horizontal = 6.dp, vertical = 3.dp), style = MaterialTheme.typography.labelSmall)
+                Surface(
+                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
+                    shape = RoundedCornerShape(6.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                ) {
+                    Text(
+                        stringResource(
+                            if (badge.unreadUpdate) R.string.card_updated
+                            else R.string.follow_ongoing
+                        ),
+                        Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
                 }
             }
         }
@@ -426,7 +483,8 @@ internal fun DetailReadingBar(
                 ) {
                     Text(
                         if (percentage > 0)
-                            stringResource(R.string.detail_continue_progress,
+                            stringResource(
+                                R.string.detail_continue_progress,
                                 com.bookorbit.core.model.readingPercentage(percentage),
                             )
                         else stringResource(R.string.read)
@@ -451,45 +509,61 @@ private fun DownloadControl(
     onRemove: () -> Unit,
 ) {
     when (download?.status) {
-        "COMPLETE" -> Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            Icon(Icons.Filled.CheckCircle, contentDescription = null, tint = com.bookorbit.ui.theme.SuccessGreen,
+        "COMPLETE" ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Icon(
+                    Icons.Filled.CheckCircle,
+                    contentDescription = null,
+                    tint = com.bookorbit.ui.theme.SuccessGreen,
                 )
-            Text(stringResource(R.string.downloaded), color = com.bookorbit.ui.theme.SuccessGreen, modifier = Modifier.weight(1f),
+                Text(
+                    stringResource(R.string.downloaded),
+                    color = com.bookorbit.ui.theme.SuccessGreen,
+                    modifier = Modifier.weight(1f),
                 )
-            androidx.compose.material3.TextButton(onClick = onRemove) { Text(stringResource(R.string.remove)) }
-        }
-        "DOWNLOADING" -> Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
-            Text(stringResource(R.string.downloading, ((download.progress) * 100).toInt()))
-        }
-        "FAILED" -> Column(modifier = Modifier.fillMaxWidth()) {
-            Text(
-                download.lastError ?: stringResource(R.string.download_failed),
-                color = MaterialTheme.colorScheme.error,
-                style = MaterialTheme.typography.bodySmall,
-            )
+                androidx.compose.material3.TextButton(onClick = onRemove) {
+                    Text(stringResource(R.string.remove))
+                }
+            }
+        "DOWNLOADING" ->
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
+                Text(stringResource(R.string.downloading, ((download.progress) * 100).toInt()))
+            }
+        "FAILED" ->
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    download.lastError ?: stringResource(R.string.download_failed),
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+                androidx.compose.material3.OutlinedButton(
+                    onClick = onStartDownload,
+                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                ) {
+                    Icon(Icons.Filled.Download, contentDescription = null)
+                    Text(
+                        stringResource(R.string.retry_download),
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+            }
+        else ->
             androidx.compose.material3.OutlinedButton(
                 onClick = onStartDownload,
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Icon(Icons.Filled.Download, contentDescription = null)
-                Text(stringResource(R.string.retry_download), modifier = Modifier.padding(start = 8.dp),
-                    )
+                Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp))
             }
-        }
-        else -> androidx.compose.material3.OutlinedButton(onClick = onStartDownload, modifier = Modifier.fillMaxWidth(),
-            ) {
-            Icon(Icons.Filled.Download, contentDescription = null)
-            Text(stringResource(R.string.download), modifier = Modifier.padding(start = 8.dp))
-        }
     }
 }
 
@@ -504,12 +578,16 @@ private fun FormatChips(book: BookDetail, fileProgress: Map<Int, Double>) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        formats.distinctBy { it.format!!.lowercase() }.forEach { file ->
-            val pct = fileProgress[file.id]
-            Chip(file.format!!.uppercase() + (pct?.let { " ${com.bookorbit.core.model.readingPercentage(it)}%" } ?: ""),
+        formats
+            .distinctBy { it.format!!.lowercase() }
+            .forEach { file ->
+                val pct = fileProgress[file.id]
+                Chip(
+                    file.format!!.uppercase() +
+                        (pct?.let { " ${com.bookorbit.core.model.readingPercentage(it)}%" } ?: ""),
                     emphasized = pct != null,
                 )
-        }
+            }
     }
 }
 
@@ -539,15 +617,22 @@ private fun DetailsTab(
         if (goodreadsId != null) {
             Section(stringResource(R.string.links)) {
                 Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clickable { onOpenUri("https://www.goodreads.com/book/show/$goodreadsId") }
-                        .padding(vertical = 8.dp),
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .clickable {
+                                onOpenUri("https://www.goodreads.com/book/show/$goodreadsId")
+                            }
+                            .padding(vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(Icons.AutoMirrored.Outlined.OpenInNew, contentDescription = null, tint = MaterialTheme.colorScheme.primary,
+                    Icon(
+                        Icons.AutoMirrored.Outlined.OpenInNew,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
                     )
-                    Text(stringResource(R.string.view_on_goodreads), modifier = Modifier.padding(start = 10.dp),
+                    Text(
+                        stringResource(R.string.view_on_goodreads),
+                        modifier = Modifier.padding(start = 10.dp),
                     )
                 }
             }
@@ -561,11 +646,17 @@ private fun DetailsTab(
         }
 
         if (ui.authorBooks.isNotEmpty()) {
-            RecommendationScroller(stringResource(R.string.more_by_this_author), ui.authorBooks, onBookClick = onBookClick,
+            RecommendationScroller(
+                stringResource(R.string.more_by_this_author),
+                ui.authorBooks,
+                onBookClick = onBookClick,
             )
         }
         if (ui.recommendations.isNotEmpty()) {
-            RecommendationScroller(stringResource(R.string.similar_books), ui.recommendations, onBookClick = onBookClick,
+            RecommendationScroller(
+                stringResource(R.string.similar_books),
+                ui.recommendations,
+                onBookClick = onBookClick,
             )
         }
     }
@@ -574,7 +665,9 @@ private fun DetailsTab(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun FlowRowChips(items: List<String>) {
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp),
+    FlowRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         items.forEach { Chip(it) }
     }
@@ -596,7 +689,9 @@ private fun ShelfCards(
             shape = RoundedCornerShape(10.dp),
             modifier = Modifier.fillMaxWidth().clickable(onClick = onOpenStatusSheet),
         ) {
-            Row(modifier = Modifier.padding(14.dp), verticalAlignment = Alignment.CenterVertically,
+            Row(
+                modifier = Modifier.padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 val meta = book.readStatus?.let { readStatusMeta(it.status) }
                 Icon(
@@ -613,21 +708,30 @@ private fun ShelfCards(
                 if (ui.statusUpdating) {
                     CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                 } else {
-                    Icon(Icons.Filled.KeyboardArrowDown, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Icon(
+                        Icons.Filled.KeyboardArrowDown,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }
         }
 
         if (vm.canRate || book.rating != null) {
-            Surface(color = MaterialTheme.colorScheme.surface, shape = RoundedCornerShape(10.dp), modifier = Modifier.fillMaxWidth(),
+            Surface(
+                color = MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(10.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
                     modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
-                    Text(stringResource(R.string.rating), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    Text(
+                        stringResource(R.string.rating),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     StarRating(
                         value = book.rating,
@@ -645,7 +749,10 @@ private fun ShelfCards(
         ) {
             Text(
                 if (book.collections.isNotEmpty()) {
-                    pluralStringResource(R.plurals.detail_in_collections, book.collections.size, book.collections.size,
+                    pluralStringResource(
+                        R.plurals.detail_in_collections,
+                        book.collections.size,
+                        book.collections.size,
                     )
                 } else {
                     stringResource(R.string.detail_add_to_collection)
@@ -667,7 +774,10 @@ private fun ShelfCards(
 private fun FilesTab(book: BookDetail) {
     Column(modifier = Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
         if (book.files.isEmpty()) {
-            Text(stringResource(R.string.no_files), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+            Text(
+                stringResource(R.string.no_files),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
         }
         book.files.forEach { f ->
@@ -680,21 +790,34 @@ private fun FilesTab(book: BookDetail) {
                         color = MaterialTheme.colorScheme.primary,
                     )
                     if (f.role == "primary") {
-                        Text(" · " + stringResource(R.string.primary), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(
+                            " · " + stringResource(R.string.primary),
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     Box(Modifier.weight(1f))
-                    val detail = listOfNotNull(
-                        f.sizeBytes?.let { formatBytes(it) },
-                        f.durationSeconds?.let { formatDuration(it) },
-                    ).joinToString(" · ")
+                    val detail =
+                        listOfNotNull(
+                                f.sizeBytes?.let { formatBytes(it) },
+                                f.durationSeconds?.let { formatDuration(it) },
+                            )
+                            .joinToString(" · ")
                     if (detail.isNotEmpty()) {
-                        Text(detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        Text(
+                            detail,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }
                 f.filename?.let {
-                    Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    Text(
+                        it,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
             }
@@ -716,35 +839,42 @@ private fun HighlightsTab(highlights: List<BookAnnotation>) {
         highlights.forEach { a ->
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp)) {
                 Box(
-                    Modifier
-                        .padding(top = 2.dp)
+                    Modifier.padding(top = 2.dp)
                         .width(4.dp)
                         .height(44.dp)
                         .clip(RoundedCornerShape(2.dp))
                         .background(highlightColor(a.color))
                 )
                 Column(Modifier.padding(start = 12.dp)) {
-                    Text(a.text, style = MaterialTheme.typography.bodyMedium, maxLines = 4, overflow = TextOverflow.Ellipsis,
+                    Text(
+                        a.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 4,
+                        overflow = TextOverflow.Ellipsis,
                     )
-                    a.note?.takeIf { it.isNotBlank() }?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodySmall,
-                            fontStyle = FontStyle.Italic,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
-                    a.chapterTitle?.takeIf { it.isNotBlank() }?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.padding(top = 4.dp),
-                        )
-                    }
+                    a.note
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.bodySmall,
+                                fontStyle = FontStyle.Italic,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
+                    a.chapterTitle
+                        ?.takeIf { it.isNotBlank() }
+                        ?.let {
+                            Text(
+                                it,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 4.dp),
+                            )
+                        }
                 }
             }
             HorizontalDivider()
@@ -752,11 +882,12 @@ private fun HighlightsTab(highlights: List<BookAnnotation>) {
     }
 }
 
-private fun formatBytes(bytes: Long): String = when {
-    bytes >= 1_000_000_000 -> "%.1f GB".format(bytes / 1_000_000_000.0)
-    bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000.0)
-    else -> "%d KB".format(bytes / 1_000)
-}
+private fun formatBytes(bytes: Long): String =
+    when {
+        bytes >= 1_000_000_000 -> "%.1f GB".format(bytes / 1_000_000_000.0)
+        bytes >= 1_000_000 -> "%.1f MB".format(bytes / 1_000_000.0)
+        else -> "%d KB".format(bytes / 1_000)
+    }
 
 private fun formatDuration(seconds: Double): String {
     val total = seconds.toLong()
@@ -771,7 +902,9 @@ private fun DetailsSection(book: BookDetail) {
         book.pageCount?.let { add(stringResource(R.string.detail_row_pages) to it.toString()) }
         book.language?.let { add(stringResource(R.string.detail_row_language) to it.uppercase()) }
         book.publisher?.let { add(stringResource(R.string.detail_row_publisher) to it) }
-        book.publishedYear?.let { add(stringResource(R.string.detail_row_published) to it.toString()) }
+        book.publishedYear?.let {
+            add(stringResource(R.string.detail_row_published) to it.toString())
+        }
         book.isbn13?.let { add(stringResource(R.string.detail_row_isbn13) to it) }
         book.isbn10?.let { add(stringResource(R.string.detail_row_isbn10) to it) }
         add(stringResource(R.string.detail_row_library) to book.libraryName)
@@ -780,12 +913,13 @@ private fun DetailsSection(book: BookDetail) {
     Section(stringResource(R.string.details)) {
         rows.forEach { (label, value) ->
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 10.dp),
+                modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                Text(
+                    label,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(value, style = MaterialTheme.typography.bodyMedium)
             }
@@ -811,7 +945,9 @@ private fun Section(title: String, content: @Composable () -> Unit) {
 @Composable
 private fun Chip(text: String, modifier: Modifier = Modifier, emphasized: Boolean = false) {
     Surface(
-        color = if (emphasized) MaterialTheme.colorScheme.secondaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        color =
+            if (emphasized) MaterialTheme.colorScheme.secondaryContainer
+            else MaterialTheme.colorScheme.surfaceVariant,
         shape = RoundedCornerShape(12.dp),
         modifier = modifier,
     ) {

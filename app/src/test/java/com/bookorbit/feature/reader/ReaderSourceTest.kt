@@ -20,8 +20,11 @@ class ReaderSourceTest {
     fun `reader cache is account scoped and incomplete bytes cannot become a cached book`() =
         runBlocking {
             val directory = Files.createTempDirectory("reader-source").toFile()
-            val context = mockk<Context> { every { cacheDir } returns directory
-            every { getString(any()) } returns "Download error" }
+            val context =
+                mockk<Context> {
+                    every { cacheDir } returns directory
+                    every { getString(any()) } returns "Download error"
+                }
             var userId = 1
             val session =
                 mockk<SessionManager> {
@@ -64,25 +67,92 @@ class ReaderSourceTest {
                 directory.deleteRecursively()
             }
         }
-    @Test fun `old cached file cannot clear update for a new revision`() = runBlocking {
+
+    @Test
+    fun `old cached file cannot clear update for a new revision`() = runBlocking {
         val file = Files.createTempFile("serialization-read", ".epub").toFile()
         file.writeText("old chapter bytes")
         val context = mockk<Context>()
         val session = mockk<SessionManager> { every { currentUser } returns AuthUser(1, "test") }
         val api = mockk<ApiService>()
-        val badge = com.bookorbit.core.model.SerializationBadge(1, 2, 3, "ongoing", 7, "a".repeat(64), true)
+        val badge =
+            com.bookorbit.core.model.SerializationBadge(1, 2, 3, "ongoing", 7, "a".repeat(64), true)
         coEvery { api.serializationBadges(any()) } returns listOf(badge)
         val source = ReaderSource(api, mockk(), session, context)
         try {
             source.acknowledgeRead(2, 3, LocalRef.PlainFile(file))
             coVerify(exactly = 0) { api.acknowledgeSerialization(any()) }
-            val hash = java.security.MessageDigest.getInstance("SHA-256").digest(file.readBytes())
-                .joinToString("") { "%02x".format(it) }
+            val hash =
+                java.security.MessageDigest.getInstance("SHA-256")
+                    .digest(file.readBytes())
+                    .joinToString("") { "%02x".format(it) }
             coEvery { api.serializationBadges(any()) } returns listOf(badge.copy(fileHash = hash))
             coEvery { api.acknowledgeSerialization(any()) } returns emptyList()
             source.acknowledgeRead(2, 3, LocalRef.PlainFile(file))
-            coVerify(exactly = 1) { api.acknowledgeSerialization(com.bookorbit.core.model.SerializationRead(1, 3, 7, hash)) }
-        } finally { file.delete() }
+            coVerify(exactly = 1) {
+                api.acknowledgeSerialization(
+                    com.bookorbit.core.model.SerializationRead(1, 3, 7, hash)
+                )
+            }
+        } finally {
+            file.delete()
+        }
     }
 
+    @Test
+    fun `same sized source updates replace cache and remain available offline`() = runBlocking {
+        val directory = Files.createTempDirectory("reader-refresh").toFile()
+        val context =
+            mockk<Context> {
+                every { cacheDir } returns directory
+                every { getString(any()) } returns "Download error"
+            }
+        val session =
+            mockk<SessionManager> {
+                every { serverUrl } returns "https://isolated.test"
+                every { currentUser } returns AuthUser(1, "test")
+            }
+        val api = mockk<ApiService>()
+        val downloads = mockk<DownloadsRepository>()
+        coEvery { downloads.localFiles(1) } returns emptyMap()
+        val source = ReaderSource(api, downloads, session, context)
+        val book =
+            BookDetail(
+                1,
+                1,
+                "Test",
+                "active",
+                "test",
+                files = listOf(BookFileRef(5, "epub", "primary", sizeBytes = 4)),
+            )
+        fun hash(text: String) =
+            java.security.MessageDigest.getInstance("SHA-256")
+                .digest(text.toByteArray())
+                .joinToString("") { "%02x".format(it) }
+        try {
+            coEvery { api.importFileVersion(5) } returns
+                com.bookorbit.feature.sources.FileVersion(hash("BOOK"))
+            coEvery { api.serveFile(5) } returns "BOOK".toResponseBody()
+            val first = source.resolve(book).ref as LocalRef.PlainFile
+            coEvery { api.importFileVersion(5) } returns
+                com.bookorbit.feature.sources.FileVersion(hash("NEXT"))
+            coEvery { api.serveFile(5) } returns "NEXT".toResponseBody()
+            val next = source.resolve(book).ref as LocalRef.PlainFile
+            assertEquals(first.file, next.file)
+            assertEquals("NEXT", next.file.readText())
+            coEvery { api.importFileVersion(5) } throws java.io.IOException("offline")
+            assertEquals("NEXT", (source.resolve(book).ref as LocalRef.PlainFile).file.readText())
+            coVerify(exactly = 2) { api.serveFile(5) }
+            coEvery { api.importFileVersion(5) } returns
+                com.bookorbit.feature.sources.FileVersion(hash("LATE"))
+            coEvery { api.serveFile(5) } returns "BAD!".toResponseBody()
+            try {
+                source.resolve(book)
+                fail("Mismatched file must not publish")
+            } catch (_: java.io.IOException) {}
+            assertEquals("NEXT", next.file.readText())
+        } finally {
+            directory.deleteRecursively()
+        }
+    }
 }

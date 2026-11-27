@@ -1,32 +1,34 @@
 package com.bookorbit.feature.reader.pdf
 
-import com.bookorbit.R
-import com.bookorbit.ui.UiText
+import android.content.Context
 import android.graphics.RectF
 import android.os.Build
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bookorbit.R
 import com.bookorbit.feature.bookdetail.BookDetailRepository
 import com.bookorbit.feature.downloads.DownloadsRepository
 import com.bookorbit.feature.reader.ReaderProgressRepository
 import com.bookorbit.feature.reader.ReaderSource
 import com.bookorbit.feature.sessions.ReadingSessionTracker
+import com.bookorbit.ui.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import android.content.Context
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import javax.inject.Inject
 
 private const val PROGRESS_THROTTLE_MS = 2_000L
 
 @HiltViewModel
-class PdfReaderViewModel @Inject constructor(
+class PdfReaderViewModel
+@Inject
+constructor(
     savedStateHandle: SavedStateHandle,
     private val bookRepo: BookDetailRepository,
     private val downloads: DownloadsRepository,
@@ -35,6 +37,8 @@ class PdfReaderViewModel @Inject constructor(
     private val settingsStore: PdfReaderSettingsStore,
     private val sessions: ReadingSessionTracker,
     @ApplicationContext private val context: Context,
+    private val annotations: com.bookorbit.feature.reader.ReaderAnnotationRepository,
+    private val bookmarks: com.bookorbit.feature.reader.ReaderBookmarkRepository,
 ) : ViewModel() {
 
     val bookId: Int = savedStateHandle.get<Int>("id") ?: 0
@@ -48,7 +52,8 @@ class PdfReaderViewModel @Inject constructor(
         val hits: List<SearchHit> = emptyList(),
         val activeIndex: Int = -1,
     ) {
-        val active: SearchHit? get() = hits.getOrNull(activeIndex)
+        val active: SearchHit?
+            get() = hits.getOrNull(activeIndex)
     }
 
     data class UiState(
@@ -62,6 +67,11 @@ class PdfReaderViewModel @Inject constructor(
         val settings: PdfReaderSettings = PdfReaderSettings(),
         val hasTextLayer: Boolean = Build.VERSION.SDK_INT >= 35,
         val search: SearchState? = null,
+        val annotations: List<com.bookorbit.core.model.BookAnnotation> = emptyList(),
+        val bookmarks: List<com.bookorbit.core.model.BookBookmark> = emptyList(),
+        val annotationMode: Boolean = false,
+        val jumpTarget: Pair<Int, Long>? = null,
+        val noteError: Boolean = false,
     )
 
     private val _ui = MutableStateFlow(UiState())
@@ -82,9 +92,12 @@ class PdfReaderViewModel @Inject constructor(
             _ui.update { it.copy(settings = settings) }
 
             // Fall back to the offline-downloaded copy when the network is unavailable.
-            val book = runCatching { bookRepo.detail(bookId) }.getOrNull() ?: downloads.cachedBook(bookId)
+            val book =
+                runCatching { bookRepo.detail(bookId) }.getOrNull() ?: downloads.cachedBook(bookId)
             if (book == null) {
-                _ui.update { it.copy(loading = false, error = UiText.of(R.string.reader_err_load_book)) }
+                _ui.update {
+                    it.copy(loading = false, error = UiText.of(R.string.reader_err_load_book))
+                }
                 return@launch
             }
             _ui.update { it.copy(title = book.title) }
@@ -95,7 +108,10 @@ class PdfReaderViewModel @Inject constructor(
                 val core = PdfRenderCore.open(context, resolved.ref)
                 val initial = progress.resolveInitial(resolved.fileId)
                 val page = PdfProgress.fractionToPage(initial.fraction, core.pageCount)
-                sessions.beginReading(resolved.fileId, PdfProgress.pageToPercentage(page, core.pageCount))
+                sessions.beginReading(
+                    resolved.fileId,
+                    PdfProgress.pageToPercentage(page, core.pageCount),
+                )
                 _ui.update {
                     it.copy(
                         loading = false,
@@ -105,8 +121,107 @@ class PdfReaderViewModel @Inject constructor(
                         currentPage = page,
                     )
                 }
+                refreshNotes()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
             } catch (e: Exception) {
-                _ui.update { it.copy(loading = false, error = e.message?.let { m -> UiText.raw(m) } ?: UiText.of(R.string.pdf_err_open)) }
+                _ui.update {
+                    it.copy(
+                        loading = false,
+                        error =
+                            e.message?.let { m -> UiText.raw(m) }
+                                ?: UiText.of(R.string.pdf_err_open),
+                    )
+                }
+            }
+        }
+    }
+
+    fun toggleAnnotationMode() = _ui.update { it.copy(annotationMode = !it.annotationMode) }
+
+    fun jumpTo(page: Int) {
+        _ui.update {
+            it.copy(
+                jumpTarget =
+                    page.coerceIn(0, (it.pageCount - 1).coerceAtLeast(0)) to System.nanoTime()
+            )
+        }
+    }
+
+    fun refreshNotes() {
+        if (fileId <= 0) return
+        viewModelScope.launch {
+            try {
+                val notes = annotations.loadPdf(bookId, fileId)
+                val marks =
+                    bookmarks.all(bookId).filter {
+                        PdfBookmarkLocation.parse(it.cfi, fileId) != null
+                    }
+                _ui.update { it.copy(annotations = notes, bookmarks = marks, noteError = false) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(noteError = true) }
+            }
+        }
+    }
+
+    fun addBookmark() = noteAction {
+        bookmarks.addAt(
+            bookId,
+            PdfBookmarkLocation.encode(fileId, _ui.value.currentPage),
+            context.getString(R.string.pdf_saved_page, _ui.value.currentPage + 1),
+            fileId,
+        )
+    }
+
+    fun deleteBookmark(id: Int) = noteAction { bookmarks.delete(bookId, id) }
+
+    fun jumpBookmark(bookmark: com.bookorbit.core.model.BookBookmark) {
+        PdfBookmarkLocation.parse(bookmark.cfi, fileId)?.let(::jumpTo)
+    }
+
+    fun saveAnnotation(page: Int, rectangle: RectF, note: String, color: String) = noteAction {
+        val rect =
+            com.bookorbit.core.model.PdfAnnotationRect(
+                rectangle.left.toDouble(),
+                rectangle.top.toDouble(),
+                rectangle.width().toDouble(),
+                rectangle.height().toDouble(),
+            )
+        annotations.createPdf(
+            bookId,
+            fileId,
+            com.bookorbit.core.model.PdfAnnotationPosition(page, rect, listOf(rect)),
+            "",
+            color,
+            note.takeIf { it.isNotBlank() },
+        )
+    }
+
+    fun editNote(id: Int, note: String) = noteAction { annotations.setNote(bookId, id, note) }
+
+    fun deleteAnnotation(id: Int) = noteAction { annotations.delete(bookId, id) }
+
+    fun recolorAnnotation(id: Int, color: String) = noteAction {
+        annotations.setColor(bookId, id, color)
+    }
+
+    private fun noteAction(action: suspend () -> Unit) {
+        viewModelScope.launch {
+            try {
+                action()
+                val notes = annotations.localPdf(bookId, fileId)
+                val marks =
+                    bookmarks.local(bookId).filter {
+                        PdfBookmarkLocation.parse(it.cfi, fileId) != null
+                    }
+                _ui.update { it.copy(annotations = notes, bookmarks = marks, noteError = false) }
+                refreshNotes()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(noteError = true) }
             }
         }
     }
@@ -136,20 +251,30 @@ class PdfReaderViewModel @Inject constructor(
             return
         }
         _ui.update { it.copy(search = SearchState(query = query, running = true)) }
-        searchJob = viewModelScope.launch {
-            val hits = withContext(Dispatchers.IO) {
-                buildList {
-                    for (p in 0 until core.pageCount) {
-                        core.searchPage(p, query).forEach { match ->
-                            match.rects.forEach { add(SearchHit(p, it)) }
+        searchJob =
+            viewModelScope.launch {
+                val hits =
+                    withContext(Dispatchers.IO) {
+                        buildList {
+                            for (p in 0 until core.pageCount) {
+                                core.searchPage(p, query).forEach { match ->
+                                    match.rects.forEach { add(SearchHit(p, it)) }
+                                }
+                            }
                         }
                     }
+                _ui.update {
+                    it.copy(
+                        search =
+                            SearchState(
+                                query,
+                                running = false,
+                                hits = hits,
+                                activeIndex = if (hits.isEmpty()) -1 else 0,
+                            )
+                    )
                 }
             }
-            _ui.update {
-                it.copy(search = SearchState(query, running = false, hits = hits, activeIndex = if (hits.isEmpty()) -1 else 0))
-            }
-        }
     }
 
     fun nextMatch() = stepMatch(1)
@@ -181,7 +306,9 @@ class PdfReaderViewModel @Inject constructor(
         lastSaved = System.currentTimeMillis()
         val percentage = PdfProgress.pageToPercentage(page, total)
         val pageNumber = PdfProgress.pageNumber(page)
-        viewModelScope.launch { progress.report(fileId, cfi = null, percentage = percentage, pageNumber = pageNumber) }
+        viewModelScope.launch {
+            progress.report(fileId, cfi = null, percentage = percentage, pageNumber = pageNumber)
+        }
     }
 
     override fun onCleared() {

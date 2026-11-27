@@ -25,7 +25,8 @@ class PlaybackSpeedTest {
         assertEquals(1.3f, snapSpeed(1.2999999f), 1e-6f)
         assertEquals(1.25f, snapSpeed(1.2501f), 1e-6f)
         assertEquals(0.5f, snapSpeed(0.2f), 1e-6f)
-        assertEquals(3.0f, snapSpeed(3.4f), 1e-6f)
+        assertEquals(3.4f, snapSpeed(3.4f), 1e-6f)
+        assertEquals(4.0f, snapSpeed(5f), 1e-6f)
     }
 
     @Test

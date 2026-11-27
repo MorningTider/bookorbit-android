@@ -508,7 +508,7 @@ class MediaOverlay extends EventTarget {
     this.#audio?.pause()
     const section = this.book.sections[sectionIndex]
     const href = section?.id
-    if (!href) return
+    if (!href) { this.dispatchEvent(new Event('end')); return }
 
     const { mediaOverlay } = section
     if (!mediaOverlay) return this.start(sectionIndex + 1)

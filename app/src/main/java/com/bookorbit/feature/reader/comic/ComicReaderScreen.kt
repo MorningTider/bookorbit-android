@@ -1,8 +1,5 @@
 package com.bookorbit.feature.reader.comic
 
-import com.bookorbit.ui.asString
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.rememberTransformableState
@@ -46,12 +43,15 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.bookorbit.R
 import com.bookorbit.ui.LocalImageUrls
+import com.bookorbit.ui.asString
 import kotlinx.coroutines.launch
 
 private const val MAX_ZOOM = 4f
@@ -61,10 +61,7 @@ private const val MAX_ZOOM = 4f
  * zoom, tap zones to turn pages, a page slider, and a right-to-left (manga) switch.
  */
 @Composable
-fun ComicReaderScreen(
-    onBack: () -> Unit,
-    vm: ComicReaderViewModel = hiltViewModel(),
-) {
+fun ComicReaderScreen(onBack: () -> Unit, vm: ComicReaderViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val rtl by vm.rtl.collectAsStateWithLifecycle()
     var chromeVisible by remember { mutableStateOf(true) }
@@ -79,31 +76,52 @@ fun ComicReaderScreen(
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         when {
             ui.loading -> CircularProgressIndicator(Modifier.align(Alignment.Center))
-            ui.error != null -> Column(Modifier.align(Alignment.Center).padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(ui.error?.asString().orEmpty(), color = Color.White)
-                Row(Modifier.padding(top = 16.dp)) {
-                    Button(onClick = vm::load) { Text(stringResource(R.string.retry)) }
-                    Button(onClick = onBack, modifier = Modifier.padding(start = 12.dp)) { Text(stringResource(R.string.back)) }
+            ui.error != null ->
+                Column(
+                    Modifier.align(Alignment.Center).padding(32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(ui.error?.asString().orEmpty(), color = Color.White)
+                    Row(Modifier.padding(top = 16.dp)) {
+                        Button(onClick = vm::load) { Text(stringResource(R.string.retry)) }
+                        Button(onClick = onBack, modifier = Modifier.padding(start = 12.dp)) {
+                            Text(stringResource(R.string.back))
+                        }
+                    }
                 }
-            }
             else -> ComicPages(ui, rtl, vm, onToggleChrome = { chromeVisible = !chromeVisible })
         }
 
         if (chromeVisible) {
             Row(
-                Modifier
-                    .fillMaxWidth()
+                Modifier.fillMaxWidth()
                     .background(Color(0xCC0A0A0A))
                     .statusBarsPadding()
                     .padding(horizontal = 4.dp, vertical = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.back), tint = Color.White) }
-                Text(ui.title.orEmpty(), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                IconButton(onClick = onBack) {
+                    Icon(
+                        Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = stringResource(R.string.back),
+                        tint = Color.White,
+                    )
+                }
+                Text(
+                    ui.title.orEmpty(),
+                    color = Color.White,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
                 IconButton(onClick = { vm.setRtl(!rtl) }) {
                     Icon(
-                        if (rtl) Icons.AutoMirrored.Filled.FormatTextdirectionRToL else Icons.AutoMirrored.Filled.FormatTextdirectionLToR,
-                        contentDescription = stringResource(if (rtl) R.string.comic_dir_rtl else R.string.comic_dir_ltr),
+                        if (rtl) Icons.AutoMirrored.Filled.FormatTextdirectionRToL
+                        else Icons.AutoMirrored.Filled.FormatTextdirectionLToR,
+                        contentDescription =
+                            stringResource(
+                                if (rtl) R.string.comic_dir_rtl else R.string.comic_dir_ltr
+                            ),
                         tint = Color.White,
                     )
                 }
@@ -139,16 +157,26 @@ private fun androidx.compose.foundation.layout.BoxScope.ComicPages(
     ) { page ->
         ZoomablePage(
             fileId = ui.fileId,
+            localDirectory = ui.localDirectory,
             page = page,
             active = page == pagerState.currentPage,
             onZoomChanged = { if (page == pagerState.currentPage) zoomed = it },
             onTap = { fraction ->
-                // Edge taps turn the page (mirrored when reading right to left); the middle shows the bars.
+                // Edge taps turn the page (mirrored when reading right to left); the middle shows
+                // the bars.
                 val forward = if (rtl) fraction < 0.3f else fraction > 0.7f
                 val backward = if (rtl) fraction > 0.7f else fraction < 0.3f
                 when {
-                    forward -> scope.launch { if (pagerState.currentPage < ui.pageCount - 1) pagerState.animateScrollToPage(pagerState.currentPage + 1) }
-                    backward -> scope.launch { if (pagerState.currentPage > 0) pagerState.animateScrollToPage(pagerState.currentPage - 1) }
+                    forward ->
+                        scope.launch {
+                            if (pagerState.currentPage < ui.pageCount - 1)
+                                pagerState.animateScrollToPage(pagerState.currentPage + 1)
+                        }
+                    backward ->
+                        scope.launch {
+                            if (pagerState.currentPage > 0)
+                                pagerState.animateScrollToPage(pagerState.currentPage - 1)
+                        }
                     else -> onToggleChrome()
                 }
             },
@@ -157,8 +185,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ComicPages(
 
     // Bottom bar: page slider, mirrored for right-to-left.
     Column(
-        Modifier
-            .align(Alignment.BottomCenter)
+        Modifier.align(Alignment.BottomCenter)
             .fillMaxWidth()
             .background(Color(0xCC0A0A0A))
             .navigationBarsPadding()
@@ -180,7 +207,10 @@ private fun androidx.compose.foundation.layout.BoxScope.ComicPages(
                 modifier = Modifier.graphicsLayer { scaleX = if (rtl) -1f else 1f },
             )
         }
-        Text("${pagerState.currentPage + 1} / ${ui.pageCount}", color = Color.White.copy(alpha = 0.85f))
+        Text(
+            "${pagerState.currentPage + 1} / ${ui.pageCount}",
+            color = Color.White.copy(alpha = 0.85f),
+        )
     }
 }
 
@@ -189,6 +219,7 @@ private fun androidx.compose.foundation.layout.BoxScope.ComicPages(
 @Composable
 private fun ZoomablePage(
     fileId: Int,
+    localDirectory: String?,
     page: Int,
     active: Boolean,
     onZoomChanged: (Boolean) -> Unit,
@@ -223,8 +254,7 @@ private fun ZoomablePage(
     }
 
     Box(
-        Modifier
-            .fillMaxSize()
+        Modifier.fillMaxSize()
             .pointerInput(Unit) {
                 detectTapGestures(
                     onTap = { pos -> currentOnTap(pos.x / size.width.coerceAtLeast(1)) },
@@ -235,7 +265,14 @@ private fun ZoomablePage(
                         } else {
                             scale = 2.5f
                             // Zoom toward the tapped point.
-                            offset = clamp(Offset((size.width / 2f - pos.x) * 1.5f, (size.height / 2f - pos.y) * 1.5f), scale)
+                            offset =
+                                clamp(
+                                    Offset(
+                                        (size.width / 2f - pos.x) * 1.5f,
+                                        (size.height / 2f - pos.y) * 1.5f,
+                                    ),
+                                    scale,
+                                )
                         }
                         currentOnZoomChanged(scale > 1.02f)
                     },
@@ -246,18 +283,20 @@ private fun ZoomablePage(
         contentAlignment = Alignment.Center,
     ) {
         AsyncImage(
-            model = imageUrls.comicPage(fileId, page),
+            model =
+                localDirectory?.let { java.io.File(it, "$page.img") }
+                    ?: imageUrls.comicPage(fileId, page),
             contentDescription = stringResource(R.string.page, page + 1),
             contentScale = ContentScale.Fit,
-            modifier = Modifier
-                .fillMaxSize()
-                .onSizeChanged { size = it }
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    translationX = offset.x
-                    translationY = offset.y
-                },
+            modifier =
+                Modifier.fillMaxSize()
+                    .onSizeChanged { size = it }
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        translationX = offset.x
+                        translationY = offset.y
+                    },
         )
     }
 }

@@ -158,20 +158,34 @@ class ReaderController {
 
     var beforeNavigate: (() -> Unit)? = null
 
-    fun paginationActive(active: Boolean) = command(
-        buildJsonObject {
-            put("type", "paginationActive")
-            put("active", active)
-        }.toString()
-    )
+    fun paginationActive(active: Boolean) =
+        command(
+            buildJsonObject {
+                    put("type", "paginationActive")
+                    put("active", active)
+                }
+                .toString()
+        )
 
-    fun speech(action: String, session: Long) = command(
-        buildJsonObject {
-            put("type", "speech")
-            put("action", action)
-            put("session", session)
-        }.toString()
-    )
+    fun readAlong(action: String, rate: Double = 1.0) =
+        command(
+            buildJsonObject {
+                    put("type", "readAlong")
+                    put("action", action)
+                    put("rate", rate)
+                }
+                .toString()
+        )
+
+    fun speech(action: String, session: Long) =
+        command(
+            buildJsonObject {
+                    put("type", "speech")
+                    put("action", action)
+                    put("session", session)
+                }
+                .toString()
+        )
 
     fun previousChapter() = navigate(buildJsonObject { put("type", "previousChapter") }.toString())
 
@@ -331,7 +345,15 @@ class ReaderController {
         updatePageAppearance(params.settings)
         lastFonts = params.fontFaces
         val meta =
-            OpenMeta(params.format, params.cfi, params.fraction, params.settings, params.fontFaces, params.title, params.author)
+            OpenMeta(
+                params.format,
+                params.cfi,
+                params.fraction,
+                params.settings,
+                params.fontFaces,
+                params.title,
+                params.author,
+            )
         val metaJson = ReaderBridge.json.encodeToString(OpenMeta.serializer(), meta)
         eval(ReaderBridge.jsBegin(metaJson))
 
@@ -556,6 +578,7 @@ fun ReaderWebView(
                             ViewGroup.LayoutParams.MATCH_PARENT,
                         )
                     settings.javaScriptEnabled = true
+                    settings.mediaPlaybackRequiresUserGesture = false
                     settings.domStorageEnabled = true
                     setBackgroundColor(android.graphics.Color.TRANSPARENT)
                     isVerticalScrollBarEnabled = false

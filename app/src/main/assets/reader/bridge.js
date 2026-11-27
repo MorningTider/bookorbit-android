@@ -13,6 +13,7 @@
  */
 import "./foliate/view.js";
 import { createReaderIdleGate } from "./reader-idle.js";
+import { createReadAlong } from "./reader-readalong.js";
 import { createReaderSpeech } from "./reader-speech.js";
 const paginationIdle = createReaderIdleGate();
 import { makeTextBook } from "./reader-txt.js";
@@ -45,8 +46,10 @@ let loadSectionFonts = null;
 /** The <foliate-view> element, once created. */
 let view = null;
 let navigation = Promise.resolve();
+const readAlong = createReadAlong(() => view, post);
 const speech = createReaderSpeech(() => view, post, () => navigation);
 function navigateReader(action) {
+  void readAlong.command({action: "stop"});
   speech.stop();
   navigation = speech.settleDisplay().then(action).catch(postError);
 }
@@ -69,7 +72,7 @@ const autoReader = createAutoReader({
   onStopped: () => post({ type: "autoReadStopped" }),
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) autoReader.stop(true);
+  if (document.hidden) { autoReader.stop(true); void readAlong.command({action:"pause"}); }
 });
 
 function post(message) {
@@ -658,7 +661,9 @@ const MIME = {
 };
 
 async function openBook(meta, parts) {
+  readAlong.detach();
   try {
+    readAlong.detach();
     createView();
     const format = (meta.format ?? "epub").toLowerCase();
     const blob = new Blob(parts, {
@@ -699,6 +704,7 @@ async function openBook(meta, parts) {
     else if (navigated && typeof meta.fraction === "number")
       await view.goToFraction(meta.fraction);
     await settleReaderFonts(view, currentSettings, fontFaces);
+    readAlong.attach();
     post({
       type: "loaded",
       toc: serializeToc(view.book?.toc),
@@ -778,7 +784,12 @@ window.__readerCommand = (json) => {
     case "paginationActive":
       paginationIdle.setActive(cmd.active === true);
       break;
+    case "readAlong":
+      speech.stop();
+      void readAlong.command(cmd).catch(postError);
+      break;
     case "speech":
+      void readAlong.command({action:"stop"});
       void speech.command(cmd);
       break;
     case "goTo":

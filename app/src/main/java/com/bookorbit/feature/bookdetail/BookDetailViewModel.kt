@@ -21,17 +21,22 @@ import kotlinx.coroutines.launch
 private const val EDIT_METADATA_PERMISSION = "library_edit_metadata"
 
 @HiltViewModel
-class BookDetailViewModel @Inject constructor(
+class BookDetailViewModel
+@Inject
+constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: BookDetailRepository,
     private val downloads: DownloadsRepository,
     session: SessionManager,
+    private val upNext: com.bookorbit.feature.player.UpNextRepository? = null,
 ) : ViewModel() {
 
     val bookId: Int = savedStateHandle.get<Int>("id") ?: 0
 
-    val downloadState = downloads.observe(bookId)
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val downloadState =
+        downloads
+            .observe(bookId)
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     data class UiState(
         val loading: Boolean = true,
@@ -47,6 +52,8 @@ class BookDetailViewModel @Inject constructor(
         val logError: Boolean = false,
         val statusUpdating: Boolean = false,
         val ratingUpdating: Boolean = false,
+        val queued: Boolean = false,
+        val queueError: Boolean = false,
         val follow: com.bookorbit.core.model.BookFollowResponse? = null,
         val serializationBadge: com.bookorbit.core.model.SerializationBadge? = null,
         val followBusy: Boolean = false,
@@ -65,15 +72,22 @@ class BookDetailViewModel @Inject constructor(
     private val _collections = MutableStateFlow(CollectionsState())
     val collections = _collections.asStateFlow()
 
-    val canRate: Boolean = session.currentUser?.let {
-        it.isSuperuser || EDIT_METADATA_PERMISSION in it.permissions
-    } ?: false
+    val canRate: Boolean =
+        session.currentUser?.let { it.isSuperuser || EDIT_METADATA_PERMISSION in it.permissions }
+            ?: false
 
-    val canManageFollow: Boolean = session.currentUser?.let {
-        it.isSuperuser || it.permissions.any { permission ->
-            permission in setOf("library_upload", "book_request_self_fulfill", "library_edit_metadata")
-        }
-    } ?: false
+    val canManageFollow: Boolean =
+        session.currentUser?.let {
+            it.isSuperuser ||
+                it.permissions.any { permission ->
+                    permission in
+                        setOf(
+                            "library_upload",
+                            "book_request_self_fulfill",
+                            "library_edit_metadata",
+                        )
+                }
+        } ?: false
 
     private var localAtFetch: Map<Int, com.bookorbit.core.db.ReaderProgressEntity>? = null
     private var remoteProgress = emptyList<com.bookorbit.core.model.BookFileProgress>()
@@ -122,6 +136,20 @@ class BookDetailViewModel @Inject constructor(
         }
     }
 
+    fun addToUpNext() {
+        val book = _ui.value.book ?: return
+        viewModelScope.launch {
+            try {
+                upNext?.add(book)
+                _ui.update { it.copy(queued = true, queueError = false) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(queueError = true) }
+            }
+        }
+    }
+
     fun refreshFollow() {
         viewModelScope.launch {
             try {
@@ -129,7 +157,7 @@ class BookDetailViewModel @Inject constructor(
                 _ui.update { it.copy(serializationBadge = badge) }
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
-            } catch (_: Exception) { }
+            } catch (_: Exception) {}
         }
         viewModelScope.launch {
             try {
@@ -189,12 +217,16 @@ class BookDetailViewModel @Inject constructor(
         viewModelScope.launch {
             val book = _ui.value.book ?: return@launch
             val snapshot = repo.localProgress(book.files.map { it.id }).associateBy { it.fileId }
-            runCatching { repo.bookProgress(bookId) }.onSuccess {
-                remoteProgress = it
-                localAtFetch = snapshot
-            }
+            runCatching { repo.bookProgress(bookId) }
+                .onSuccess {
+                    remoteProgress = it
+                    localAtFetch = snapshot
+                }
             _ui.update {
-                it.copy(fileProgress = repo.displayedProgress(remoteProgress, localProgress, localAtFetch))
+                it.copy(
+                    fileProgress =
+                        repo.displayedProgress(remoteProgress, localProgress, localAtFetch)
+                )
             }
         }
         loadReadingLog()
@@ -266,7 +298,9 @@ class BookDetailViewModel @Inject constructor(
                 else repo.addToCollection(collectionId, bookId)
             }
             // Refresh membership + the book's collection chips.
-            val items = runCatching { repo.collectionsForBook(bookId) }.getOrDefault(_collections.value.items)
+            val items =
+                runCatching { repo.collectionsForBook(bookId) }
+                    .getOrDefault(_collections.value.items)
             _collections.update { it.copy(togglingId = null, items = items) }
             reloadBook()
         }

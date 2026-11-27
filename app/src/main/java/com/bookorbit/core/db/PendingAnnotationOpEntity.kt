@@ -17,11 +17,11 @@ object AnnotationOp {
 
 /**
  * A highlight change made while offline (or that failed to reach the server), replayed in order by
- * the sync worker. Ops are coalesced as they are queued (see [ReaderAnnotationRepository]), so at most
- * one create, one update and one delete exist per highlight.
+ * the sync worker. Ops are coalesced as they are queued (see [ReaderAnnotationRepository]), so at
+ * most one create, one update and one delete exist per highlight.
  *
- * For a CREATE, [annotationId] is a negative placeholder id used by the UI until the server assigns a
- * real one; for UPDATE and DELETE it is the server id.
+ * For a CREATE, [annotationId] is a negative placeholder id used by the UI until the server assigns
+ * a real one; for UPDATE and DELETE it is the server id.
  */
 @Entity(tableName = "pending_annotation_ops")
 data class PendingAnnotationOpEntity(
@@ -44,15 +44,14 @@ data class PendingAnnotationOpEntity(
      * recorded: those go out with whoever is signed in.
      */
     val userId: Int? = null,
+    val pdfJson: String? = null,
 )
 
 @Dao
 interface PendingAnnotationOpDao {
-    @Insert
-    suspend fun insert(op: PendingAnnotationOpEntity): Long
+    @Insert suspend fun insert(op: PendingAnnotationOpEntity): Long
 
-    @Update
-    suspend fun update(op: PendingAnnotationOpEntity)
+    @Update suspend fun update(op: PendingAnnotationOpEntity)
 
     @Query("SELECT * FROM pending_annotation_ops ORDER BY id ASC")
     suspend fun all(): List<PendingAnnotationOpEntity>
@@ -60,16 +59,19 @@ interface PendingAnnotationOpDao {
     @Query("SELECT * FROM pending_annotation_ops WHERE bookId = :bookId ORDER BY id ASC")
     suspend fun forBook(bookId: Int): List<PendingAnnotationOpEntity>
 
-    @Query("SELECT * FROM pending_annotation_ops WHERE kind = :kind AND annotationId = :annotationId LIMIT 1")
+    @Query(
+        "SELECT * FROM pending_annotation_ops WHERE kind = :kind AND annotationId = :annotationId LIMIT 1"
+    )
     suspend fun find(kind: String, annotationId: Int): PendingAnnotationOpEntity?
 
     @Query("SELECT * FROM pending_annotation_ops WHERE id = :id")
     suspend fun get(id: Long): PendingAnnotationOpEntity?
 
-    @Query("DELETE FROM pending_annotation_ops WHERE id = :id")
-    suspend fun delete(id: Long)
+    @Query("DELETE FROM pending_annotation_ops WHERE id = :id") suspend fun delete(id: Long)
 
-    @Query("DELETE FROM pending_annotation_ops WHERE annotationId = :annotationId AND kind IN (:kinds)")
+    @Query(
+        "DELETE FROM pending_annotation_ops WHERE annotationId = :annotationId AND kind IN (:kinds)"
+    )
     suspend fun deleteFor(annotationId: Int, kinds: List<String>)
 
     /** The lowest placeholder id in use, so the next one can go below it. */
@@ -82,12 +84,12 @@ interface PendingAnnotationOpDao {
 data class AnnotationCacheEntity(
     @PrimaryKey val bookId: Int,
     val json: String,
+    val ownerUserId: Int? = null,
 )
 
 @Dao
 interface AnnotationCacheDao {
-    @Insert(onConflict = OnConflictStrategy.REPLACE)
-    suspend fun put(entity: AnnotationCacheEntity)
+    @Insert(onConflict = OnConflictStrategy.REPLACE) suspend fun put(entity: AnnotationCacheEntity)
 
     @Query("SELECT * FROM annotation_cache WHERE bookId = :bookId")
     suspend fun get(bookId: Int): AnnotationCacheEntity?
