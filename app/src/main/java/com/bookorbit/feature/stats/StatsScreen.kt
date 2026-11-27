@@ -1,7 +1,5 @@
 package com.bookorbit.feature.stats
 
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -35,63 +33,115 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.bookorbit.R
 import com.bookorbit.core.model.SourceDistribution
 import com.bookorbit.feature.dashboard.StatsStrip
 import java.time.DayOfWeek
 import java.time.LocalDate
 
-/** Your reading at a glance: totals, streak and goal, a 30-day bar chart, a 12-week heatmap, and where you read. */
+/**
+ * Your reading at a glance: totals, streak and goal, a 30-day bar chart, a 12-week heatmap, and
+ * where you read.
+ */
 @Composable
 fun StatsScreen(vm: StatsViewModel = hiltViewModel()) {
     val ui by vm.ui.collectAsStateWithLifecycle()
 
     when {
         ui.loading -> Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
-        ui.failed -> Box(Modifier.fillMaxSize(), Alignment.Center) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(R.string.couldn_t_load_your_reading), color = MaterialTheme.colorScheme.error)
-                Button(onClick = vm::refresh, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
-            }
-        }
-        else -> Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)) {
-            ui.summary?.let { s ->
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Tile(stringResource(R.string.started), s.startedBooks.toString(), Modifier.weight(1f))
-                    Tile(stringResource(R.string.in_progress), s.inProgressBooks.toString(), Modifier.weight(1f))
-                }
-                Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Tile(stringResource(R.string.completed), s.completedBooks.toString(), Modifier.weight(1f))
-                    Tile(stringResource(R.string.avg_progress), "${s.meanProgressPercent.toInt()}%", Modifier.weight(1f))
+        ui.failed ->
+            Box(Modifier.fillMaxSize(), Alignment.Center) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                    Text(
+                        stringResource(R.string.couldn_t_load_your_reading),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    Button(onClick = vm::refresh, modifier = Modifier.padding(top = 12.dp)) {
+                        Text(stringResource(R.string.retry))
+                    }
                 }
             }
-
-            StatsStrip(streak = ui.streak, goal = ui.goal)
-
-            if (ui.daily.isNotEmpty()) {
-                val last30 = ui.daily.entries.toList().takeLast(30)
-                val total = last30.sumOf { it.value }
-                SectionTitle(stringResource(R.string.last_30_days))
-                Text(
-                    stringResource(R.string.total_a_day, formatSeconds(total), formatSeconds(total / 30)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        else ->
+            Column(
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 24.dp)
+            ) {
+                androidx.compose.material3.TextButton(
+                    onClick = vm::refresh,
                     modifier = Modifier.padding(horizontal = 16.dp),
-                )
-                BarChart(last30.map { it.value }, Modifier.fillMaxWidth().padding(16.dp).height(110.dp))
+                ) {
+                    Text(stringResource(R.string.insights_refresh))
+                }
+                ui.summary?.let { s ->
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Tile(
+                            stringResource(R.string.started),
+                            s.startedBooks.toString(),
+                            Modifier.weight(1f),
+                        )
+                        Tile(
+                            stringResource(R.string.in_progress),
+                            s.inProgressBooks.toString(),
+                            Modifier.weight(1f),
+                        )
+                    }
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        Tile(
+                            stringResource(R.string.completed),
+                            s.completedBooks.toString(),
+                            Modifier.weight(1f),
+                        )
+                        Tile(
+                            stringResource(R.string.avg_progress),
+                            "${s.meanProgressPercent.toInt()}%",
+                            Modifier.weight(1f),
+                        )
+                    }
+                }
 
-                SectionTitle(stringResource(R.string.reading_heatmap))
-                Heatmap(ui.daily, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
-            }
+                StatsStrip(streak = ui.streak, goal = ui.goal)
+                InsightsPanel(ui)
 
-            ui.sources?.takeIf { it.totalSeconds > 0 }?.let {
-                SectionTitle(stringResource(R.string.where_you_read))
-                SourceSplit(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                if (ui.daily.isNotEmpty()) {
+                    val last30 = ui.daily.entries.toList().takeLast(30)
+                    val total = last30.sumOf { it.value }
+                    SectionTitle(stringResource(R.string.last_30_days))
+                    Text(
+                        stringResource(
+                            R.string.total_a_day,
+                            formatSeconds(total),
+                            formatSeconds(total / 30),
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 16.dp),
+                    )
+                    BarChart(
+                        last30.map { it.value },
+                        Modifier.fillMaxWidth().padding(16.dp).height(110.dp),
+                    )
+
+                    SectionTitle(stringResource(R.string.reading_heatmap))
+                    Heatmap(ui.daily, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                }
+
+                ui.sources
+                    ?.takeIf { it.totalSeconds > 0 }
+                    ?.let {
+                        SectionTitle(stringResource(R.string.where_you_read))
+                        SourceSplit(it, Modifier.padding(horizontal = 16.dp, vertical = 8.dp))
+                    }
             }
-        }
     }
 }
 
@@ -104,8 +154,16 @@ private fun Tile(label: String, value: String, modifier: Modifier) {
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
     ) {
         Column(Modifier.fillMaxWidth().padding(12.dp)) {
-            Text(label, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Text(value, style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.SemiBold)
+            Text(
+                label,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            Text(
+                value,
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.SemiBold,
+            )
         }
     }
 }
@@ -129,7 +187,9 @@ private fun BarChart(values: List<Long>, modifier: Modifier) {
         val gap = 3.dp.toPx()
         val w = (size.width - gap * (values.size - 1)) / values.size
         values.forEachIndexed { i, v ->
-            val h = if (v <= 0) 3.dp.toPx() else (size.height * (v.toFloat() / max)).coerceAtLeast(6.dp.toPx())
+            val h =
+                if (v <= 0) 3.dp.toPx()
+                else (size.height * (v.toFloat() / max)).coerceAtLeast(6.dp.toPx())
             drawRoundRect(
                 color = if (v <= 0) empty else bar,
                 topLeft = Offset(i * (w + gap), size.height - h),
@@ -159,11 +219,12 @@ private fun Heatmap(daily: Map<LocalDate, Long>, modifier: Modifier) {
                     val date = week.getOrNull(row)
                     val secs = date?.let { daily[it] } ?: 0L
                     Box(
-                        Modifier
-                            .fillMaxWidth()
+                        Modifier.fillMaxWidth()
                             .aspectRatio(1f)
                             .clip(RoundedCornerShape(3.dp))
-                            .background(if (date == null) Color.Transparent else shade(secs, base, none)),
+                            .background(
+                                if (date == null) Color.Transparent else shade(secs, base, none)
+                            )
                     )
                 }
             }
@@ -172,48 +233,67 @@ private fun Heatmap(daily: Map<LocalDate, Long>, modifier: Modifier) {
 }
 
 /** 0 / under 15 min / under 30 / under 60 / an hour or more, as on the web heatmap. */
-private fun shade(seconds: Long, base: Color, none: Color): Color = when {
-    seconds <= 0 -> none
-    seconds < 15 * 60 -> base.copy(alpha = 0.3f)
-    seconds < 30 * 60 -> base.copy(alpha = 0.5f)
-    seconds < 60 * 60 -> base.copy(alpha = 0.75f)
-    else -> base
-}
+private fun shade(seconds: Long, base: Color, none: Color): Color =
+    when {
+        seconds <= 0 -> none
+        seconds < 15 * 60 -> base.copy(alpha = 0.3f)
+        seconds < 30 * 60 -> base.copy(alpha = 0.5f)
+        seconds < 60 * 60 -> base.copy(alpha = 0.75f)
+        else -> base
+    }
 
-private val SOURCE_LABELS = mapOf(
-    "bookorbit" to R.string.stats_src_bookorbit,
-    "android" to R.string.stats_src_android,
-    "ios" to R.string.stats_src_ios,
-    "watchos" to R.string.stats_src_watchos,
-    "koreader" to R.string.stats_src_koreader,
-    "kobo" to R.string.stats_src_kobo,
-)
+private val SOURCE_LABELS =
+    mapOf(
+        "bookorbit" to R.string.stats_src_bookorbit,
+        "android" to R.string.stats_src_android,
+        "ios" to R.string.stats_src_ios,
+        "watchos" to R.string.stats_src_watchos,
+        "koreader" to R.string.stats_src_koreader,
+        "kobo" to R.string.stats_src_kobo,
+    )
 
-private val SOURCE_COLORS = listOf(Color(0xFF4A9EFF), Color(0xFF4ADE80), Color(0xFFFB923C), Color(0xFFF472B6), Color(0xFFC084FC), Color(0xFF22D3EE))
+private val SOURCE_COLORS =
+    listOf(
+        Color(0xFF4A9EFF),
+        Color(0xFF4ADE80),
+        Color(0xFFFB923C),
+        Color(0xFFF472B6),
+        Color(0xFFC084FC),
+        Color(0xFF22D3EE),
+    )
 
 @Composable
 private fun SourceSplit(dist: SourceDistribution, modifier: Modifier) {
-    val slices = dist.slices.filter { it.readingSeconds > 0 }.sortedByDescending { it.readingSeconds }
+    val slices =
+        dist.slices.filter { it.readingSeconds > 0 }.sortedByDescending { it.readingSeconds }
     Column(modifier) {
         Row(Modifier.fillMaxWidth().height(12.dp).clip(CircleShape)) {
             slices.forEachIndexed { i, s ->
                 Box(
-                    Modifier
-                        .weight(s.readingSeconds.toFloat())
+                    Modifier.weight(s.readingSeconds.toFloat())
                         .height(12.dp)
-                        .background(SOURCE_COLORS[i % SOURCE_COLORS.size]),
+                        .background(SOURCE_COLORS[i % SOURCE_COLORS.size])
                 )
             }
         }
         slices.forEachIndexed { i, s ->
             Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(10.dp).clip(CircleShape).background(SOURCE_COLORS[i % SOURCE_COLORS.size]))
+                Box(
+                    Modifier.size(10.dp)
+                        .clip(CircleShape)
+                        .background(SOURCE_COLORS[i % SOURCE_COLORS.size])
+                )
                 Text(
-                    SOURCE_LABELS[s.bucket]?.let { stringResource(it) } ?: s.bucket.replaceFirstChar { it.uppercase() },
+                    SOURCE_LABELS[s.bucket]?.let { stringResource(it) }
+                        ?: s.bucket.replaceFirstChar { it.uppercase() },
                     style = MaterialTheme.typography.bodyMedium,
                     modifier = Modifier.padding(start = 8.dp).weight(1f),
                 )
-                Text(formatSeconds(s.readingSeconds), style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(
+                    formatSeconds(s.readingSeconds),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
         }
         Spacer(Modifier.width(0.dp))

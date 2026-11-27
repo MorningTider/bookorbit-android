@@ -106,3 +106,10 @@ BA-C38升级回归需运行ReaderChapterFontTest，分别覆盖自定义字体�
 BA-C47位于ui/theme、共享BookCard/BookGrid、MainShell/NavConfig及主要页面布局。同步上游时保留默认导航迁移与自定义配置、权限过滤后的书源入口、详情三项操作与原有文件/追更路由。播放器应保留系统导航栏避让、横向语速滚动和按剩余高度缩放封面；设置分段选项在大字号时保持同高。
 
 MobileOnePointZeroTest使用本地MockWebServer和隔离音频夹具，检查浅深色主页面、更多返回、书源和实际播放器，生成截图。结合SettingsRowLayoutTest检查大字号与RTL，并在320dp/1.5倍字号/中文环境复跑。Room结构与服务端API在这次视觉改造中没有变更。发布清单与Gradle版本共同更新，不能仅修改显示文字。
+
+
+## 1.1.0 Premium升级保留项
+
+保留BA-C48至BA-C50。ReaderSpeechPlayer的服务端引擎与本地TTS共用前台播放/音频焦点，音色偏好按服务器和用户隔离。ServerSpeechEngine需持续验证文本不超过DTO的5000字符、临时音频有界、取消清理、账号更换和迟到回调。不能改为复制提供方密钥到手机，也不能把高级接口鉴权失败转换为伪造数据。
+
+年度统计使用user-statistics/daily-reading、completion-timeline和achievements目录，保持用户鉴权与最多732天范围，不请求整套图书列表。外观状态存入AppSettingsStore，阅读器自身排版设置保持独立。更换桌面图标使用Launcher别名，永不禁用MainActivity；Android13及以上批量切换，旧系统先启用目标再禁用其他别名。覆盖升级时检查启动器、通知、Widget和Android Auto明确Activity入口。

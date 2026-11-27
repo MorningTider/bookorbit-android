@@ -70,6 +70,28 @@ import retrofit2.http.Streaming
  * Endpoints mirror the server's `/api/v1` REST surface one-to-one.
  */
 interface ApiService {
+    @GET("tts/voices") suspend fun speechVoices(): List<com.bookorbit.core.model.ServerVoice>
+
+    @Streaming
+    @POST("tts/synthesize")
+    suspend fun synthesizeSpeech(@Body body: com.bookorbit.core.model.SpeechRequest): ResponseBody
+
+    @Streaming
+    @POST("tts/preview")
+    suspend fun previewSpeech(
+        @Body body: com.bookorbit.core.model.VoicePreviewRequest
+    ): ResponseBody
+
+    @GET("achievements")
+    suspend fun achievements(
+        @Header("Accept-Language") locale: String
+    ): com.bookorbit.core.model.AchievementCatalogue
+
+    @GET("user-statistics/completion-timeline")
+    suspend fun completionMonths(
+        @Query("days") days: Int
+    ): List<com.bookorbit.core.model.ReadingCompletionMonth>
+
     @POST("book-sources/serialization/read")
     suspend fun acknowledgeSerialization(
         @Body body: com.bookorbit.core.model.SerializationRead

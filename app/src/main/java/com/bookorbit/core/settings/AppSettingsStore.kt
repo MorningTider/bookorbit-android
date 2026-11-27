@@ -6,15 +6,25 @@ import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.flow.map
 
-enum class ThemeMode { SYSTEM, LIGHT, DARK }
+enum class ThemeMode {
+    SYSTEM,
+    LIGHT,
+    DARK,
+}
 
-enum class SeriesViewMode { LIST, GRID }
+enum class SeriesViewMode {
+    LIST,
+    GRID,
+}
 
-enum class ReaderInterface { APP, SERVER_WEB }
+enum class ReaderInterface {
+    APP,
+    SERVER_WEB,
+}
 
 private val Context.appSettingsDataStore by preferencesDataStore("app_settings")
 
@@ -25,9 +35,18 @@ private val Context.appSettingsDataStore by preferencesDataStore("app_settings")
  * react live as the user changes them.
  */
 @Singleton
-class AppSettingsStore @Inject constructor(
-    @ApplicationContext private val context: Context,
-) {
+class AppSettingsStore @Inject constructor(@ApplicationContext private val context: Context) {
+    private val finishKey = stringPreferencesKey("app_finish")
+    val appFinish =
+        context.appSettingsDataStore.data.map { p ->
+            p[finishKey]?.let { runCatching { AppFinish.valueOf(it) }.getOrNull() }
+                ?: AppFinish.ORBIT
+        }
+
+    suspend fun setAppFinish(finish: AppFinish) {
+        context.appSettingsDataStore.edit { it[finishKey] = finish.name }
+    }
+
     private val themeModeKey = stringPreferencesKey("theme_mode")
     private val wifiOnlyDownloadsKey = booleanPreferencesKey("wifi_only_downloads")
     private val dynamicColorKey = booleanPreferencesKey("dynamic_color")
@@ -37,12 +56,15 @@ class AppSettingsStore @Inject constructor(
     private val readerInterfaceKey = stringPreferencesKey("reader_interface")
     private val readingFullscreenKey = booleanPreferencesKey("reading_fullscreen")
 
-    val readerInterface = context.appSettingsDataStore.data.map { prefs ->
-        prefs[readerInterfaceKey]?.let { runCatching { ReaderInterface.valueOf(it) }.getOrNull() }
-            ?: ReaderInterface.APP
-    }
+    val readerInterface =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[readerInterfaceKey]?.let {
+                runCatching { ReaderInterface.valueOf(it) }.getOrNull()
+            } ?: ReaderInterface.APP
+        }
 
-    val readingFullscreen = context.appSettingsDataStore.data.map { it[readingFullscreenKey] ?: true }
+    val readingFullscreen =
+        context.appSettingsDataStore.data.map { it[readingFullscreenKey] ?: true }
 
     suspend fun setReaderInterface(value: ReaderInterface) {
         context.appSettingsDataStore.edit { it[readerInterfaceKey] = value.name }
@@ -52,9 +74,11 @@ class AppSettingsStore @Inject constructor(
         context.appSettingsDataStore.edit { it[readingFullscreenKey] = enabled }
     }
 
-    val themeMode = context.appSettingsDataStore.data.map { prefs ->
-        prefs[themeModeKey]?.let { raw -> runCatching { ThemeMode.valueOf(raw) }.getOrNull() } ?: ThemeMode.SYSTEM
-    }
+    val themeMode =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[themeModeKey]?.let { raw -> runCatching { ThemeMode.valueOf(raw) }.getOrNull() }
+                ?: ThemeMode.SYSTEM
+        }
 
     suspend fun setThemeMode(mode: ThemeMode) {
         context.appSettingsDataStore.edit { it[themeModeKey] = mode.name }
@@ -67,24 +91,33 @@ class AppSettingsStore @Inject constructor(
         context.appSettingsDataStore.edit { it[comicRtlKey] = enabled }
     }
 
-    /** Use the wallpaper-derived Material You palette (Android 12+). Off by default: BookOrbit blue. */
+    /**
+     * Use the wallpaper-derived Material You palette (Android 12+). Off by default: BookOrbit blue.
+     */
     val dynamicColor = context.appSettingsDataStore.data.map { it[dynamicColorKey] ?: false }
 
     suspend fun setDynamicColor(enabled: Boolean) {
         context.appSettingsDataStore.edit { it[dynamicColorKey] = enabled }
     }
 
-    val wifiOnlyDownloads = context.appSettingsDataStore.data.map { it[wifiOnlyDownloadsKey] ?: false }
+    val wifiOnlyDownloads =
+        context.appSettingsDataStore.data.map { it[wifiOnlyDownloadsKey] ?: false }
 
     suspend fun setWifiOnlyDownloads(enabled: Boolean) {
         context.appSettingsDataStore.edit { it[wifiOnlyDownloadsKey] = enabled }
     }
 
-    val seriesViewMode = context.appSettingsDataStore.data.map { prefs ->
-        prefs[seriesViewModeKey]?.let { raw -> runCatching { SeriesViewMode.valueOf(raw) }.getOrNull() } ?: SeriesViewMode.LIST
-    }
+    val seriesViewMode =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[seriesViewModeKey]?.let { raw ->
+                runCatching { SeriesViewMode.valueOf(raw) }.getOrNull()
+            } ?: SeriesViewMode.LIST
+        }
 
-    /** Bottom-bar buttons as saved ids in order; null until stored (callers fall back to the default). */
+    /**
+     * Bottom-bar buttons as saved ids in order; null until stored (callers fall back to the
+     * default).
+     */
     val navItems = context.appSettingsDataStore.data.map { it[navItemsKey] }
 
     suspend fun setNavItems(serialized: String) {

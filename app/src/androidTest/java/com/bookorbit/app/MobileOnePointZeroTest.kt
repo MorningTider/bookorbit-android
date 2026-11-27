@@ -73,6 +73,16 @@ class MobileOnePointZeroTest {
                                         return MockResponse()
                                             .setHeader("Content-Type", "image/png")
                                             .setBody(Buffer().write(image))
+                                    path == "/user-statistics/summary" ->
+                                        """{"startedBooks":3,"completedBooks":2,"meanProgressPercent":68.5}"""
+                                    path == "/user-statistics/daily-reading" ->
+                                        """[{"day":"${java.time.LocalDate.now()}","readingSeconds":3600,"eventsCount":3}]"""
+                                    path == "/user-statistics/completion-timeline" ->
+                                        """[{"year":${java.time.LocalDate.now().year},"month":${java.time.LocalDate.now().monthValue},"count":2}]"""
+                                    path == "/user-statistics/reading-source-distribution" ->
+                                        """{"totalSeconds":3600,"slices":[{"bucket":"android","readingSeconds":3600}]}"""
+                                    path == "/achievements" ->
+                                        """{"totalEarned":1,"totalAvailable":1,"categories":[{"key":"reading","label":"阅读","earnedCount":1,"totalCount":1,"achievements":[{"key":"first","name":"第一本书","description":"读完一本书","earned":true}]}]}"""
                                     path == "/app-info" -> """{"version":"3.10.0"}"""
                                     path == "/dashboard/widgets" -> """{"items":[]}"""
                                     path.startsWith("/dashboard/scrollers/") ->
@@ -115,6 +125,7 @@ class MobileOnePointZeroTest {
             }
         try {
             settings.setNavItems(NavConfig.serialize(NavConfig.DEFAULT))
+            settings.setAppFinish(com.bookorbit.core.settings.AppFinish.ORBIT)
             settings.setDynamicColor(false)
             settings.setThemeMode(ThemeMode.LIGHT)
             val testUrl = server.url("/").toString()
@@ -145,6 +156,14 @@ class MobileOnePointZeroTest {
                 .performClick()
             compose.onNodeWithText(context.getString(R.string.appearance)).assertExists()
             screenshot("settings-light")
+            for (finish in com.bookorbit.core.settings.AppFinish.entries) {
+                settings.setAppFinish(finish)
+                screenshot("finish-${finish.name.lowercase()}-light")
+                settings.setThemeMode(ThemeMode.DARK)
+                screenshot("finish-${finish.name.lowercase()}-dark")
+                settings.setThemeMode(ThemeMode.LIGHT)
+            }
+            settings.setAppFinish(com.bookorbit.core.settings.AppFinish.ORBIT)
             Espresso.pressBack()
             compose
                 .onNodeWithText(context.getString(R.string.sources_navigation))
@@ -155,6 +174,30 @@ class MobileOnePointZeroTest {
             tab(NavItem.YOU)
             compose.onNodeWithText(context.getString(R.string.settings)).assertExists()
             screenshot("more-light")
+            compose
+                .onNodeWithText(context.getString(R.string.you_reading_stats))
+                .performScrollTo()
+                .performClick()
+            compose.waitUntil(10000) {
+                compose
+                    .onAllNodesWithText(context.getString(R.string.insights_review))
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithText(context.getString(R.string.insights_monthly)).performScrollTo()
+            screenshot("activity-annual")
+            compose
+                .onNodeWithText(java.time.LocalDate.now().dayOfMonth.toString())
+                .performScrollTo()
+            screenshot("activity-calendar")
+            compose
+                .onNodeWithText(context.getString(R.string.insights_achievements, 1, 1))
+                .performScrollTo()
+                .performClick()
+            compose.onNodeWithText("✓ 第一本书").assertIsDisplayed()
+            screenshot("activity-achievements")
+            Espresso.pressBack()
+            tab(NavItem.YOU)
             settings.setThemeMode(ThemeMode.DARK)
             compose.waitForIdle()
             tab(NavItem.HOME)

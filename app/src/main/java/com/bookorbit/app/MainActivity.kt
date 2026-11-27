@@ -17,10 +17,10 @@ import dagger.hilt.android.AndroidEntryPoint
 
 /**
  * FragmentActivity (not the plainer ComponentActivity) because androidx.mediarouter's
- * MediaRouteButton.showDialog() (used by CastButton.kt) hard-requires a FragmentActivity to host its
- * device-picker dialog fragment via getSupportFragmentManager() - on a bare ComponentActivity it
- * throws IllegalStateException on tap, uncaught by CastButton's own setup-time try/catch since that
- * only wraps construction, not the click listener the library installs internally.
+ * MediaRouteButton.showDialog() (used by CastButton.kt) hard-requires a FragmentActivity to host
+ * its device-picker dialog fragment via getSupportFragmentManager() - on a bare ComponentActivity
+ * it throws IllegalStateException on tap, uncaught by CastButton's own setup-time try/catch since
+ * that only wraps construction, not the click listener the library installs internally.
  */
 @AndroidEntryPoint
 class MainActivity : FragmentActivity() {
@@ -30,18 +30,22 @@ class MainActivity : FragmentActivity() {
         setContent {
             val themeVm: ThemeViewModel = hiltViewModel()
             val mode by themeVm.themeMode.collectAsStateWithLifecycle()
+            val appFinish by themeVm.appFinish.collectAsStateWithLifecycle()
             val dynamicColor by themeVm.dynamicColor.collectAsStateWithLifecycle()
-            val darkTheme = when (mode) {
-                ThemeMode.SYSTEM -> isSystemInDarkTheme()
-                ThemeMode.LIGHT -> false
-                ThemeMode.DARK -> true
-            }
+            val darkTheme =
+                when (mode) {
+                    ThemeMode.SYSTEM -> isSystemInDarkTheme()
+                    ThemeMode.LIGHT -> false
+                    ThemeMode.DARK -> true
+                }
             // The app's own theme mode can diverge from the system's, so re-derive the status/nav
             // bar icon contrast here rather than relying on enableEdgeToEdge()'s one-time
             // system-driven default. This flips icon appearance only, via WindowInsetsController -
             // it must not re-call enableEdgeToEdge() with an explicit SystemBarStyle, since a
-            // transparent (alpha 0) scrim there crashes androidx.mediarouter's MediaRouteButton (the
-            // audiobook player's Cast button): MediaRouterThemeHelper contrasts its icon against the
+            // transparent (alpha 0) scrim there crashes androidx.mediarouter's MediaRouteButton
+            // (the
+            // audiobook player's Cast button): MediaRouterThemeHelper contrasts its icon against
+            // the
             // window background via ColorUtils.calculateContrast(), which requires alpha == 255.
             val view = LocalView.current
             LaunchedEffect(darkTheme) {
@@ -50,7 +54,7 @@ class MainActivity : FragmentActivity() {
                     isAppearanceLightNavigationBars = !darkTheme
                 }
             }
-            BookOrbitTheme(darkTheme = darkTheme, dynamicColor = dynamicColor) {
+            BookOrbitTheme(darkTheme = darkTheme, dynamicColor = dynamicColor, finish = appFinish) {
                 BookOrbitApp()
             }
         }

@@ -118,6 +118,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     ) { padding ->
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
             item { SectionHeader(stringResource(R.string.appearance)) }
+            item { AppearanceOptions(vm) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SingleChoiceSegmentedButtonRow(

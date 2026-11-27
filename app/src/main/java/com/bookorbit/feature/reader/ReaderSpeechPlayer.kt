@@ -14,15 +14,23 @@ import android.speech.tts.UtteranceProgressListener
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import com.bookorbit.R
+import com.bookorbit.core.model.ServerVoice
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 
-internal data class SpeechVoice(val name: String, val label: String, val network: Boolean)
+internal data class SpeechVoice(
+    val name: String,
+    val label: String,
+    val network: Boolean,
+    val language: String = "",
+    val server: ServerVoice? = null,
+)
 
 internal data class SpeechState(
     val ready: Boolean = false,
@@ -35,6 +43,9 @@ internal data class SpeechState(
     val voice: String = "",
     val voices: List<SpeechVoice> = emptyList(),
     val sleepMinutes: Int = 0,
+    val serverLoading: Boolean = false,
+    val serverFailed: Boolean = false,
+    val previewing: Boolean = false,
     val error: Int? = null,
 )
 
@@ -42,13 +53,20 @@ internal data class SpeechState(
 @Singleton
 internal class ReaderSpeechPlayer
 @Inject
-constructor(@ApplicationContext private val context: Context) {
+constructor(
+    @ApplicationContext private val context: Context,
+    private val serverSpeech: ServerSpeechEngine,
+) {
+    private val remoteScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private var voicesJob: Job? = null
+    private var engineReady = false
+    private var voicesOwner: String? = null
     private val main = Handler(Looper.getMainLooper())
     private val prefs = context.getSharedPreferences("reader_speech", Context.MODE_PRIVATE)
     private val _state =
         MutableStateFlow(
             SpeechState(
-                rate = prefs.getFloat("rate", 1f).coerceIn(.5f, 2f),
+                rate = prefs.getFloat("rate", 1f).coerceIn(.5f, 4f),
                 voice = prefs.getString("voice", "").orEmpty(),
             )
         )
@@ -101,6 +119,23 @@ constructor(@ApplicationContext private val context: Context) {
     }
     private val waiting = Runnable { fail(R.string.speech_reader_unavailable) }
 
+    init {
+        serverSpeech.onOwnerChanged = {
+            voicesJob?.cancel()
+            voicesOwner = null
+            stop()
+            _state.update {
+                it.copy(
+                    voice = it.voice.takeUnless { name -> name.startsWith("server:") }.orEmpty(),
+                    voices = it.voices.filter { v -> v.server == null },
+                    serverLoading = false,
+                    serverFailed = false,
+                    ready = engineReady,
+                )
+            }
+        }
+    }
+
     fun attach(token: Any, title: String, send: (String, Long) -> Unit) {
         if (owner !== token) stop()
         owner = token
@@ -123,6 +158,9 @@ constructor(@ApplicationContext private val context: Context) {
     }
 
     private fun releaseEngine() {
+        voicesJob?.cancel()
+        serverSpeech.stop()
+        engineReady = false
         engineGeneration++
         engine?.shutdown()
         engine = null
@@ -130,6 +168,7 @@ constructor(@ApplicationContext private val context: Context) {
     }
 
     fun prepare() {
+        loadServerVoices()
         if (engine != null) return
         _state.update { it.copy(preparing = true, error = null) }
         val generation = ++engineGeneration
@@ -140,8 +179,18 @@ constructor(@ApplicationContext private val context: Context) {
                     if (status != TextToSpeech.SUCCESS) {
                         engine?.shutdown()
                         engine = null
-                        fail(R.string.speech_engine_missing)
-                        _state.update { it.copy(preparing = false) }
+                        val serverSelected =
+                            state.value.voices.any {
+                                it.name == state.value.voice && it.server != null
+                            }
+                        if (!serverSelected) fail(R.string.speech_engine_missing)
+                        _state.update {
+                            it.copy(
+                                preparing = false,
+                                ready = serverSelected,
+                                error = if (serverSelected) null else it.error,
+                            )
+                        }
                         return@post
                     }
                     val tts = engine ?: return@post
@@ -162,6 +211,10 @@ constructor(@ApplicationContext private val context: Context) {
                             }
 
                             override fun onDone(id: String?) {
+                                if (id == "preview") {
+                                    main.post { audio.abandonAudioFocusRequest(focus) }
+                                    return
+                                }
                                 main.post {
                                     if (id != utterance || !state.value.playing) return@post
                                     utterance = null
@@ -199,9 +252,17 @@ constructor(@ApplicationContext private val context: Context) {
                                     it.name,
                                     "${it.locale.getDisplayName(Locale.getDefault())} · ${it.name}",
                                     it.isNetworkConnectionRequired,
+                                    it.locale.toLanguageTag(),
                                 )
                             }
-                    _state.update { it.copy(ready = true, preparing = false, voices = voices) }
+                    engineReady = true
+                    _state.update {
+                        it.copy(
+                            ready = true,
+                            preparing = false,
+                            voices = voices + it.voices.filter { v -> v.server != null },
+                        )
+                    }
                 }
             }
     }
@@ -268,6 +329,33 @@ constructor(@ApplicationContext private val context: Context) {
     }
 
     private fun speak(event: ReaderEvent.Speech) {
+        val voice = state.value.voices.firstOrNull { it.name == state.value.voice }?.server
+        if (state.value.voice.startsWith("server:") && voice == null) {
+            fail(R.string.speech_server_failed)
+            return
+        }
+        if (voice != null) {
+            if (voicesOwner != serverSpeech.ownerKey) {
+                fail(R.string.speech_server_failed)
+                return
+            }
+            utterance = null
+            utteranceOffset = pendingOffset.coerceIn(0, event.text.lastIndex)
+            serverSpeech.play(
+                event.text.substring(utteranceOffset),
+                voice,
+                state.value.rate,
+                advanced = { pendingOffset = utteranceOffset + it },
+                done = {
+                    if (state.value.playing) {
+                        pending = null
+                        request("next")
+                    }
+                },
+                failed = { fail(R.string.speech_server_failed) },
+            )
+            return
+        }
         val tts = engine ?: return
         val selected = tts.voices.orEmpty().firstOrNull { it.name == state.value.voice }
         val voiceResult =
@@ -299,7 +387,8 @@ constructor(@ApplicationContext private val context: Context) {
         resumeOnFocus = false
         utterance = null
         engine?.stop()
-        _state.update { it.copy(playing = false) }
+        serverSpeech.stop()
+        _state.update { it.copy(playing = false, previewing = false) }
         if (releaseFocus) audio.abandonAudioFocusRequest(focus)
         if (wake.isHeld) wake.release()
     }
@@ -320,15 +409,28 @@ constructor(@ApplicationContext private val context: Context) {
     }
 
     fun setRate(value: Float) {
-        val rate = value.coerceIn(.5f, 2f)
+        val rate = value.coerceIn(.5f, 4f)
         prefs.edit { putFloat("rate", rate) }
         _state.update { it.copy(rate = rate) }
         restartUtterance()
     }
 
     fun setVoice(name: String) {
-        prefs.edit { putString("voice", name) }
-        _state.update { it.copy(voice = name) }
+        serverSpeech.stop()
+        prefs.edit {
+            if (name.startsWith("server:")) putString("server_voice:" + serverSpeech.ownerKey, name)
+            else {
+                remove("server_voice:" + serverSpeech.ownerKey)
+                putString("voice", name)
+            }
+        }
+        _state.update {
+            it.copy(
+                voice = name,
+                ready = engineReady || it.voices.any { v -> v.name == name && v.server != null },
+                previewing = false,
+            )
+        }
         restartUtterance()
     }
 
@@ -336,7 +438,104 @@ constructor(@ApplicationContext private val context: Context) {
         if (state.value.playing) {
             utterance = null
             engine?.stop()
+            serverSpeech.stop()
             pending?.let(::speak)
+        }
+    }
+
+    fun refreshServerVoices() {
+        pause()
+        voicesOwner = null
+        loadServerVoices()
+    }
+
+    fun loadServerVoices() {
+        val owner = serverSpeech.ownerKey
+        if (
+            voicesJob?.isActive == true ||
+                (voicesOwner == owner && state.value.voices.any { it.server != null })
+        )
+            return
+        _state.update {
+            it.copy(
+                serverLoading = true,
+                serverFailed = false,
+                voices = it.voices.filter { v -> v.server == null },
+            )
+        }
+        voicesJob =
+            remoteScope.launch {
+                try {
+                    val voices =
+                        serverSpeech.voices().take(2000).map {
+                            SpeechVoice(
+                                "server:${it.providerId}:${it.id}",
+                                "${it.providerName} · ${it.name}",
+                                true,
+                                it.locale.ifBlank { it.language },
+                                it,
+                            )
+                        }
+                    if (owner != serverSpeech.ownerKey) return@launch
+                    voicesOwner = owner
+                    val selected =
+                        prefs.getString("server_voice:" + owner, null)?.takeIf { name ->
+                            voices.any { it.name == name }
+                        }
+                    _state.update {
+                        it.copy(
+                            voices = it.voices.filter { v -> v.server == null } + voices,
+                            serverLoading = false,
+                            voice =
+                                selected
+                                    ?: it.voice
+                                        .takeUnless { name -> name.startsWith("server:") }
+                                        .orEmpty(),
+                            ready = engineReady || selected != null,
+                        )
+                    }
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    if (owner == serverSpeech.ownerKey)
+                        _state.update { it.copy(serverLoading = false, serverFailed = true) }
+                }
+            }
+    }
+
+    fun previewVoice() {
+        pause()
+        val voice = state.value.voices.firstOrNull { it.name == state.value.voice } ?: return
+        if (audio.requestAudioFocus(focus) != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+            fail(R.string.speech_audio_busy)
+            return
+        }
+        _state.update { it.copy(previewing = true, error = null) }
+        if (voice.server != null)
+            serverSpeech.play(
+                "",
+                voice.server,
+                state.value.rate,
+                preview = true,
+                done = {
+                    serverSpeech.stop()
+                    audio.abandonAudioFocusRequest(focus)
+                    _state.update { it.copy(previewing = false) }
+                },
+                failed = {
+                    audio.abandonAudioFocusRequest(focus)
+                    _state.update {
+                        it.copy(previewing = false, error = R.string.speech_server_failed)
+                    }
+                },
+            )
+        else {
+            val tts = engine ?: return
+            tts.voices?.firstOrNull { it.name == voice.name }?.let(tts::setVoice)
+            tts.setSpeechRate(state.value.rate)
+            val sample = context.getString(R.string.speech_preview_text)
+            tts.speak(sample, TextToSpeech.QUEUE_FLUSH, null, "preview")
+            _state.update { it.copy(previewing = false) }
         }
     }
 

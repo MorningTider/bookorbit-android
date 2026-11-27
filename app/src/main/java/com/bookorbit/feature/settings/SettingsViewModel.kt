@@ -55,6 +55,28 @@ constructor(
     private val userCaSettings: UserCaSettings,
     @ApplicationContext private val context: Context,
 ) : ViewModel() {
+    val appFinish =
+        appSettings.appFinish.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5000),
+            com.bookorbit.core.settings.AppFinish.ORBIT,
+        )
+    val selectedIcon =
+        MutableStateFlow(com.bookorbit.core.settings.LauncherIcons(context).current())
+
+    fun setFinish(value: com.bookorbit.core.settings.AppFinish) {
+        viewModelScope.launch { appSettings.setAppFinish(value) }
+    }
+
+    fun setIcon(value: com.bookorbit.core.settings.AppIcon) {
+        try {
+            com.bookorbit.core.settings.LauncherIcons(context).select(value)
+            selectedIcon.value = value
+        } catch (_: Exception) {
+            _message.value = UiText.of(R.string.appearance_icon_failed)
+        }
+    }
+
     val appInfo: StateFlow<AppInfo?> = appInfoRepository.appInfo
 
     val readerInterface =

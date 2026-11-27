@@ -1,10 +1,12 @@
-## 中文定制版 1.0.0
+## 中文定制版 1.1.0
 
-版本码1000，应用标识 `com.bookorbit.compat`，沿用旧中文包签名，可覆盖升级。社区客户端代码基线为 v0.9.0，已接入定制 BookOrbit 3.10 的关联版本、追更和书源任务功能。
+版本码1010，应用标识 `com.bookorbit.compat`，沿用旧中文包签名，可覆盖升级。社区客户端代码基线为 v0.9.0，已接入定制 BookOrbit 3.10 的关联版本、追更和书源任务功能。
 
 首页、书库、详情、下载、搜索、更多、设置、笔记和播放器已统一调整，参照第一方 Android 的公开真实截图。默认导航为首页、书库、下载、搜索、更多；保留用户自定义导航和中文阅读器、字体、TXT、段评、阅读同步、PDF批注、离线漫画、Read Along及 Up Next。
 
-构建、测试、截图和设备验证范围见 [验收记录](docs/VALIDATION.md)。定制功能和后续升级适配见 [需求登记](docs/CUSTOMIZATION_REQUIREMENTS.md)、[功能矩阵](docs/CUSTOM_FEATURE_MATRIX.md)、[补丁索引](docs/CUSTOM_PATCH_INDEX.md) 和 [上游同步流程](docs/CUSTOM_BRANCH_WORKFLOW.md)。当前工作分支为 `codex/mobile-1.0-ui`，历史定制分支和提交继续保留。
+新增服务端音色选择、语言筛选、试听与长文本朗读；年度阅读回顾、日历、月度趋势和成就；四套外观风格与四种应用图标。音色提供方在服务端网页设置中配置，手机不保存提供方密钥。对齐范围见 [iOS Premium 清单](docs/IOS_PREMIUM_PARITY.md)。
+
+构建、测试、截图和设备验证范围见 [验收记录](docs/VALIDATION.md)。定制功能和后续升级适配见 [需求登记](docs/CUSTOMIZATION_REQUIREMENTS.md)、[功能矩阵](docs/CUSTOM_FEATURE_MATRIX.md)、[补丁索引](docs/CUSTOM_PATCH_INDEX.md) 和 [上游同步流程](docs/CUSTOM_BRANCH_WORKFLOW.md)。当前工作分支为 `codex/mobile-premium-parity`，历史定制分支和提交继续保留。
 
 # BookOrbit Android (native)
 

@@ -78,6 +78,7 @@ fun BookOrbitTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     /** Use the wallpaper-derived Material You palette instead of BookOrbit's (Android 12+ only). */
     dynamicColor: Boolean = false,
+    finish: com.bookorbit.core.settings.AppFinish = com.bookorbit.core.settings.AppFinish.ORBIT,
     content: @Composable () -> Unit,
 ) {
     val colorScheme =
@@ -89,8 +90,9 @@ fun BookOrbitTheme(
             darkTheme -> DarkColors
             else -> LightColors
         }
+    val finishedColors = finishColors(colorScheme, finish, darkTheme, dynamicColor)
     MaterialTheme(
-        colorScheme = colorScheme,
+        colorScheme = finishedColors,
         typography = BookOrbitTypography,
         shapes =
             androidx.compose.material3.Shapes(
@@ -108,9 +110,12 @@ fun BookOrbitTheme(
             contentColor = MaterialTheme.colorScheme.onBackground,
         ) {
             androidx.compose.foundation.layout.Box {
-                OrbitBackdrop()
+                OrbitBackdrop(finish)
                 content()
             }
         }
     }
 }
+
+internal fun appFinishPreview(finish: com.bookorbit.core.settings.AppFinish, dark: Boolean) =
+    finishColors(if (dark) DarkColors else LightColors, finish, dark, false)

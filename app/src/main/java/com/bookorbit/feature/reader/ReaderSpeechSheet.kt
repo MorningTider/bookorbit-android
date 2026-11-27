@@ -1,12 +1,14 @@
 package com.bookorbit.feature.reader
 
 import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -69,12 +71,51 @@ internal fun ReaderSpeechSheet(
                 value = rate,
                 onValueChange = { rate = it },
                 onValueChangeFinished = { player.setRate(rate) },
-                valueRange = .5f..2f,
-                steps = 14,
+                valueRange = .5f..4f,
+                steps = 34,
             )
             HorizontalDivider()
             var voicesOpen by remember { mutableStateOf(false) }
-            TextButton(onClick = { voicesOpen = !voicesOpen }, enabled = state.ready) {
+            var language by remember { mutableStateOf("") }
+            val languages =
+                remember(state.voices) {
+                    state.voices
+                        .map { it.language.substringBefore('-').ifBlank { "und" } }
+                        .distinct()
+                        .sorted()
+                }
+            val filtered =
+                state.voices.filter {
+                    language.isEmpty() || it.language.substringBefore('-') == language
+                }
+            Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
+                TextButton(onClick = { language = "" }) {
+                    Text(stringResource(R.string.speech_all_languages))
+                }
+                languages.forEach { tag ->
+                    TextButton(onClick = { language = tag }) {
+                        Text(
+                            (if (language == tag) "✓ " else "") +
+                                java.util.Locale.forLanguageTag(tag)
+                                    .getDisplayLanguage(java.util.Locale.getDefault())
+                        )
+                    }
+                }
+            }
+            if (state.serverLoading) Text(stringResource(R.string.speech_server_loading))
+            if (state.serverFailed)
+                Text(
+                    stringResource(R.string.speech_server_unavailable),
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            TextButton(onClick = player::refreshServerVoices) {
+                Text(stringResource(R.string.speech_refresh_voices))
+            }
+
+            TextButton(
+                onClick = { voicesOpen = !voicesOpen },
+                enabled = state.voices.isNotEmpty(),
+            ) {
                 Text(
                     state.voices.firstOrNull { it.name == state.voice }?.label
                         ?: stringResource(R.string.speech_voice_default)
@@ -88,23 +129,42 @@ internal fun ReaderSpeechSheet(
                         voicesOpen = false
                     },
                 )
-                state.voices.forEach { voice ->
-                    DropdownMenuItem(
-                        text = {
-                            Text(
-                                voice.label +
-                                    if (voice.network)
-                                        " · " + stringResource(R.string.speech_voice_network)
-                                    else " · " + stringResource(R.string.speech_voice_offline)
-                            )
-                        },
-                        onClick = {
-                            player.setVoice(voice.name)
-                            voicesOpen = false
-                        },
-                    )
+                androidx.compose.foundation.lazy.LazyColumn(
+                    Modifier.fillMaxWidth().heightIn(max = 280.dp)
+                ) {
+                    items(filtered.size, key = { filtered[it].name }) { index ->
+                        val voice = filtered[index]
+                        DropdownMenuItem(
+                            text = {
+                                Text(
+                                    voice.label +
+                                        if (voice.network)
+                                            " · " + stringResource(R.string.speech_voice_network)
+                                        else " · " + stringResource(R.string.speech_voice_offline)
+                                )
+                            },
+                            onClick = {
+                                player.setVoice(voice.name)
+                                voicesOpen = false
+                            },
+                        )
+                    }
                 }
             }
+            TextButton(
+                onClick = player::previewVoice,
+                enabled = state.voice.isNotBlank() && !state.previewing,
+            ) {
+                Text(stringResource(R.string.speech_preview))
+            }
+            Text(
+                stringResource(R.string.speech_server_setup),
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Text(
+                stringResource(R.string.speech_server_hint),
+                style = MaterialTheme.typography.bodySmall,
+            )
             Text(stringResource(R.string.speech_sleep), style = MaterialTheme.typography.titleSmall)
             FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(0, 15, 30, 60).forEach { minutes ->
