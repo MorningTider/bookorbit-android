@@ -1,20 +1,12 @@
-## 中文定制版
+## 中文定制版 1.0.0
 
-当前自用包为 `0.9.0-custom.2`，版本码902，基于上游Android v0.9.0，对接群晖原生BookOrbit 3.8。
+版本码1000，应用标识 `com.bookorbit.compat`，沿用旧中文包签名，可覆盖升级。社区客户端代码基线为 v0.9.0，已接入定制 BookOrbit 3.10 的关联版本、追更和书源任务功能。
 
-- 整合0.9的Android Auto书名、作者和系列浏览、语音搜索、冷启动播放、封面与保存语速修复。
-- 首页与统计合并请求阅读目标和连续阅读数据，智能书架保留分页与查询。旧服务端仅在404/405时使用原接口。
-- 保留中文字体共享解码、EPUB/TXT跨章就绪检查、跟手卷页、护眼、整本页码、进度和日志同步。
-- 保留书源搜索与下载、封面和简介、已入库标记、可配置验重、后台任务与共享书评/章节评论/段评。
-- 阅读排版支持账号同步、全局默认、单书覆盖与离线补传，安装名称和蓝白图标保持BookOrbit。
+首页、书库、详情、下载、搜索、更多、设置、笔记和播放器已统一调整，参照第一方 Android 的公开真实截图。默认导航为首页、书库、下载、搜索、更多；保留用户自定义导航和中文阅读器、字体、TXT、段评、阅读同步、PDF批注、离线漫画、Read Along及 Up Next。
 
-新增EPUB/TXT原生朗读，支持语速、系统音色、定时停止、后台跨章及通知和锁屏媒体控制。触摸和纸张动画期间暂停后台页数测量，空闲后继续。
+构建、测试、截图和设备验证范围见 [验收记录](docs/VALIDATION.md)。定制功能和后续升级适配见 [需求登记](docs/CUSTOMIZATION_REQUIREMENTS.md)、[功能矩阵](docs/CUSTOM_FEATURE_MATRIX.md)、[补丁索引](docs/CUSTOM_PATCH_INDEX.md) 和 [上游同步流程](docs/CUSTOM_BRANCH_WORKFLOW.md)。当前工作分支为 `codex/mobile-1.0-ui`，历史定制分支和提交继续保留。
 
-Full与F-Droid各389项单元测试、JS51项、647个中英文字符串和1组复数资源检查通过。原生常规31项、中文320dp/1.5倍字号14项、Full安装/朗读/迁移6项通过。两种变体均通过Lint，0错误、148警告和2项提示。手机覆盖安装、真实音色、熄屏播放、跨端联合操作与流畅度继续跟踪，模拟器仍有慢帧。下载管理、PDF批注等待办见 [剩余事项](docs/CUSTOMIZATION_REMAINING.md)。完整证据见 [验收记录](docs/VALIDATION.md)。
-
-本fork的定制分支为 `custom/bookorbit-android-v0.7.1`，名称保留历史，实际基线为v0.9.0。需求和升级记录见 [定制需求](docs/CUSTOMIZATION_REQUIREMENTS.md)、[功能状态](docs/CUSTOM_FEATURE_MATRIX.md)、[补丁索引](docs/CUSTOM_PATCH_INDEX.md) 和 [上游同步流程](docs/CUSTOM_BRANCH_WORKFLOW.md)。
-
-# BookOrbit — Android (native)
+# BookOrbit Android (native)
 
 ## Original upstream maintenance notice
 

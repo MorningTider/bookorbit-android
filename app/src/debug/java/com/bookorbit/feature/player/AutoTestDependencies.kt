@@ -1,8 +1,8 @@
 package com.bookorbit.feature.player
 
-import com.bookorbit.core.db.BookOrbitDatabase
 import androidx.annotation.OptIn
 import androidx.media3.common.util.UnstableApi
+import com.bookorbit.core.db.BookOrbitDatabase
 import dagger.hilt.EntryPoint
 import dagger.hilt.InstallIn
 import dagger.hilt.components.SingletonComponent
@@ -12,7 +12,13 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 @OptIn(UnstableApi::class)
 interface AutoTestDependencies {
+    fun session(): com.bookorbit.core.auth.SessionManager
+
+    fun settings(): com.bookorbit.core.settings.AppSettingsStore
+
     fun database(): BookOrbitDatabase
+
     fun playerManager(): PlayerManager
+
     fun activeBookPlayer(): ActiveBookPlayer
 }

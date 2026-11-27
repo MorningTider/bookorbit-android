@@ -1,7 +1,5 @@
 package com.bookorbit.ui.components
 
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -22,15 +20,17 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.paging.LoadState
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.itemKey
+import com.bookorbit.R
 import com.bookorbit.core.model.BookCard
 
 /**
- * Shared adaptive-column, paged book grid with pull-to-refresh, an append spinner, and an empty state,
- * built on Paging 3 + Compose.
+ * Shared adaptive-column, paged book grid with pull-to-refresh, an append spinner, and an empty
+ * state, built on Paging 3 + Compose.
  */
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -48,16 +48,13 @@ fun BookGrid(
     ) {
         LazyVerticalGrid(
             // ~3 columns on a phone; more on tablets/landscape instead of 3 stretched cards.
-            columns = GridCells.Adaptive(minSize = 110.dp),
-            contentPadding = PaddingValues(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            columns = GridCells.Adaptive(minSize = 100.dp),
+            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
             modifier = Modifier.fillMaxSize(),
         ) {
-            items(
-                count = items.itemCount,
-                key = items.itemKey { it.id },
-            ) { index ->
+            items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 items[index]?.let { book ->
                     BookCard(book = book, onClick = { onBookClick(book.id) })
                 }
@@ -65,8 +62,13 @@ fun BookGrid(
 
             if (items.loadState.append is LoadState.Error) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
-                    Box(Modifier.fillMaxWidth().padding(16.dp), contentAlignment = Alignment.Center) {
-                        TextButton(onClick = { items.retry() }) { Text(stringResource(R.string.couldn_t_load_more_retry)) }
+                    Box(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        TextButton(onClick = { items.retry() }) {
+                            Text(stringResource(R.string.couldn_t_load_more_retry))
+                        }
                     }
                 }
             }
@@ -74,9 +76,7 @@ fun BookGrid(
             if (items.loadState.append is LoadState.Loading) {
                 item(span = { GridItemSpan(maxLineSpan) }) {
                     Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .padding(16.dp),
+                        modifier = Modifier.fillMaxSize().padding(16.dp),
                         contentAlignment = Alignment.Center,
                     ) {
                         CircularProgressIndicator()
@@ -97,7 +97,9 @@ fun BookGrid(
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.error,
                 )
-                Button(onClick = { items.retry() }, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
+                Button(onClick = { items.retry() }, modifier = Modifier.padding(top = 12.dp)) {
+                    Text(stringResource(R.string.retry))
+                }
             }
         }
 

@@ -1,7 +1,5 @@
 package com.bookorbit.feature.bookdrop
 
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -19,10 +17,10 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.filled.AutoFixHigh
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Upload
 import androidx.compose.material.icons.outlined.FolderOpen
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -50,6 +48,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -59,6 +58,7 @@ import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
+import com.bookorbit.R
 import com.bookorbit.core.model.BookDockFile
 import com.bookorbit.core.model.Library
 import com.bookorbit.ui.LocalImageUrls
@@ -83,9 +83,10 @@ fun BookDropScreen(vm: BookDropViewModel = hiltViewModel()) {
     var detailFile by remember { mutableStateOf<BookDockFile?>(null) }
     var pickerLibraries by remember { mutableStateOf<List<Library>?>(null) }
 
-    val uploadLauncher = rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
-        if (uri != null) vm.upload(uri)
-    }
+    val uploadLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.GetContent()) { uri ->
+            if (uri != null) vm.upload(uri)
+        }
 
     // Surface action results / errors as a snackbar, then clear them.
     LaunchedEffect(action.message) {
@@ -101,24 +102,30 @@ fun BookDropScreen(vm: BookDropViewModel = hiltViewModel()) {
         }
     }
 
-    val filteredTotal = when (statusFilter) {
-        "pending" -> summary.pending
-        "ready" -> summary.ready
-        "error" -> summary.error
-        else -> summary.total
-    }
-    val selectedCount = if (selection.selectAll) {
-        (filteredTotal - selection.excluded.size).coerceAtLeast(0)
-    } else {
-        selection.ids.size
-    }
+    val filteredTotal =
+        when (statusFilter) {
+            "pending" -> summary.pending
+            "ready" -> summary.ready
+            "error" -> summary.error
+            else -> summary.total
+        }
+    val selectedCount =
+        if (selection.selectAll) {
+            (filteredTotal - selection.excluded.size).coerceAtLeast(0)
+        } else {
+            selection.ids.size
+        }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
         floatingActionButton = {
             if (!selection.active) {
                 FloatingActionButton(onClick = { uploadLauncher.launch("*/*") }) {
-                    Icon(Icons.Filled.Upload, contentDescription = stringResource(R.string.upload_a_file))
+                    Icon(
+                        Icons.Filled.Upload,
+                        contentDescription = stringResource(R.string.upload_a_file),
+                    )
                 }
             }
         },
@@ -151,8 +158,13 @@ fun BookDropScreen(vm: BookDropViewModel = hiltViewModel()) {
                     modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Text(stringResource(R.string.selected_2, selectedCount), style = MaterialTheme.typography.labelLarge)
-                    TextButton(onClick = vm::selectAllInFilter) { Text(stringResource(R.string.select_all, filteredTotal)) }
+                    Text(
+                        stringResource(R.string.selected_2, selectedCount),
+                        style = MaterialTheme.typography.labelLarge,
+                    )
+                    TextButton(onClick = vm::selectAllInFilter) {
+                        Text(stringResource(R.string.select_all, filteredTotal))
+                    }
                 }
             }
 
@@ -165,7 +177,10 @@ fun BookDropScreen(vm: BookDropViewModel = hiltViewModel()) {
             ) {
                 if (files.itemCount == 0 && files.loadState.refresh !is LoadState.Loading) {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(stringResource(R.string.nothing_in_the_book_dock), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(
+                            stringResource(R.string.nothing_in_the_book_dock),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
                 } else {
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
@@ -177,7 +192,8 @@ fun BookDropScreen(vm: BookDropViewModel = hiltViewModel()) {
                                 selectionActive = selection.active,
                                 selected = selection.isSelected(file.id),
                                 onClick = {
-                                    if (selection.active) vm.toggleItem(file.id) else detailFile = file
+                                    if (selection.active) vm.toggleItem(file.id)
+                                    else detailFile = file
                                 },
                                 onLongClick = { vm.startSelection(file.id) },
                             )
@@ -215,12 +231,13 @@ private fun StatusFilterRow(
     selected: String?,
     onSelect: (String?) -> Unit,
 ) {
-    val tabs = listOf(
-        StatusTab(null, stringResource(R.string.bookdrop_tab_all, summary)),
-        StatusTab("ready", stringResource(R.string.bookdrop_tab_ready, ready)),
-        StatusTab("pending", stringResource(R.string.bookdrop_tab_pending, pending)),
-        StatusTab("error", stringResource(R.string.bookdrop_tab_error, error)),
-    )
+    val tabs =
+        listOf(
+            StatusTab(null, stringResource(R.string.bookdrop_tab_all, summary)),
+            StatusTab("ready", stringResource(R.string.bookdrop_tab_ready, ready)),
+            StatusTab("pending", stringResource(R.string.bookdrop_tab_pending, pending)),
+            StatusTab("error", stringResource(R.string.bookdrop_tab_error, error)),
+        )
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -247,10 +264,10 @@ private fun BookDockRow(
 ) {
     val title = file.displayMetadata?.title?.takeIf { it.isNotBlank() } ?: file.fileName
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            .padding(horizontal = 16.dp, vertical = 10.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .combinedClickable(onClick = onClick, onLongClick = onLongClick)
+                .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (selectionActive) {
@@ -260,10 +277,10 @@ private fun BookDockRow(
             model = coverUrl,
             contentDescription = title,
             contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .size(width = 40.dp, height = 60.dp)
-                .clip(RoundedCornerShape(4.dp))
-                .background(MaterialTheme.colorScheme.surfaceVariant),
+            modifier =
+                Modifier.size(width = 40.dp, height = 60.dp)
+                    .clip(RoundedCornerShape(4.dp))
+                    .background(MaterialTheme.colorScheme.surfaceVariant),
         )
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
             Text(
@@ -287,7 +304,11 @@ private fun BookDockRow(
             ) {
                 BookDockStatusBadge(file.status)
                 file.format?.let {
-                    Text(it.uppercase(), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        it.uppercase(),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 }
                 if (file.targetFolderId != null) {
                     Icon(
@@ -320,15 +341,27 @@ private fun BulkActionBar(
             TextButton(onClick = onCancel) { Text(stringResource(R.string.cancel)) }
             Box(modifier = Modifier.weight(1f))
             IconButton(onClick = onApplyFetched, enabled = !busy && selectedCount > 0) {
-                Icon(Icons.Filled.AutoFixHigh, contentDescription = stringResource(R.string.apply_fetched_metadata))
+                Icon(
+                    Icons.Filled.AutoFixHigh,
+                    contentDescription = stringResource(R.string.apply_fetched_metadata),
+                )
             }
             IconButton(onClick = onSetDestination, enabled = !busy && selectedCount > 0) {
-                Icon(Icons.Outlined.FolderOpen, contentDescription = stringResource(R.string.set_destination))
+                Icon(
+                    Icons.Outlined.FolderOpen,
+                    contentDescription = stringResource(R.string.set_destination),
+                )
             }
             IconButton(onClick = onDiscard, enabled = !busy && selectedCount > 0) {
-                Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.discard), tint = MaterialTheme.colorScheme.error)
+                Icon(
+                    Icons.Filled.Delete,
+                    contentDescription = stringResource(R.string.discard),
+                    tint = MaterialTheme.colorScheme.error,
+                )
             }
-            TextButton(onClick = onApprove, enabled = !busy && selectedCount > 0) { Text(stringResource(R.string.approve)) }
+            TextButton(onClick = onApprove, enabled = !busy && selectedCount > 0) {
+                Text(stringResource(R.string.approve))
+            }
         }
     }
 }

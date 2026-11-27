@@ -21,16 +21,34 @@ class NavConfigTest {
 
     @Test
     fun `unknown and duplicate ids are ignored`() {
-        assertEquals(listOf(NavItem.HOME, NavItem.LIBRARY, NavItem.YOU), NavConfig.parse("home,future-thing,home,library,you"))
+        assertEquals(
+            listOf(NavItem.HOME, NavItem.LIBRARY, NavItem.YOU),
+            NavConfig.parse("home,future-thing,home,library,you"),
+        )
     }
 
     @Test
     fun `You is always kept, even if the saved list lost it`() {
-        assertEquals(listOf(NavItem.HOME, NavItem.SEARCH, NavItem.YOU), NavConfig.parse("home,search"))
+        assertEquals(
+            listOf(NavItem.HOME, NavItem.SEARCH, NavItem.YOU),
+            NavConfig.parse("home,search"),
+        )
         // Over the limit and no You: You still wins the last slot.
         val parsed = NavConfig.parse("home,library,search,notes,stats,downloads")
         assertEquals(NavConfig.MAX_ITEMS, parsed.size)
         assertTrue(NavItem.YOU in parsed)
+    }
+
+    @Test
+    fun `legacy default moves to official tabs while custom choices stay intact`() {
+        assertEquals(
+            listOf(NavItem.HOME, NavItem.LIBRARY, NavItem.DOWNLOADS, NavItem.SEARCH, NavItem.YOU),
+            NavConfig.parse("home,library,search,notes,you"),
+        )
+        assertEquals(
+            listOf(NavItem.NOTES, NavItem.HOME, NavItem.YOU),
+            NavConfig.parse("notes,home,you"),
+        )
     }
 
     @Test
@@ -42,14 +60,17 @@ class NavConfigTest {
     @Test
     fun `the bar holds at most five items`() {
         assertEquals(NavConfig.DEFAULT, NavConfig.added(NavConfig.DEFAULT, NavItem.DOWNLOADS))
-        val smaller = NavConfig.removed(NavConfig.DEFAULT, NavItem.NOTES)
+        val smaller = NavConfig.removed(NavConfig.DEFAULT, NavItem.DOWNLOADS)
         assertEquals(smaller + NavItem.DOWNLOADS, NavConfig.added(smaller, NavItem.DOWNLOADS))
         assertEquals(smaller, NavConfig.added(smaller, NavItem.HOME))
     }
 
     @Test
     fun `items move within bounds only`() {
-        assertEquals(listOf(NavItem.LIBRARY, NavItem.HOME), NavConfig.moved(listOf(NavItem.HOME, NavItem.LIBRARY), 0, 1))
+        assertEquals(
+            listOf(NavItem.LIBRARY, NavItem.HOME),
+            NavConfig.moved(listOf(NavItem.HOME, NavItem.LIBRARY), 0, 1),
+        )
         assertEquals(NavConfig.DEFAULT, NavConfig.moved(NavConfig.DEFAULT, 0, -1))
         assertEquals(NavConfig.DEFAULT, NavConfig.moved(NavConfig.DEFAULT, 4, 1))
     }
@@ -57,9 +78,16 @@ class NavConfigTest {
     @Test
     fun `Book Drop is hidden and not offered without access`() {
         val items = listOf(NavItem.HOME, NavItem.BOOK_DROP, NavItem.YOU)
-        assertEquals(listOf(NavItem.HOME, NavItem.YOU), NavConfig.visible(items, canUseBookDrop = false))
+        assertEquals(
+            listOf(NavItem.HOME, NavItem.YOU),
+            NavConfig.visible(items, canUseBookDrop = false),
+        )
         assertEquals(items, NavConfig.visible(items, canUseBookDrop = true))
-        assertFalse(NavItem.BOOK_DROP in NavConfig.available(NavConfig.DEFAULT, canUseBookDrop = false))
-        assertTrue(NavItem.BOOK_DROP in NavConfig.available(NavConfig.DEFAULT, canUseBookDrop = true))
+        assertFalse(
+            NavItem.BOOK_DROP in NavConfig.available(NavConfig.DEFAULT, canUseBookDrop = false)
+        )
+        assertTrue(
+            NavItem.BOOK_DROP in NavConfig.available(NavConfig.DEFAULT, canUseBookDrop = true)
+        )
     }
 }

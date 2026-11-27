@@ -1,15 +1,15 @@
 package com.bookorbit.feature.settings
 
-import com.bookorbit.ui.asString
-import androidx.compose.ui.res.pluralStringResource
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -19,24 +19,21 @@ import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Close
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.ListItem
-import com.bookorbit.feature.main.NavConfig
-import com.bookorbit.feature.main.NavItem
-import com.bookorbit.feature.main.icon
-import com.bookorbit.feature.main.labelRes
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
 import androidx.compose.material3.SingleChoiceSegmentedButtonRow
+import androidx.compose.material3.Slider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Switch
@@ -44,7 +41,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.material3.Slider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -52,19 +48,27 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookorbit.BuildConfig
-import com.bookorbit.core.settings.ThemeMode
+import com.bookorbit.R
 import com.bookorbit.core.settings.ReaderInterface
+import com.bookorbit.core.settings.ThemeMode
+import com.bookorbit.feature.main.NavConfig
+import com.bookorbit.feature.main.NavItem
+import com.bookorbit.feature.main.icon
+import com.bookorbit.feature.main.labelRes
 import com.bookorbit.feature.player.MAX_SKIP_SECONDS
 import com.bookorbit.feature.player.MIN_SKIP_SECONDS
 import com.bookorbit.feature.player.PreviousTrackAction
 import com.bookorbit.feature.player.ProgressBarMode
 import com.bookorbit.feature.player.SKIP_STEP_SECONDS
 import com.bookorbit.feature.player.SPEED_PRESETS
+import com.bookorbit.ui.asString
 import kotlin.math.abs
 import kotlin.math.pow
 import kotlinx.coroutines.launch
@@ -96,9 +100,10 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
 
     val snackbarHostState = remember { SnackbarHostState() }
     var confirmClearDownloads by remember { mutableStateOf(false) }
-    val folderLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
-        if (uri != null) vm.setDownloadLocation(uri)
-    }
+    val folderLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.OpenDocumentTree()) { uri ->
+            if (uri != null) vm.setDownloadLocation(uri)
+        }
 
     LaunchedEffect(message) {
         message?.let {
@@ -107,17 +112,27 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
         }
     }
 
-    Scaffold(snackbarHost = { SnackbarHost(snackbarHostState) }) { padding ->
+    Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
+        snackbarHost = { SnackbarHost(snackbarHostState) },
+    ) { padding ->
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
             item { SectionHeader(stringResource(R.string.appearance)) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+                    SingleChoiceSegmentedButtonRow(
+                        modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min)
+                    ) {
                         ThemeMode.entries.forEachIndexed { index, mode ->
                             SegmentedButton(
+                                modifier = Modifier.fillMaxHeight(),
                                 selected = themeMode == mode,
                                 onClick = { vm.setThemeMode(mode) },
-                                shape = SegmentedButtonDefaults.itemShape(index = index, count = ThemeMode.entries.size),
+                                shape =
+                                    SegmentedButtonDefaults.itemShape(
+                                        index = index,
+                                        count = ThemeMode.entries.size,
+                                    ),
                                 label = { Text(mode.label()) },
                             )
                         }
@@ -129,7 +144,9 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                     SettingsRow(
                         title = stringResource(R.string.settings_material_you),
                         subtitle = stringResource(R.string.settings_material_you_desc),
-                        trailing = { Switch(checked = dynamicColor, onCheckedChange = vm::setDynamicColor) },
+                        trailing = {
+                            Switch(checked = dynamicColor, onCheckedChange = vm::setDynamicColor)
+                        },
                     )
                 }
             }
@@ -142,13 +159,31 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                     subtitle = stringResource(R.string.settings_reader_interface_desc),
                     trailing = {},
                 )
-                SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+                SingleChoiceSegmentedButtonRow(
+                    modifier =
+                        Modifier.fillMaxWidth()
+                            .padding(horizontal = 16.dp)
+                            .height(IntrinsicSize.Min)
+                ) {
                     ReaderInterface.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
+                            modifier = Modifier.fillMaxHeight(),
                             selected = readerInterface == mode,
                             onClick = { vm.setReaderInterface(mode) },
-                            shape = SegmentedButtonDefaults.itemShape(index, ReaderInterface.entries.size),
-                            label = { Text(stringResource(if (mode == ReaderInterface.APP) R.string.reader_interface_app else R.string.reader_interface_web)) },
+                            shape =
+                                SegmentedButtonDefaults.itemShape(
+                                    index,
+                                    ReaderInterface.entries.size,
+                                ),
+                            label = {
+                                Text(
+                                    stringResource(
+                                        if (mode == ReaderInterface.APP)
+                                            R.string.reader_interface_app
+                                        else R.string.reader_interface_web
+                                    )
+                                )
+                            },
                         )
                     }
                 }
@@ -157,7 +192,12 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                 SettingsRow(
                     title = stringResource(R.string.settings_reading_fullscreen),
                     subtitle = stringResource(R.string.settings_reading_fullscreen_desc),
-                    trailing = { Switch(checked = readingFullscreen, onCheckedChange = vm::setReadingFullscreen) },
+                    trailing = {
+                        Switch(
+                            checked = readingFullscreen,
+                            onCheckedChange = vm::setReadingFullscreen,
+                        )
+                    },
                 )
             }
             item { HorizontalDivider() }
@@ -178,24 +218,47 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                     leadingContent = { Icon(navItem.icon(), contentDescription = null) },
                     trailingContent = {
                         Row {
-                            IconButton(onClick = { vm.moveNavItem(index, -1) }, enabled = index > 0) {
-                                Icon(Icons.Filled.ArrowUpward, contentDescription = stringResource(R.string.settings_nav_move_up, label))
+                            IconButton(
+                                onClick = { vm.moveNavItem(index, -1) },
+                                enabled = index > 0,
+                            ) {
+                                Icon(
+                                    Icons.Filled.ArrowUpward,
+                                    contentDescription =
+                                        stringResource(R.string.settings_nav_move_up, label),
+                                )
                             }
-                            IconButton(onClick = { vm.moveNavItem(index, 1) }, enabled = index < navItems.lastIndex) {
-                                Icon(Icons.Filled.ArrowDownward, contentDescription = stringResource(R.string.settings_nav_move_down, label))
+                            IconButton(
+                                onClick = { vm.moveNavItem(index, 1) },
+                                enabled = index < navItems.lastIndex,
+                            ) {
+                                Icon(
+                                    Icons.Filled.ArrowDownward,
+                                    contentDescription =
+                                        stringResource(R.string.settings_nav_move_down, label),
+                                )
                             }
-                            IconButton(onClick = { vm.removeNavItem(navItem) }, enabled = navItem != NavItem.YOU) {
-                                Icon(Icons.Filled.Close, contentDescription = stringResource(R.string.settings_nav_remove, label))
+                            IconButton(
+                                onClick = { vm.removeNavItem(navItem) },
+                                enabled = navItem != NavItem.YOU,
+                            ) {
+                                Icon(
+                                    Icons.Filled.Close,
+                                    contentDescription =
+                                        stringResource(R.string.settings_nav_remove, label),
+                                )
                             }
                         }
                     },
                 )
             }
-            val addable = NavConfig.available(navItems, vm.canUseBookDrop)
+            val addable = NavConfig.available(navItems, vm.canUseBookDrop, vm.canUseSources)
             if (addable.isNotEmpty()) {
                 item {
                     Text(
-                        if (navItems.size >= NavConfig.MAX_ITEMS) stringResource(R.string.settings_nav_full) else stringResource(R.string.settings_nav_available),
+                        if (navItems.size >= NavConfig.MAX_ITEMS)
+                            stringResource(R.string.settings_nav_full)
+                        else stringResource(R.string.settings_nav_available),
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 12.dp),
@@ -207,8 +270,15 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                         headlineContent = { Text(label) },
                         leadingContent = { Icon(navItem.icon(), contentDescription = null) },
                         trailingContent = {
-                            IconButton(onClick = { vm.addNavItem(navItem) }, enabled = navItems.size < NavConfig.MAX_ITEMS) {
-                                Icon(Icons.Filled.Add, contentDescription = stringResource(R.string.settings_nav_add, label))
+                            IconButton(
+                                onClick = { vm.addNavItem(navItem) },
+                                enabled = navItems.size < NavConfig.MAX_ITEMS,
+                            ) {
+                                Icon(
+                                    Icons.Filled.Add,
+                                    contentDescription =
+                                        stringResource(R.string.settings_nav_add, label),
+                                )
                             }
                         },
                     )
@@ -216,7 +286,10 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
-                    OutlinedButton(onClick = vm::resetNavItems, enabled = navItems != NavConfig.DEFAULT) {
+                    OutlinedButton(
+                        onClick = vm::resetNavItems,
+                        enabled = navItems != NavConfig.DEFAULT,
+                    ) {
                         Text(stringResource(R.string.settings_nav_reset))
                     }
                 }
@@ -227,8 +300,15 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             item {
                 SettingsRow(
                     title = stringResource(R.string.settings_trust_user_cas),
-                    subtitle = stringResource(R.string.settings_trust_user_cas_desc, vm.certificateHost),
-                    trailing = { Switch(checked = trustUserCas, enabled = vm.certificateHost.isNotBlank(), onCheckedChange = vm::setTrustUserCas) },
+                    subtitle =
+                        stringResource(R.string.settings_trust_user_cas_desc, vm.certificateHost),
+                    trailing = {
+                        Switch(
+                            checked = trustUserCas,
+                            enabled = vm.certificateHost.isNotBlank(),
+                            onCheckedChange = vm::setTrustUserCas,
+                        )
+                    },
                 )
             }
             item { HorizontalDivider() }
@@ -238,20 +318,28 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                 SettingsRow(
                     title = stringResource(R.string.settings_wifi_only),
                     subtitle = stringResource(R.string.settings_wifi_only_desc),
-                    trailing = { Switch(checked = wifiOnly, onCheckedChange = vm::setWifiOnlyDownloads) },
+                    trailing = {
+                        Switch(checked = wifiOnly, onCheckedChange = vm::setWifiOnlyDownloads)
+                    },
                 )
             }
             item {
                 SettingsRow(
                     title = stringResource(R.string.settings_download_location),
                     subtitle = downloadLocationLabel.asString(),
-                    trailing = { TextButton(onClick = { folderLauncher.launch(null) }) { Text(stringResource(R.string.change)) } },
+                    trailing = {
+                        TextButton(onClick = { folderLauncher.launch(null) }) {
+                            Text(stringResource(R.string.change))
+                        }
+                    },
                 )
             }
             if (downloadTreeUri != null) {
                 item {
                     Row(modifier = Modifier.padding(horizontal = 16.dp)) {
-                        TextButton(onClick = vm::resetDownloadLocation) { Text(stringResource(R.string.use_app_storage_instead)) }
+                        TextButton(onClick = vm::resetDownloadLocation) {
+                            Text(stringResource(R.string.use_app_storage_instead))
+                        }
                     }
                 }
             }
@@ -268,7 +356,12 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     Text(
-                        pluralStringResource(R.plurals.settings_downloads_summary, downloadsSummary.count, downloadsSummary.count, formatBytes(downloadsSummary.totalBytes)),
+                        pluralStringResource(
+                            R.plurals.settings_downloads_summary,
+                            downloadsSummary.count,
+                            downloadsSummary.count,
+                            formatBytes(downloadsSummary.totalBytes),
+                        ),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -315,7 +408,11 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                         }
                     }
                     SkipSlider(stringResource(R.string.skip_back), skipBack, vm::setSkipBack)
-                    SkipSlider(stringResource(R.string.skip_forward), skipForward, vm::setSkipForward)
+                    SkipSlider(
+                        stringResource(R.string.skip_forward),
+                        skipForward,
+                        vm::setSkipForward,
+                    )
                     Text(
                         stringResource(R.string.settings_previous_button),
                         style = MaterialTheme.typography.bodyMedium,
@@ -326,14 +423,19 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        listOf(PreviousTrackAction.CHAPTER to stringResource(R.string.previous_chapter), PreviousTrackAction.SKIP_BACK to stringResource(R.string.skip_back)).forEach { (action, label) ->
-                            FilterChip(
-                                selected = previousTrackAction == action,
-                                onClick = { vm.setPreviousTrackAction(action) },
-                                label = { Text(label) },
-                                modifier = Modifier.padding(horizontal = 4.dp),
+                        listOf(
+                                PreviousTrackAction.CHAPTER to
+                                    stringResource(R.string.previous_chapter),
+                                PreviousTrackAction.SKIP_BACK to stringResource(R.string.skip_back),
                             )
-                        }
+                            .forEach { (action, label) ->
+                                FilterChip(
+                                    selected = previousTrackAction == action,
+                                    onClick = { vm.setPreviousTrackAction(action) },
+                                    label = { Text(label) },
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
                     }
                     Text(
                         stringResource(R.string.progress_bar),
@@ -345,14 +447,20 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                         modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
                         horizontalArrangement = Arrangement.Center,
                     ) {
-                        listOf(ProgressBarMode.BOOK to stringResource(R.string.settings_progress_book), ProgressBarMode.CHAPTER to stringResource(R.string.settings_progress_chapter)).forEach { (mode, label) ->
-                            FilterChip(
-                                selected = progressBarMode == mode,
-                                onClick = { vm.setProgressBarMode(mode) },
-                                label = { Text(label) },
-                                modifier = Modifier.padding(horizontal = 4.dp),
+                        listOf(
+                                ProgressBarMode.BOOK to
+                                    stringResource(R.string.settings_progress_book),
+                                ProgressBarMode.CHAPTER to
+                                    stringResource(R.string.settings_progress_chapter),
                             )
-                        }
+                            .forEach { (mode, label) ->
+                                FilterChip(
+                                    selected = progressBarMode == mode,
+                                    onClick = { vm.setProgressBarMode(mode) },
+                                    label = { Text(label) },
+                                    modifier = Modifier.padding(horizontal = 4.dp),
+                                )
+                            }
                     }
                 }
             }
@@ -370,15 +478,21 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    TextButton(onClick = {
-                        try {
-                            uriHandler.openUri("https://github.com/MorningTider/bookorbit-android/blob/custom/bookorbit-android-v0.7.1/docs/CUSTOM_BRANCH_WORKFLOW.md")
-                        } catch (_: IllegalArgumentException) {
-                            scope.launch {
-                                snackbarHostState.showSnackbar(appContext.getString(R.string.settings_readme_open_failed))
+                    TextButton(
+                        onClick = {
+                            try {
+                                uriHandler.openUri(
+                                    "https://github.com/MorningTider/bookorbit-android/blob/custom/bookorbit-android-v0.7.1/docs/CUSTOM_BRANCH_WORKFLOW.md"
+                                )
+                            } catch (_: IllegalArgumentException) {
+                                scope.launch {
+                                    snackbarHostState.showSnackbar(
+                                        appContext.getString(R.string.settings_readme_open_failed)
+                                    )
+                                }
                             }
                         }
-                    }) {
+                    ) {
                         Text(stringResource(R.string.settings_read_readme))
                     }
                 }
@@ -394,13 +508,22 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
                 item {
                     val updateAvailable = appInfo?.updateAvailable == true
                     SettingsRow(
-                        title = stringResource(if (updateAvailable) R.string.settings_update_available else R.string.settings_up_to_date),
-                        subtitle = if (updateAvailable) {
-                            appInfo?.latestVersion?.let { stringResource(R.string.settings_server_newer, it) }
-                                ?: stringResource(R.string.settings_server_newer_unknown)
-                        } else {
-                            stringResource(R.string.settings_server_version, appInfo?.version.orEmpty())
-                        },
+                        title =
+                            stringResource(
+                                if (updateAvailable) R.string.settings_update_available
+                                else R.string.settings_up_to_date
+                            ),
+                        subtitle =
+                            if (updateAvailable) {
+                                appInfo?.latestVersion?.let {
+                                    stringResource(R.string.settings_server_newer, it)
+                                } ?: stringResource(R.string.settings_server_newer_unknown)
+                            } else {
+                                stringResource(
+                                    R.string.settings_server_version,
+                                    appInfo?.version.orEmpty(),
+                                )
+                            },
                         trailing = { if (updateAvailable) Badge() },
                     )
                 }
@@ -414,13 +537,19 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
             title = { Text(stringResource(R.string.clear_all_downloads_2)) },
             text = { Text(stringResource(R.string.this_removes_every_downloaded_file)) },
             confirmButton = {
-                TextButton(onClick = {
-                    vm.clearAllDownloads()
-                    confirmClearDownloads = false
-                }) { Text(stringResource(R.string.clear)) }
+                TextButton(
+                    onClick = {
+                        vm.clearAllDownloads()
+                        confirmClearDownloads = false
+                    }
+                ) {
+                    Text(stringResource(R.string.clear))
+                }
             },
             dismissButton = {
-                TextButton(onClick = { confirmClearDownloads = false }) { Text(stringResource(R.string.cancel)) }
+                TextButton(onClick = { confirmClearDownloads = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
             },
         )
     }
@@ -452,43 +581,54 @@ private fun SkipSlider(label: String, seconds: Int, onChange: (Int) -> Unit) {
 private fun SectionHeader(title: String) {
     Text(
         title,
-        style = MaterialTheme.typography.labelLarge,
-        color = MaterialTheme.colorScheme.primary,
+        style = MaterialTheme.typography.titleMedium,
+        color = MaterialTheme.colorScheme.onSurface,
         maxLines = 1,
         overflow = TextOverflow.Ellipsis,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.padding(start = 24.dp, end = 24.dp, top = 24.dp, bottom = 12.dp),
     )
 }
 
 @Composable
 internal fun SettingsRow(title: String, subtitle: String, trailing: @Composable () -> Unit) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 8.dp),
+        modifier =
+            Modifier.fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 4.dp)
+                .background(
+                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .75f),
+                    androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+                )
+                .padding(horizontal = 16.dp, vertical = 14.dp),
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge)
-            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         trailing()
     }
 }
 
 @Composable
-private fun ThemeMode.label() = stringResource(
-    when (this) {
-        ThemeMode.SYSTEM -> R.string.theme_system
-        ThemeMode.LIGHT -> R.string.theme_light
-        ThemeMode.DARK -> R.string.theme_dark
-    },
-)
+private fun ThemeMode.label() =
+    stringResource(
+        when (this) {
+            ThemeMode.SYSTEM -> R.string.theme_system
+            ThemeMode.LIGHT -> R.string.theme_light
+            ThemeMode.DARK -> R.string.theme_dark
+        }
+    )
 
 private fun formatBytes(bytes: Long): String {
     if (bytes <= 0) return "0 MB"
     val units = listOf("B", "KB", "MB", "GB")
-    val digitGroups = (Math.log10(bytes.toDouble()) / Math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
+    val digitGroups =
+        (Math.log10(bytes.toDouble()) / Math.log10(1024.0)).toInt().coerceIn(0, units.size - 1)
     val value = bytes / 1024.0.pow(digitGroups)
     return "%.1f %s".format(value, units[digitGroups])
 }

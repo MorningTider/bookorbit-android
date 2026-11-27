@@ -106,3 +106,17 @@ BA-C38保留中文字体只读取一次的回归，新增交互期间暂停后�
 
 
 2026-11-28 custom.5验收：BA-C43至BA-C46已实现，Full/F-Droid各403项、Android15模拟器14项、JS53项与717项资源校验通过。两种变体Lint和同签名Full release通过。实际手机覆盖安装、实际音色/音频及官方界面逐页对照尚未完成。
+
+
+## 1.0.0：官方 Android 视觉对齐（BA-C47）
+
+统一首页、书库分类菜单、书籍详情、下载、搜索、更多、设置、笔记和播放器的圆角、字级、间距及浅深色主题。默认底部导航改为首页、书库、下载、搜索、更多，旧默认配置自动迁移，用户自定义配置保留。详情采用居中封面、主阅读按钮和阅读状态/下载/书架三个操作卡；原有追更、书源、版本切换、中文阅读器、PDF批注、离线漫画、Read Along与播放队列继续保留。书源入口按服务器权限显示，可在更多或自定义导航中打开。
+
+对照的是第一方 Android 支持库中的公开真实截图，不把社区客户端 v0.9.0 当作第一方界面：
+- [详情与三个操作卡](https://github.com/bookorbit/bookorbit-android-support/issues/45)
+- [有声书详情](https://github.com/bookorbit/bookorbit-android-support/issues/63)
+- [圆角分组与轨道背景](https://github.com/bookorbit/bookorbit-android-support/issues/51)
+- [书库标题与分类菜单](https://github.com/bookorbit/bookorbit-android-support/issues/20)
+- [书库分类下拉](https://github.com/bookorbit/bookorbit-android-support/issues/29)
+
+采用相同的主要布局与 Material 视觉语言；动态配色随壁纸变化，没有宣称与所有设备截图逐像素一致。版本为本定制客户端 1.0.0，版本码1000，不代表第一方 Android 的版本号。升级继续使用 com.bookorbit.compat 和既有签名。

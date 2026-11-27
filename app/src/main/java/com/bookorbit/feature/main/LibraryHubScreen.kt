@@ -1,16 +1,11 @@
 package com.bookorbit.feature.main
 
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.material3.FilterChip
+import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
+import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -18,14 +13,23 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import com.bookorbit.R
 import com.bookorbit.feature.authors.AuthorsScreen
 import com.bookorbit.feature.collections.CollectionsScreen
 import com.bookorbit.feature.library.LibrariesScreen
 import com.bookorbit.feature.scopes.SmartScopesScreen
 import com.bookorbit.feature.series.SeriesScreen
 
-private val SECTIONS = listOf(R.string.lib_chip_books, R.string.lib_chip_series, R.string.lib_chip_authors, R.string.lib_chip_collections, R.string.lib_chip_scopes)
+private val SECTIONS =
+    listOf(
+        R.string.lib_chip_books,
+        R.string.lib_chip_series,
+        R.string.lib_chip_authors,
+        R.string.lib_chip_collections,
+        R.string.lib_chip_scopes,
+    )
 
 /** The Library tab: one place for every way to browse the collection, switched with chips. */
 @Composable
@@ -36,12 +40,38 @@ fun LibraryHubScreen(
 ) {
     var section by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
-        LazyRow(
-            contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            itemsIndexed(SECTIONS) { index, labelRes ->
-                FilterChip(selected = section == index, onClick = { section = index }, label = { Text(stringResource(labelRes)) })
+        var expanded by
+            androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
+            androidx.compose.material3.TextButton(onClick = { expanded = true }) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.AutoMirrored.Outlined.LibraryBooks,
+                    null,
+                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    stringResource(SECTIONS[section]),
+                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                    modifier = Modifier.padding(horizontal = 10.dp),
+                )
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+                    null,
+                )
+            }
+            androidx.compose.material3.DropdownMenu(
+                expanded = expanded,
+                onDismissRequest = { expanded = false },
+            ) {
+                SECTIONS.forEachIndexed { index, label ->
+                    androidx.compose.material3.DropdownMenuItem(
+                        text = { Text(stringResource(label)) },
+                        onClick = {
+                            section = index
+                            expanded = false
+                        },
+                    )
+                }
             }
         }
         Box(Modifier.weight(1f).fillMaxSize().padding(0.dp)) {

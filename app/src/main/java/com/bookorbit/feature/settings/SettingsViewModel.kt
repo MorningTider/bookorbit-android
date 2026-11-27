@@ -1,47 +1,50 @@
 package com.bookorbit.feature.settings
 
-import com.bookorbit.R
-import com.bookorbit.ui.UiText
 import android.content.Context
 import android.net.Uri
 import androidx.documentfile.provider.DocumentFile
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import coil.ImageLoader
+import com.bookorbit.R
 import com.bookorbit.core.appinfo.AppInfoRepository
 import com.bookorbit.core.auth.SessionManager
+import com.bookorbit.core.model.AppInfo
 import com.bookorbit.core.network.UserCaSettings
+import com.bookorbit.core.settings.AppSettingsStore
+import com.bookorbit.core.settings.DownloadLocationStore
+import com.bookorbit.core.settings.ReaderInterface
+import com.bookorbit.core.settings.ThemeMode
+import com.bookorbit.feature.downloads.DownloadsRepository
 import com.bookorbit.feature.main.NavConfig
 import com.bookorbit.feature.main.NavItem
 import com.bookorbit.feature.main.canUseBookDrop
-import com.bookorbit.core.model.AppInfo
-import com.bookorbit.core.settings.AppSettingsStore
-import com.bookorbit.core.settings.DownloadLocationStore
-import com.bookorbit.core.settings.ThemeMode
-import com.bookorbit.core.settings.ReaderInterface
-import com.bookorbit.feature.downloads.DownloadsRepository
+import com.bookorbit.feature.main.canUseSources
 import com.bookorbit.feature.player.AudioSettingsStore
-import com.bookorbit.feature.player.DEFAULT_SPEED
 import com.bookorbit.feature.player.DEFAULT_SKIP_BACK
 import com.bookorbit.feature.player.DEFAULT_SKIP_FORWARD
+import com.bookorbit.feature.player.DEFAULT_SPEED
 import com.bookorbit.feature.player.PreviousTrackAction
 import com.bookorbit.feature.player.ProgressBarMode
+import com.bookorbit.ui.UiText
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
-import kotlinx.coroutines.flow.MutableStateFlow
+import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 data class DownloadsSummary(val count: Int = 0, val totalBytes: Long = 0)
 
 @HiltViewModel
-class SettingsViewModel @Inject constructor(
+class SettingsViewModel
+@Inject
+constructor(
     private val appSettings: AppSettingsStore,
     private val downloadsRepo: DownloadsRepository,
     private val audioSettingsStore: AudioSettingsStore,
@@ -54,10 +57,18 @@ class SettingsViewModel @Inject constructor(
 ) : ViewModel() {
     val appInfo: StateFlow<AppInfo?> = appInfoRepository.appInfo
 
-    val readerInterface = appSettings.readerInterface
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ReaderInterface.APP)
-    val readingFullscreen = appSettings.readingFullscreen
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val readerInterface =
+        appSettings.readerInterface.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ReaderInterface.APP,
+        )
+    val readingFullscreen =
+        appSettings.readingFullscreen.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            true,
+        )
 
     fun setReaderInterface(value: ReaderInterface) {
         viewModelScope.launch { appSettings.setReaderInterface(value) }
@@ -68,11 +79,16 @@ class SettingsViewModel @Inject constructor(
     }
 
     /** The bottom-bar buttons the user has chosen, in order. */
-    val navItems: StateFlow<List<NavItem>> = appSettings.navItems
-        .map { NavConfig.parse(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavConfig.DEFAULT)
+    val navItems: StateFlow<List<NavItem>> =
+        appSettings.navItems
+            .map { NavConfig.parse(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), NavConfig.DEFAULT)
 
-    val canUseBookDrop: Boolean get() = session.currentUser?.canUseBookDrop() == true
+    val canUseSources: Boolean
+        get() = session.currentUser?.canUseSources() == true
+
+    val canUseBookDrop: Boolean
+        get() = session.currentUser?.canUseBookDrop() == true
 
     private fun saveNav(items: List<NavItem>) {
         viewModelScope.launch { appSettings.setNavItems(NavConfig.serialize(items)) }
@@ -86,57 +102,94 @@ class SettingsViewModel @Inject constructor(
 
     fun resetNavItems() = saveNav(NavConfig.DEFAULT)
 
-    val themeMode: StateFlow<ThemeMode> = appSettings.themeMode
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ThemeMode.SYSTEM)
+    val themeMode: StateFlow<ThemeMode> =
+        appSettings.themeMode.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            ThemeMode.SYSTEM,
+        )
 
-    val dynamicColor: StateFlow<Boolean> = appSettings.dynamicColor
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val dynamicColor: StateFlow<Boolean> =
+        appSettings.dynamicColor.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            false,
+        )
 
-    val wifiOnlyDownloads: StateFlow<Boolean> = appSettings.wifiOnlyDownloads
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val wifiOnlyDownloads: StateFlow<Boolean> =
+        appSettings.wifiOnlyDownloads.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            false,
+        )
 
-    val certificateHost: String get() = UserCaSettings.httpsHost(session.serverUrl).orEmpty()
+    val certificateHost: String
+        get() = UserCaSettings.httpsHost(session.serverUrl).orEmpty()
 
-    val trustUserCas: StateFlow<Boolean> = userCaSettings.hosts.map { userCaSettings.isEnabledForUrl(session.serverUrl) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
+    val trustUserCas: StateFlow<Boolean> =
+        userCaSettings.hosts
+            .map { userCaSettings.isEnabledForUrl(session.serverUrl) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
     fun setTrustUserCas(enabled: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) { userCaSettings.setEnabledForUrl(session.serverUrl, enabled) }
+        viewModelScope.launch(Dispatchers.IO) {
+            userCaSettings.setEnabledForUrl(session.serverUrl, enabled)
+        }
     }
 
-    val downloadsSummary: StateFlow<DownloadsSummary> = downloadsRepo.downloads
-        .map { downloads -> DownloadsSummary(count = downloads.size, totalBytes = downloads.sumOf { it.sizeBytes }) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsSummary())
+    val downloadsSummary: StateFlow<DownloadsSummary> =
+        downloadsRepo.downloads
+            .map { downloads ->
+                DownloadsSummary(
+                    count = downloads.size,
+                    totalBytes = downloads.sumOf { it.sizeBytes },
+                )
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsSummary())
 
     private val _defaultSpeed = MutableStateFlow(DEFAULT_SPEED)
     val defaultSpeed: StateFlow<Float> = _defaultSpeed.asStateFlow()
 
-    val progressBarMode: StateFlow<ProgressBarMode> = audioSettingsStore.settings
-        .map { it.progressBarMode }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgressBarMode.BOOK)
+    val progressBarMode: StateFlow<ProgressBarMode> =
+        audioSettingsStore.settings
+            .map { it.progressBarMode }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), ProgressBarMode.BOOK)
 
-    val skipBackSeconds: StateFlow<Int> = audioSettingsStore.settings
-        .map { it.skipBackSeconds }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_SKIP_BACK)
+    val skipBackSeconds: StateFlow<Int> =
+        audioSettingsStore.settings
+            .map { it.skipBackSeconds }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_SKIP_BACK)
 
-    val skipForwardSeconds: StateFlow<Int> = audioSettingsStore.settings
-        .map { it.skipForwardSeconds }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_SKIP_FORWARD)
+    val skipForwardSeconds: StateFlow<Int> =
+        audioSettingsStore.settings
+            .map { it.skipForwardSeconds }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DEFAULT_SKIP_FORWARD)
 
-    val previousTrackAction: StateFlow<PreviousTrackAction> = audioSettingsStore.settings
-        .map { it.previousTrackAction }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PreviousTrackAction.CHAPTER)
+    val previousTrackAction: StateFlow<PreviousTrackAction> =
+        audioSettingsStore.settings
+            .map { it.previousTrackAction }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                PreviousTrackAction.CHAPTER,
+            )
 
-    val downloadTreeUri: StateFlow<Uri?> = locationStore.treeUri
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    val downloadTreeUri: StateFlow<Uri?> =
+        locationStore.treeUri.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    val downloadLocationLabel: StateFlow<UiText> = downloadTreeUri
-        .map { it?.let(::labelFor) ?: UiText.of(R.string.settings_location_default) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiText.of(R.string.settings_location_default))
+    val downloadLocationLabel: StateFlow<UiText> =
+        downloadTreeUri
+            .map { it?.let(::labelFor) ?: UiText.of(R.string.settings_location_default) }
+            .stateIn(
+                viewModelScope,
+                SharingStarted.WhileSubscribed(5_000),
+                UiText.of(R.string.settings_location_default),
+            )
 
-    val downloadLocationAccessible: StateFlow<Boolean> = downloadTreeUri
-        .map { it == null || locationStore.isAccessible(it) }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
+    val downloadLocationAccessible: StateFlow<Boolean> =
+        downloadTreeUri
+            .map { it == null || locationStore.isAccessible(it) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), true)
 
     private val _message = MutableStateFlow<UiText?>(null)
     val message: StateFlow<UiText?> = _message.asStateFlow()
@@ -194,7 +247,8 @@ class SettingsViewModel @Inject constructor(
     fun setDownloadLocation(uri: Uri) {
         viewModelScope.launch {
             locationStore.setTreeUri(uri)
-            _message.value = UiText.of(R.string.settings_msg_location_set, labelFor(uri).resolve(context))
+            _message.value =
+                UiText.of(R.string.settings_msg_location_set, labelFor(uri).resolve(context))
         }
     }
 
@@ -206,8 +260,9 @@ class SettingsViewModel @Inject constructor(
     }
 
     private fun labelFor(uri: Uri): UiText =
-        runCatching { DocumentFile.fromTreeUri(context, uri)?.name }.getOrNull()?.let { UiText.raw(it) }
-            ?: UiText.of(R.string.settings_location_selected_folder)
+        runCatching { DocumentFile.fromTreeUri(context, uri)?.name }
+            .getOrNull()
+            ?.let { UiText.raw(it) } ?: UiText.of(R.string.settings_location_selected_folder)
 
     fun consumeMessage() {
         _message.value = null

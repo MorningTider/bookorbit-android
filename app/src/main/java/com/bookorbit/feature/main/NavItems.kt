@@ -8,9 +8,10 @@ import androidx.compose.material.icons.outlined.EditNote
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.LocalLibrary
-import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.TravelExplore
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookorbit.R
 import com.bookorbit.core.model.AuthUser
@@ -18,9 +19,17 @@ import com.bookorbit.core.model.AuthUser
 /** Server permission required to see / use the Book Dock. */
 const val BOOK_DOCK_PERMISSION = "book_dock_access"
 
+fun AuthUser.canUseSources(): Boolean =
+    isSuperuser ||
+        permissions.any {
+            it in setOf("library_upload", "book_request_self_fulfill", "library_edit_metadata")
+        }
+
 fun AuthUser.canUseBookDrop(): Boolean = isSuperuser || BOOK_DOCK_PERMISSION in permissions
 
-/** Everything that can sit in the bottom bar (or rail). [id] is what is saved, so never rename one. */
+/**
+ * Everything that can sit in the bottom bar (or rail). [id] is what is saved, so never rename one.
+ */
 enum class NavItem(val id: String, val route: String) {
     HOME("home", "home"),
     LIBRARY("library", "library"),
@@ -30,33 +39,38 @@ enum class NavItem(val id: String, val route: String) {
     DOWNLOADS("downloads", "downloads"),
     BOOK_DROP("bookdrop", "bookdrop"),
     SETTINGS("settings", "settings"),
+    SOURCES("sources", "sources"),
     YOU("you", "you"),
 }
 
 @StringRes
-fun NavItem.labelRes(): Int = when (this) {
-    NavItem.HOME -> R.string.tab_home
-    NavItem.LIBRARY -> R.string.tab_library
-    NavItem.SEARCH -> R.string.tab_search
-    NavItem.NOTES -> R.string.tab_notes
-    NavItem.STATS -> R.string.nav_stats
-    NavItem.DOWNLOADS -> R.string.you_downloads
-    NavItem.BOOK_DROP -> R.string.you_book_drop
-    NavItem.SETTINGS -> R.string.settings
-    NavItem.YOU -> R.string.tab_you
-}
+fun NavItem.labelRes(): Int =
+    when (this) {
+        NavItem.HOME -> R.string.tab_home
+        NavItem.LIBRARY -> R.string.tab_library
+        NavItem.SEARCH -> R.string.tab_search
+        NavItem.NOTES -> R.string.tab_notes
+        NavItem.STATS -> R.string.nav_stats
+        NavItem.DOWNLOADS -> R.string.you_downloads
+        NavItem.BOOK_DROP -> R.string.you_book_drop
+        NavItem.SETTINGS -> R.string.settings
+        NavItem.SOURCES -> R.string.sources_navigation
+        NavItem.YOU -> R.string.tab_you
+    }
 
-fun NavItem.icon(): ImageVector = when (this) {
-    NavItem.HOME -> Icons.Outlined.Home
-    NavItem.LIBRARY -> Icons.Outlined.LocalLibrary
-    NavItem.SEARCH -> Icons.Outlined.Search
-    NavItem.NOTES -> Icons.Outlined.EditNote
-    NavItem.STATS -> Icons.Outlined.BarChart
-    NavItem.DOWNLOADS -> Icons.Filled.Download
-    NavItem.BOOK_DROP -> Icons.Outlined.Inbox
-    NavItem.SETTINGS -> Icons.Outlined.Settings
-    NavItem.YOU -> Icons.Outlined.Person
-}
+fun NavItem.icon(): ImageVector =
+    when (this) {
+        NavItem.HOME -> Icons.Outlined.Home
+        NavItem.LIBRARY -> Icons.Outlined.LocalLibrary
+        NavItem.SEARCH -> Icons.Outlined.Search
+        NavItem.NOTES -> Icons.Outlined.EditNote
+        NavItem.STATS -> Icons.Outlined.BarChart
+        NavItem.DOWNLOADS -> Icons.Filled.Download
+        NavItem.BOOK_DROP -> Icons.Outlined.Inbox
+        NavItem.SETTINGS -> Icons.Outlined.Settings
+        NavItem.SOURCES -> Icons.Outlined.TravelExplore
+        NavItem.YOU -> Icons.Outlined.MoreHoriz
+    }
 
 /**
  * The user's choice of bottom-bar items, in order. You is always kept: it holds sign out and the
@@ -64,13 +78,16 @@ fun NavItem.icon(): ImageVector = when (this) {
  */
 object NavConfig {
     const val MAX_ITEMS = 5
-    val DEFAULT = listOf(NavItem.HOME, NavItem.LIBRARY, NavItem.SEARCH, NavItem.NOTES, NavItem.YOU)
+    val DEFAULT =
+        listOf(NavItem.HOME, NavItem.LIBRARY, NavItem.DOWNLOADS, NavItem.SEARCH, NavItem.YOU)
 
     fun parse(raw: String?): List<NavItem> {
-        val items = raw.orEmpty().split(',')
-            .mapNotNull { id -> NavItem.entries.firstOrNull { it.id == id.trim() } }
-            .distinct()
-        if (items.isEmpty()) return DEFAULT
+        val items =
+            raw.orEmpty()
+                .split(',')
+                .mapNotNull { id -> NavItem.entries.firstOrNull { it.id == id.trim() } }
+                .distinct()
+        if (items.isEmpty() || raw == "home,library,search,notes,you") return DEFAULT
         val capped = items.take(MAX_ITEMS)
         return when {
             NavItem.YOU in capped -> capped
@@ -82,8 +99,17 @@ object NavConfig {
     fun serialize(items: List<NavItem>): String = items.joinToString(",") { it.id }
 
     /** What to draw: Book Drop is dropped for users without access to it. */
-    fun visible(items: List<NavItem>, canUseBookDrop: Boolean): List<NavItem> =
-        items.filter { canUseBookDrop || it != NavItem.BOOK_DROP }.ifEmpty { DEFAULT }
+    fun visible(
+        items: List<NavItem>,
+        canUseBookDrop: Boolean,
+        canUseSources: Boolean = false,
+    ): List<NavItem> =
+        items
+            .filter {
+                (canUseBookDrop || it != NavItem.BOOK_DROP) &&
+                    (canUseSources || it != NavItem.SOURCES)
+            }
+            .ifEmpty { DEFAULT }
 
     fun moved(items: List<NavItem>, index: Int, delta: Int): List<NavItem> {
         val to = index + delta
@@ -98,6 +124,14 @@ object NavConfig {
         if (item in items || items.size >= MAX_ITEMS) items else items + item
 
     /** Items that could still be added: not already in the bar, and Book Drop only with access. */
-    fun available(items: List<NavItem>, canUseBookDrop: Boolean): List<NavItem> =
-        NavItem.entries.filter { it !in items && (canUseBookDrop || it != NavItem.BOOK_DROP) }
+    fun available(
+        items: List<NavItem>,
+        canUseBookDrop: Boolean,
+        canUseSources: Boolean = false,
+    ): List<NavItem> =
+        NavItem.entries.filter {
+            it !in items &&
+                (canUseBookDrop || it != NavItem.BOOK_DROP) &&
+                (canUseSources || it != NavItem.SOURCES)
+        }
 }

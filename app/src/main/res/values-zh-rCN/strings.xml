@@ -204,7 +204,7 @@
     <string name="where_you_read">阅读设备</string>
     <string name="year">年份</string>
     <string name="settings_material_you">Material You 配色</string>
-    <string name="settings_material_you_desc">使用壁纸配色代替 BookOrbit 蓝色</string>
+    <string name="settings_material_you_desc">使用壁纸配色代替默认主题配色</string>
     <string name="settings_wifi_only">仅限 Wi-Fi</string>
     <string name="settings_wifi_only_desc">仅通过不计流量的网络连接下载图书</string>
     <string name="settings_download_location">下载位置</string>
@@ -224,11 +224,11 @@
     <string name="tab_library">书库</string>
     <string name="tab_search">搜索</string>
     <string name="tab_notes">笔记</string>
-    <string name="tab_you">我的</string>
+    <string name="tab_you">更多</string>
     <string name="title_library">书库</string>
     <string name="title_search">搜索</string>
     <string name="title_notes">划线与笔记</string>
-    <string name="title_you">我的</string>
+    <string name="title_you">更多</string>
     <string name="title_reading_stats">阅读统计</string>
     <string name="title_downloads">下载</string>
     <string name="title_book_drop">图书导入</string>
@@ -427,7 +427,7 @@
     <string name="auto_chapters_of">章节 · %1$s</string>
     <string name="nav_stats">统计</string>
     <string name="settings_nav_bar">导航栏</string>
-    <string name="settings_nav_bar_desc">选择并排列底部按钮（最多 %1$d 个）。“我的”始终保留。</string>
+    <string name="settings_nav_bar_desc">选择并排列底部按钮（最多 %1$d 个）。“更多”始终保留。</string>
     <string name="settings_nav_available">添加到导航栏</string>
     <string name="settings_nav_full">导航栏已满，请先移除一个按钮。</string>
     <string name="settings_nav_reset">恢复默认</string>
@@ -711,4 +711,5 @@
     <string name="player_more_actions">更多播放操作</string>
     <string name="up_next_add_error">加入队列失败，最多支持100本书。</string>
     <string name="comic_offline_hint">漫画下载会同时保存离线页图，需要额外存储空间。</string>
+    <string name="sources_navigation">书源与下载任务</string>
 </resources>

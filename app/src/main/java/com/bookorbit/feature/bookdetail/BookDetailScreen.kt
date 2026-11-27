@@ -9,6 +9,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -28,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.OpenInNew
 import androidx.compose.material.icons.filled.Book
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material3.Button
@@ -59,6 +61,7 @@ import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
@@ -124,11 +127,7 @@ fun BookDetailScreen(
     }
 
     Scaffold(
-        bottomBar = {
-            ui.book?.let { book ->
-                DetailReadingBar(book, ui.fileProgress, onRead, onReadPdf, onReadComic, onListen)
-            }
-        },
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             TopAppBar(
                 title = {
@@ -136,6 +135,30 @@ fun BookDetailScreen(
                         ui.book?.title ?: stringResource(R.string.detail_book_details),
                         maxLines = 1,
                     )
+                },
+                colors =
+                    androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
+                        containerColor = androidx.compose.ui.graphics.Color.Transparent
+                    ),
+                actions = {
+                    ui.book?.let { book ->
+                        androidx.compose.material3.TextButton(
+                            onClick = {
+                                openPrimaryBook(book, onRead, onReadPdf, onReadComic, onListen)
+                            }
+                        ) {
+                            Text(
+                                stringResource(
+                                    if (
+                                        BookFiles.readingTarget(book) ==
+                                            BookFiles.ReadingTarget.None
+                                    )
+                                        R.string.listen
+                                    else R.string.read
+                                )
+                            )
+                        }
+                    }
                 },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -172,6 +195,16 @@ fun BookDetailScreen(
                         onBookClick = onBookClick,
                         onAuthorClick = onAuthorClick,
                         onSeriesClick = onSeriesClick,
+                        primaryAction = {
+                            DetailReadingBar(
+                                ui.book!!,
+                                ui.fileProgress,
+                                onRead,
+                                onReadPdf,
+                                onReadComic,
+                                onListen,
+                            )
+                        },
                         onStartDownload = startDownload,
                         onOpenStatusSheet = { statusSheet = true },
                         onOpenCollectionSheet = { collectionSheet = true },
@@ -210,6 +243,7 @@ private fun BookDetailContent(
     onBookClick: (Int) -> Unit,
     onAuthorClick: (id: Int, name: String) -> Unit,
     onSeriesClick: (id: Int, name: String) -> Unit,
+    primaryAction: @Composable () -> Unit,
     onStartDownload: () -> Unit,
     onOpenStatusSheet: () -> Unit,
     onOpenCollectionSheet: () -> Unit,
@@ -231,8 +265,30 @@ private fun BookDetailContent(
             badge = ui.serializationBadge,
         )
 
-        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
-            DownloadControl(download, onStartDownload, vm::removeDownload)
+        primaryAction()
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 8.dp)) {
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                DetailActionTile(
+                    Modifier.weight(1f),
+                    Icons.Filled.Book,
+                    stringResource(R.string.reading_status),
+                    onOpenStatusSheet,
+                )
+                DetailActionTile(
+                    Modifier.weight(1f),
+                    Icons.Filled.Download,
+                    stringResource(R.string.download),
+                    onStartDownload,
+                    download?.status !in listOf("COMPLETE", "COMPLETE_FALLBACK", "DOWNLOADING"),
+                )
+                DetailActionTile(
+                    Modifier.weight(1f),
+                    Icons.Filled.Folder,
+                    stringResource(R.string.lib_chip_collections),
+                    onOpenCollectionSheet,
+                )
+            }
+            if (download != null) DownloadControl(download, onStartDownload, vm::removeDownload)
             if (BookFiles.comicFile(book) != null)
                 Text(
                     stringResource(R.string.comic_offline_hint),
@@ -337,7 +393,6 @@ private fun BookDetailContent(
 }
 
 /** Compact cover-led overview keeps metadata and primary reading controls in view. */
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun DetailHero(
     book: BookDetail,
@@ -345,91 +400,93 @@ internal fun DetailHero(
     onSeriesClick: (Int, String) -> Unit,
     badge: com.bookorbit.core.model.SerializationBadge? = null,
 ) {
-    Row(
-        Modifier.fillMaxWidth()
-            .background(
-                androidx.compose.ui.graphics.Brush.verticalGradient(
-                    listOf(
-                        MaterialTheme.colorScheme.primaryContainer.copy(alpha = .45f),
-                        MaterialTheme.colorScheme.background,
+    BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val width = minOf(224.dp, maxWidth * .56f)
+        Column(
+            Modifier.fillMaxWidth()
+                .background(
+                    androidx.compose.ui.graphics.Brush.verticalGradient(
+                        listOf(
+                            MaterialTheme.colorScheme.primary.copy(alpha = .1f),
+                            androidx.compose.ui.graphics.Color.Transparent,
+                        )
                     )
                 )
-            )
-            .padding(20.dp),
-        horizontalArrangement = Arrangement.spacedBy(20.dp),
-    ) {
-        Box {
-            AsyncImage(
-                LocalImageUrls.current.cover(book.id),
-                contentDescription = book.title,
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.size(108.dp, 162.dp).clip(RoundedCornerShape(10.dp)),
-            )
-            if (badge?.unreadUpdate == true || badge?.status == "ongoing") {
-                Surface(
-                    modifier = Modifier.align(Alignment.TopStart).padding(8.dp),
-                    shape = RoundedCornerShape(6.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer,
-                ) {
-                    Text(
-                        stringResource(
-                            if (badge.unreadUpdate) R.string.card_updated
-                            else R.string.follow_ongoing
-                        ),
-                        Modifier.padding(horizontal = 6.dp, vertical = 3.dp),
-                        style = MaterialTheme.typography.labelSmall,
-                    )
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Box {
+                AsyncImage(
+                    LocalImageUrls.current.cover(book.id),
+                    contentDescription = book.title,
+                    contentScale = ContentScale.Fit,
+                    modifier =
+                        Modifier.width(width)
+                            .height(
+                                if (
+                                    BookFiles.isAudiobook(book) &&
+                                        BookFiles.readingTarget(book) ==
+                                            BookFiles.ReadingTarget.None
+                                )
+                                    width
+                                else width * 1.5f
+                            )
+                            .clip(RoundedCornerShape(12.dp))
+                            .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                )
+                if (badge?.unreadUpdate == true || badge?.status == "ongoing") {
+                    Surface(
+                        Modifier.align(Alignment.TopStart).padding(8.dp),
+                        shape = RoundedCornerShape(8.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                    ) {
+                        Text(
+                            stringResource(
+                                if (badge.unreadUpdate) R.string.card_updated
+                                else R.string.follow_ongoing
+                            ),
+                            Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    }
                 }
             }
-        }
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
                 book.title ?: stringResource(R.string.card_unknown_title),
-                style = MaterialTheme.typography.titleLarge,
+                style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 12.dp),
             )
             book.subtitle
                 ?.takeIf { it.isNotBlank() }
                 ?.let {
                     Text(
                         it,
-                        style = MaterialTheme.typography.bodyMedium,
+                        style = MaterialTheme.typography.bodyLarge,
+                        textAlign = TextAlign.Center,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                book.authors.forEach { author ->
-                    Text(
-                        author.name,
-                        color = MaterialTheme.colorScheme.primary,
-                        style = MaterialTheme.typography.bodyMedium,
-                        modifier =
-                            Modifier.clickable { onAuthorClick(author.id, author.name) }
-                                .padding(vertical = 4.dp),
-                    )
+            book.authors.forEach { author ->
+                androidx.compose.material3.TextButton(
+                    onClick = { onAuthorClick(author.id, author.name) }
+                ) {
+                    Text(author.name)
+                    Text("›", Modifier.padding(start = 6.dp))
                 }
             }
-            book.rating?.let { StarRating(value = it, onChange = null) }
-            Text(
-                stringResource(R.string.detail_in_library, book.libraryName),
-                style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                listOfNotNull(book.publishedYear?.toString(), book.publisher).joinToString(" · "),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
             book.seriesName?.let { name ->
-                Chip(
-                    name + (book.seriesIndex?.let { " #${it.toInt()}" } ?: ""),
-                    modifier =
-                        Modifier.then(
-                            if (book.seriesId != null)
-                                Modifier.clickable { onSeriesClick(book.seriesId, name) }
-                            else Modifier
-                        ),
-                )
+                androidx.compose.material3.TextButton(
+                    onClick = { book.seriesId?.let { onSeriesClick(it, name) } },
+                    enabled = book.seriesId != null,
+                ) {
+                    Text(
+                        name + (book.seriesIndex?.let { " · $it" } ?: "") + "  ›",
+                        textAlign = TextAlign.Center,
+                    )
+                }
             }
             book.audioMetadata
                 ?.narrators
@@ -441,8 +498,49 @@ internal fun DetailHero(
                             narrators.joinToString(", ") { it.name },
                         ),
                         style = MaterialTheme.typography.bodySmall,
+                        textAlign = TextAlign.Center,
                     )
                 }
+        }
+    }
+}
+
+private fun openPrimaryBook(
+    book: BookDetail,
+    onRead: (Int) -> Unit,
+    onPdf: (Int) -> Unit,
+    onComic: (Int) -> Unit,
+    onListen: (Int) -> Unit,
+) {
+    when (BookFiles.readingTarget(book)) {
+        is BookFiles.ReadingTarget.Foliate -> onRead(book.id)
+        is BookFiles.ReadingTarget.Pdf -> onPdf(book.id)
+        is BookFiles.ReadingTarget.Comic -> onComic(book.id)
+        else -> if (BookFiles.isAudiobook(book)) onListen(book.id)
+    }
+}
+
+@Composable
+private fun DetailActionTile(
+    modifier: Modifier,
+    icon: androidx.compose.ui.graphics.vector.ImageVector,
+    label: String,
+    onClick: () -> Unit,
+    enabled: Boolean = true,
+) {
+    androidx.compose.material3.OutlinedCard(
+        onClick = onClick,
+        modifier = modifier,
+        enabled = enabled,
+        shape = RoundedCornerShape(22.dp),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 16.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            Icon(icon, null, Modifier.size(24.dp))
+            Text(label, style = MaterialTheme.typography.labelMedium, textAlign = TextAlign.Center)
         }
     }
 }
@@ -465,14 +563,14 @@ internal fun DetailReadingBar(
             else -> null
         }
     val percentage = file?.let { progress[it.id] } ?: 0.0
-    Surface(tonalElevation = 2.dp) {
+    Surface(color = androidx.compose.ui.graphics.Color.Transparent) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             if (file != null)
                 Button(
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(56.dp),
                     onClick = {
                         when (target) {
                             is BookFiles.ReadingTarget.Pdf -> onReadPdf(book.id)
@@ -493,7 +591,7 @@ internal fun DetailReadingBar(
             if (BookFiles.isAudiobook(book))
                 androidx.compose.material3.OutlinedButton(
                     onClick = { onListen(book.id) },
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).height(56.dp),
                 ) {
                     Icon(Icons.Filled.Headset, null)
                     Text(stringResource(R.string.listen))

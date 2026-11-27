@@ -280,3 +280,20 @@ SHA256：4c0197c3edf130158a02288f78ed96aa0497141036c0b8689a9806b4ac9d065c。
 签名SHA256：bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983。
 
 未对用户手机覆盖安装或执行真实NAS下载、删除和批注操作。模拟器、HTTP夹具与自制EPUB/PDF/PNG验证隔离运行。官方整套视觉逐页对照、真实音频/车机和手机跨端接续仍属设备验收。
+
+
+## 2026-11-28 1.0.0
+
+BA-C47统一主要页面视觉，版本码1000，com.bookorbit.compat。社区代码基线仍为v0.9.0，第一方Android界面参照来源见MOBILE_PARITY.md的1.0节。无数据库或服务端API变更。
+
+- Full/F-Droid各404项JVM测试通过，0失败。JS53项通过，中英文资源及格式参数718项通过。
+- Android15隔离模拟器16项回归通过，覆盖主页面与真实播放器、详情、书源、设置大字/RTL、数据库迁移、PDF拖画、离线漫画/书签/队列和Read Along。
+- 后续修复播放器系统导航栏遮挡、窄屏封面及标题压缩和设置选项高度，双Lint及正式包重新构建通过，相关界面回归重跑通过。中文320dp、1.5倍字号和常规尺寸均重新运行同一整页导航测试通过，浅深色截图实际检查。
+- Lint：Full 0错误/149警告/2提示，F-Droid 0错误/53警告/2提示。告警仍含依赖版本、旧资源及既有API建议，未宣称清零。
+- 主要页面截图：[概览](testing/mobile-1.0/overview.jpg)，[窄屏播放器](testing/mobile-1.0/narrow-player-light.png)，[窄屏设置](testing/mobile-1.0/narrow-settings-light.png)。完整26张中文截图与日志在本机build/validation/1.0.0。
+- 正式安装包：build/distributions/1.0.0/BookOrbit-1.0.0-full.apk，SHA256：dae8834a28aa733447b60875291a5128a1ed29472452d36d30b007bf7d76edd3。
+- 签名SHA256：bbbb7c5af72d6774bf27930206d530b0ac09bd32a4c2402ebf77823c4779e983，与旧中文包一致。版本与应用标识经aapt核验，apksigner验证通过。
+
+所有界面数据来自本地MockWebServer、自制封面和静音WAV，没有操作生产书库。主要页面采用第一方Android的布局与Material样式，动态配色随设备变化，不宣称逐像素复刻。真实手机覆盖安装、真实音频/车机及生产跨端接续未由这些模拟器测试替代。功能开发与这些设备验收分别记录。
+
+1.0.0同签名release在隔离模拟器上覆盖安装成功，安装后versionCode=1000、versionName=1.0.0，包标志不含DEBUGGABLE。用户实体手机未连接，本次没有替其安装。

@@ -1,7 +1,5 @@
 package com.bookorbit.feature.downloads
 
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
@@ -28,25 +26,27 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
+import com.bookorbit.R
 import com.bookorbit.core.storage.LocalRef
 import com.bookorbit.core.storage.toUri
 
 @Composable
-fun DownloadsScreen(
-    onBookClick: (Int) -> Unit,
-    vm: DownloadsViewModel = hiltViewModel(),
-) {
+fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltViewModel()) {
     val downloads by vm.downloads.collectAsStateWithLifecycle()
 
     if (downloads.isEmpty()) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(stringResource(R.string.no_downloads_yet), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                stringResource(R.string.no_downloads_yet),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
         }
         return
     }
@@ -54,10 +54,13 @@ fun DownloadsScreen(
     LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(downloads, key = { it.bookId }) { item ->
             Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { onBookClick(item.bookId) }
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 6.dp)
+                        .clip(RoundedCornerShape(24.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .75f))
+                        .clickable { onBookClick(item.bookId) }
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 val coverModel = item.coverLocalPath?.let { LocalRef.parse(it).toUri() }
@@ -65,16 +68,12 @@ fun DownloadsScreen(
                     model = coverModel,
                     contentDescription = item.title,
                     contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .size(width = 40.dp, height = 60.dp)
-                        .clip(RoundedCornerShape(4.dp))
-                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                    modifier =
+                        Modifier.size(width = 48.dp, height = 72.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
                 )
-                Column(
-                    modifier = Modifier
-                        .weight(1f)
-                        .padding(horizontal = 12.dp),
-                ) {
+                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
                     Text(
                         item.title ?: stringResource(R.string.fallback_untitled),
                         style = MaterialTheme.typography.bodyLarge,
@@ -101,9 +100,7 @@ fun DownloadsScreen(
                     if (item.status == DownloadStatus.DOWNLOADING.name) {
                         LinearProgressIndicator(
                             progress = { item.progress },
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 4.dp),
+                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
                         )
                     }
                     if (item.status == DownloadStatus.FAILED.name) {
@@ -117,11 +114,17 @@ fun DownloadsScreen(
                         androidx.compose.material3.TextButton(
                             onClick = { vm.retry(item.bookId) },
                             contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                        ) { Text(stringResource(R.string.retry)) }
+                        ) {
+                            Text(stringResource(R.string.retry))
+                        }
                     }
                 }
                 IconButton(onClick = { vm.delete(item.bookId) }) {
-                    Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.delete), tint = MaterialTheme.colorScheme.error)
+                    Icon(
+                        Icons.Filled.Delete,
+                        contentDescription = stringResource(R.string.delete),
+                        tint = MaterialTheme.colorScheme.error,
+                    )
                 }
             }
             HorizontalDivider()

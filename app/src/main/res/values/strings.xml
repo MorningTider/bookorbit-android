@@ -23,7 +23,7 @@
     <string name="change">Change</string>
     <string name="change_server">Change server</string>
     <string name="chapters">Chapters</string>
-    <string name="check_your_connection_books_you">Check your connection. Books you\'ve downloaded are still available under You &gt; Downloads.</string>
+    <string name="check_your_connection_books_you">Check your connection. Books you\'ve downloaded are still available under Downloads.</string>
     <string name="choose_library">Choose library</string>
     <string name="clear">Clear</string>
     <string name="clear_all_downloads">Clear all downloads</string>
@@ -206,7 +206,7 @@
     <string name="where_you_read">Where you read</string>
     <string name="year">Year</string>
     <string name="settings_material_you">Material You colours</string>
-    <string name="settings_material_you_desc">Match your wallpaper instead of BookOrbit blue</string>
+    <string name="settings_material_you_desc">Use your wallpaper colours instead of the default palette</string>
     <string name="settings_security">Security</string>
     <string name="settings_trust_user_cas">Trust user-installed certificates</string>
     <string name="settings_trust_user_cas_desc">Allow device-installed CAs for %1$s only. Enable only if you trust every CA in your device\'s user store. Certificate validity and server names are still checked. Turning this off blocks new requests; transfers already in progress can finish.</string>
@@ -234,11 +234,11 @@
     <string name="tab_library">Library</string>
     <string name="tab_search">Search</string>
     <string name="tab_notes">Notes</string>
-    <string name="tab_you">You</string>
+    <string name="tab_you">More</string>
     <string name="title_library">Library</string>
     <string name="title_search">Search</string>
     <string name="title_notes">Highlights &amp; notes</string>
-    <string name="title_you">You</string>
+    <string name="title_you">More</string>
     <string name="title_reading_stats">Reading stats</string>
     <string name="title_downloads">Downloads</string>
     <string name="title_book_drop">Book Drop</string>
@@ -453,7 +453,7 @@
     <string name="auto_chapters_of">Chapters · %1$s</string>
     <string name="nav_stats">Stats</string>
     <string name="settings_nav_bar">Navigation bar</string>
-    <string name="settings_nav_bar_desc">Choose and order the buttons along the bottom (up to %1$d). You is always included.</string>
+    <string name="settings_nav_bar_desc">Choose and order the buttons along the bottom (up to %1$d). More is always included.</string>
     <string name="settings_nav_available">Add to the bar</string>
     <string name="settings_nav_full">The bar is full: remove something first.</string>
     <string name="settings_nav_reset">Reset to default</string>
@@ -712,4 +712,5 @@
     <string name="player_more_actions">More playback actions</string>
     <string name="up_next_add_error">Unable to add this book. The queue supports up to 100 books.</string>
     <string name="comic_offline_hint">Offline comics also store page images and need extra storage space.</string>
+    <string name="sources_navigation">Book sources</string>
 </resources>

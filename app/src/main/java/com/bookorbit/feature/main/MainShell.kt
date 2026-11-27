@@ -109,9 +109,10 @@ fun MainShell(
                 return
             }
     val canUseBookDrop = user.canUseBookDrop()
-    val bar = NavConfig.visible(navItems, canUseBookDrop)
+    val bar = NavConfig.visible(navItems, canUseBookDrop, user.canUseSources())
     val barRoutes = bar.map { it.route }.toSet()
-    val unpinned = NavConfig.available(bar, canUseBookDrop).filter { it != NavItem.YOU }
+    val unpinned =
+        NavConfig.available(bar, canUseBookDrop, user.canUseSources()).filter { it != NavItem.YOU }
     val startRoute = remember { bar.first().route }
     val tabNav = rememberNavController()
     // Tablets, unfolded foldables and landscape phones: a navigation rail beats a bottom bar.
@@ -160,6 +161,12 @@ fun MainShell(
     }
 
     fun navigateTab(route: String) {
+        if (
+            route == NavItem.YOU.route &&
+                currentRoute !in barRoutes &&
+                tabNav.popBackStack(route, false)
+        )
+            return
         tabNav.navigate(route) {
             popUpTo(tabNav.graph.findStartDestination().id) { saveState = true }
             launchSingleTop = true
@@ -187,6 +194,7 @@ fun MainShell(
             NavItem.SEARCH.route -> stringResource(R.string.title_search)
             NavItem.NOTES.route -> stringResource(R.string.title_notes)
             NavItem.YOU.route -> stringResource(R.string.title_you)
+            NavItem.SOURCES.route -> stringResource(R.string.sources_navigation)
             SubRoute.STATS -> stringResource(R.string.title_reading_stats)
             SubRoute.DOWNLOADS -> stringResource(R.string.title_downloads)
             SubRoute.BOOK_DROP -> stringResource(R.string.title_book_drop)
@@ -201,7 +209,11 @@ fun MainShell(
     // above the list column only, so in two-pane mode the book pane keeps the full height beside
     // it.
     val appBar: @Composable () -> Unit = {
-        if (!isBookDetail && (currentRoute != NavItem.HOME.route || openedFromYou)) {
+        if (
+            !isBookDetail &&
+                currentRoute != NavItem.LIBRARY.route &&
+                (currentRoute != NavItem.HOME.route || openedFromYou)
+        ) {
             TopAppBar(
                 title = { Text(title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                 navigationIcon = {
@@ -223,12 +235,16 @@ fun MainShell(
     }
 
     Scaffold(
+        containerColor = androidx.compose.ui.graphics.Color.Transparent,
         bottomBar = {
             Column {
                 MiniPlayer(onOpenPlayer = onOpenPlayer)
                 // On wide windows the tabs move to a rail on the left instead.
                 if (!wide) {
-                    NavigationBar {
+                    NavigationBar(
+                        containerColor =
+                            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
+                    ) {
                         bar.forEach { tab ->
                             NavigationBarItem(
                                 selected = selectedRoute == tab.route,
@@ -251,7 +267,7 @@ fun MainShell(
                     }
                 }
             }
-        }
+        },
     ) { padding ->
         val detailPane: @Composable () -> Unit = {
             NavHost(
@@ -385,6 +401,12 @@ fun MainShell(
                                 onSignOut = onSignOut,
                             )
                         }
+                    }
+                    composable(NavItem.SOURCES.route) {
+                        if (user.canUseSources())
+                            com.bookorbit.feature.sources.SourcesScreen(
+                                onBookClick = onListBookClick
+                            )
                     }
                     composable(SubRoute.STATS) { CenteredContent { StatsScreen() } }
                     composable(SubRoute.DOWNLOADS) {
