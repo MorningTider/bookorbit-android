@@ -218,3 +218,8 @@ BA-C38增加后台分页的交互门控。触摸按住与原生纸张动画共�
 - [书库分类下拉](https://github.com/bookorbit/bookorbit-android-support/issues/29)
 
 采用相同的主要布局与 Material 视觉语言；动态配色随壁纸变化，没有宣称与所有设备截图逐像素一致。版本为本定制客户端 1.0.0，版本码1000，不代表第一方 Android 的版本号。升级继续使用 com.bookorbit.compat 和既有签名。
+
+
+## iOS Premium对齐基准
+
+用户已指定使用iOS Premium作为后续能力基准。BA-C48高级朗读、BA-C49高级活动洞察、BA-C50外观风格与图标登记为待实现/核对；无限离线下载已有，Apple Watch按平台专属项处理。逐项状态和来源见[对齐清单](IOS_PREMIUM_PARITY.md)。本次需求登记不改变1.0.0已验收包，也不把计划项标记完成。
