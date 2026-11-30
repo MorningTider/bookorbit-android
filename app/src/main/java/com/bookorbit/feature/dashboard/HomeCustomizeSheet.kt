@@ -1,16 +1,25 @@
 package com.bookorbit.feature.dashboard
 
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.DragHandle
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import com.bookorbit.R
 import com.bookorbit.core.settings.*
+import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -72,7 +81,45 @@ internal fun HomeCustomizeSheet(
                     }
                     options.shelfOrder.forEachIndexed { index, shelf ->
                         item(key = shelf.name) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
+                            var dragOffset by remember { mutableFloatStateOf(0f) }
+                            var rowHeight by remember { mutableIntStateOf(1) }
+                            val gap = with(LocalDensity.current) { 12.dp.toPx() }
+                            val move by rememberUpdatedState(onMoveShelf)
+                            Row(
+                                modifier =
+                                    Modifier.onSizeChanged { rowHeight = it.height }
+                                        .zIndex(if (dragOffset != 0f) 1f else 0f)
+                                        .graphicsLayer { translationY = dragOffset },
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Icon(
+                                    Icons.Filled.DragHandle,
+                                    contentDescription = stringResource(R.string.home_drag_shelf),
+                                    modifier =
+                                        Modifier.size(40.dp)
+                                            .testTag("home-drag-${shelf.name}")
+                                            .pointerInput(shelf, rowHeight, index) {
+                                                detectVerticalDragGestures(
+                                                    onVerticalDrag = { change, amount ->
+                                                        change.consume()
+                                                        dragOffset += amount
+                                                    },
+                                                    onDragCancel = { dragOffset = 0f },
+                                                    onDragEnd = {
+                                                        val steps =
+                                                            (dragOffset / (rowHeight + gap))
+                                                                .roundToInt()
+                                                                .coerceIn(
+                                                                    -index,
+                                                                    options.shelfOrder.lastIndex -
+                                                                        index,
+                                                                )
+                                                        dragOffset = 0f
+                                                        if (steps != 0) move(shelf, steps)
+                                                    },
+                                                )
+                                            },
+                                )
                                 Text(stringResource(homeShelfLabel(shelf)), Modifier.weight(1f))
                                 TextButton(
                                     onClick = { onMoveShelf(shelf, -1) },

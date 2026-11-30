@@ -937,4 +937,5 @@
     <string name="search_comics">Comics</string>
     <string name="home_libraries">Home libraries</string>
     <string name="home_libraries_description">Select libraries for your home shelves. Leave all unchecked to include every accessible library.</string>
+    <string name="home_drag_shelf">Drag to reorder shelf</string>
 </resources>

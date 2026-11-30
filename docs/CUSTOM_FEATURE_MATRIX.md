@@ -171,3 +171,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C63 | Search genre chips with server book counts and ID-based book pages | Full/F-Droid checks and native HTTP interaction passed; full visual/all-genres acceptance pending |
 
 | BA-C64 | Home library selection using server dashboardConfig scope | Dual JVM/Lint and Full build passed; native settings/save-refresh pending |
+
+| BA-C65 | Home shelf drag handles sharing persistent order setting | Dual JVM/Lint, Full build and 3 native tests in normal/320dp large type passed |

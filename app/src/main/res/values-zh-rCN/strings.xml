@@ -936,4 +936,5 @@
     <string name="search_comics">漫画</string>
     <string name="home_libraries">首页书库</string>
     <string name="home_libraries_description">选择首页书架使用的书库。全部取消选择表示包含所有可访问书库。</string>
+    <string name="home_drag_shelf">拖动以调整书架顺序</string>
 </resources>

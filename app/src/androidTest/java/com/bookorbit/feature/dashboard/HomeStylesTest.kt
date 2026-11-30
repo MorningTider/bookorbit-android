@@ -7,6 +7,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -64,6 +65,15 @@ class HomeStylesTest {
         )
         compose.onNodeWithTag("home-visible-READING").performClick().assertIsOn()
         assertEquals(emptySet<HomeShelf>(), options.value.hiddenShelves)
+        val reading = compose.onNodeWithTag("home-drag-READING")
+        val listening = compose.onNodeWithTag("home-drag-LISTENING")
+        val delta =
+            listening.fetchSemanticsNode().boundsInRoot.center.y -
+                reading.fetchSemanticsNode().boundsInRoot.center.y
+        reading.performTouchInput {
+            swipe(center, Offset(center.x, center.y + delta), durationMillis = 500)
+        }
+        compose.runOnIdle { assertEquals(HomeShelf.entries, options.value.shelfOrder) }
     }
 
     @Test

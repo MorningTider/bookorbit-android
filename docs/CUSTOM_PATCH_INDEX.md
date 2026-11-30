@@ -235,3 +235,7 @@ BA-C63 follow-up: genre index replacement pagination and zero-based server page 
 ### BA-C64 — server-backed home library selection
 
 AuthSettings retains raw dashboardConfig; ApiService users/me/settings PATCH; HomeLibrariesViewModel loads accessible libraries, merges only libraryIds into fresh config and guards owner/generation. HomeLibrariesSheet is reached from HomeCustomizeSheet and DashboardScreen refreshes after save. Empty selection means all accessible libraries per server scope contract. Preserve unknown dashboard keys/reading goal/widgets. Native save/refresh acceptance pending; no production setting was changed by development checks.
+
+### BA-C65 — home shelf drag ordering
+
+HomeCustomizeSheet exposes per-shelf drag handle with row translation feedback, measured row/gap drop targeting and bounded destination; invokes existing persistent moveShelf path. Up/down controls retained. HomeStylesTest now executes a real handle swipe and verifies resulting order in addition to visibility/button controls. Drag auto-scroll and full visual matching remain separate acceptance items.
