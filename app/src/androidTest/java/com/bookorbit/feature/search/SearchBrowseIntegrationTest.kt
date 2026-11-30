@@ -32,9 +32,12 @@ class SearchBrowseIntegrationTest {
                             requests.add(request.path.orEmpty())
                             val path = request.requestUrl!!.encodedPath
                             val body =
-                                if (path.endsWith("/genres"))
-                                    """{"items":[{"id":7,"name":"Fixture genre","bookCount":61}],"total":1,"page":0}"""
-                                else {
+                                if (path.endsWith("/genres")) {
+                                    val page =
+                                        request.requestUrl!!.queryParameter("page")?.toInt() ?: 0
+                                    val name = if (page == 0) "Fixture genre" else "Later genre"
+                                    """{"items":[{"id":7,"name":"$name","bookCount":61}],"total":31,"page":$page}"""
+                                } else {
                                     val query =
                                         Json.parseToJsonElement(request.body.readUtf8()).jsonObject
                                     val pagination = query["pagination"]!!.jsonObject
@@ -66,13 +69,22 @@ class SearchBrowseIntegrationTest {
                         {},
                         { vm.selectGenre(it) },
                         vm::page,
+                        vm::genresPage,
                     )
                 }
             }
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("Fixture genre · 61").fetchSemanticsNodes().isNotEmpty()
             }
-            compose.onNodeWithText("Fixture genre · 61").performClick()
+            compose
+                .onNodeWithText(context.getString(R.string.requests_next))
+                .performScrollTo()
+                .performClick()
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithText("Later genre · 61").fetchSemanticsNodes().isNotEmpty()
+            }
+            compose.onNodeWithText("Fixture genre · 61").assertDoesNotExist()
+            compose.onNodeWithText("Later genre · 61").performClick()
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("Genre page 1").fetchSemanticsNodes().isNotEmpty()
             }

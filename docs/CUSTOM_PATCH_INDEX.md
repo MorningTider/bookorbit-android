@@ -229,3 +229,5 @@ SearchBrowseViewModel provides four server-filtered category totals with size=1 
 ### BA-C63 — counted genre browse in search
 
 SearchGenres DTOs and ApiService /genres plus genre-ID books/query routes. SearchBrowseViewModel reads top 30 genres by bookCount and pages selected genre books in bounded 30-row replacements; content renders server counts and retry. Preserve exact genre ID routing and query parameters. SearchBrowseIntegrationTest exercises real HTTP selection and page replacement. Official full visual and all-genres navigation remain pending.
+
+BA-C63 follow-up: genre index replacement pagination and zero-based server page translation, retry and total. Preserve separately from one-based book pages. Native regression covers both levels at normal and narrow large type.

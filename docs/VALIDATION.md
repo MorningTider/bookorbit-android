@@ -434,3 +434,7 @@ Four categories use ordinary books/query totals (size 1) and 30-row replacement 
 ## 2026-11-30 search genre browse
 
 Uses /genres?page=0&size=30&sort=bookCount&order=desc and /genres/{id}/books/query. No per-book statistics or whole-library loading. Full build/JVM passed (/tmp/bookorbit-search-genres-checks.log), F-Droid JVM and both Lint passed (/tmp/bookorbit-search-genres-final.log). SearchBrowseIntegrationTest passed on emulator-5556: show fixture count 61, click genre, confirm ID 7 endpoint, then next page replaces old row (/tmp/bookorbit-search-genres-native.log). Only fixture interaction is accepted; official visuals, all-genres navigation and wide/large-type remain open.
+
+## 2026-11-30 complete genre index paging
+
+Genre list now exposes replacement 30-item previous/next pages using server total and zero-based taxonomy page index, with retry and existing category counts preserved. Full JVM/app/test build passed (/tmp/bookorbit-genres-pages-checks.log); F-Droid JVM and both Lint passed (/tmp/bookorbit-genres-pages-final.log). Extended SearchBrowseIntegrationTest passed at normal and 320dp/font scale 1.3: genre list next replaces prior chip, selection preserves genre ID, book next replaces prior row. Display overrides restored. Evidence: /tmp/bookorbit-genres-pages-native.log and /tmp/bookorbit-genres-pages-narrow.log. Whole-page official visual acceptance remains open.

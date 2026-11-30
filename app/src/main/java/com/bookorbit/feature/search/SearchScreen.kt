@@ -104,6 +104,7 @@ fun SearchScreen(
                     onBookClick,
                     { browse.selectGenre(it) },
                     browse::page,
+                    browse::genresPage,
                 )
             state.results.isEmpty() && !state.loading ->
                 CenteredHint(stringResource(R.string.search_no_results, query.trim()))

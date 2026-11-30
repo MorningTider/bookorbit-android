@@ -19,6 +19,7 @@ internal fun SearchBrowseContent(
     onBook: (Int) -> Unit,
     onGenre: (SearchGenre) -> Unit = {},
     onPage: (Int) -> Unit = {},
+    onGenrePage: (Int) -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
@@ -66,8 +67,36 @@ internal fun SearchBrowseContent(
                     }
                 }
             }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                    TextButton(
+                        onClick = { onGenrePage(state.genrePage - 1) },
+                        enabled = !state.loading && state.genrePage > 0,
+                    ) {
+                        Text(stringResource(R.string.requests_previous))
+                    }
+                    Text(
+                        stringResource(
+                            R.string.requests_page,
+                            state.genrePage + 1,
+                            state.genreTotal,
+                        )
+                    )
+                    TextButton(
+                        onClick = { onGenrePage(state.genrePage + 1) },
+                        enabled =
+                            !state.loading && (state.genrePage.toLong() + 1) * 30 < state.genreTotal,
+                    ) {
+                        Text(stringResource(R.string.requests_next))
+                    }
+                }
+            }
             if (state.genresFailed)
-                item { TextButton(onClick = onReset) { Text(stringResource(R.string.retry)) } }
+                item {
+                    TextButton(onClick = { onGenrePage(state.genrePage) }) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
         } else {
             item { TextButton(onClick = onReset) { Text(stringResource(R.string.search_browse)) } }
             item {

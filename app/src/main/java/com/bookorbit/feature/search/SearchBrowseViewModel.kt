@@ -38,6 +38,8 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
         val selected: SearchBrowseKind? = null,
         val genres: List<SearchGenre> = emptyList(),
         val genresFailed: Boolean = false,
+        val genrePage: Int = 0,
+        val genreTotal: Int = 0,
         val selectedGenre: SearchGenre? = null,
         val items: List<BookCard> = emptyList(),
         val total: Int = 0,
@@ -74,15 +76,51 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
                 var genresFailed = false
                 val genres =
                     try {
-                        api.searchBrowseGenres().items
+                        api.searchBrowseGenres()
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
                         genresFailed = true
-                        emptyList()
+                        SearchGenrePage()
                     }
                 if (version == generation && account == owner())
-                    _ui.value = State(counts = counts, genres = genres, genresFailed = genresFailed)
+                    _ui.value =
+                        State(
+                            counts = counts,
+                            genres = genres.items,
+                            genrePage = genres.page,
+                            genreTotal = genres.total,
+                            genresFailed = genresFailed,
+                        )
+            }
+    }
+
+    fun genresPage(page: Int) {
+        if (page < 0) return
+        val account = owner()
+        if (account.first == null || account.second == null) return
+        job?.cancel()
+        val version = ++generation
+        _ui.update { it.copy(loading = true, genresFailed = false) }
+        job =
+            viewModelScope.launch {
+                try {
+                    val result = api.searchBrowseGenres(page = page)
+                    if (version == generation && account == owner())
+                        _ui.update {
+                            it.copy(
+                                genres = result.items,
+                                genrePage = result.page,
+                                genreTotal = result.total,
+                                loading = false,
+                            )
+                        }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    if (version == generation && account == owner())
+                        _ui.update { it.copy(loading = false, genresFailed = true) }
+                }
             }
     }
 
