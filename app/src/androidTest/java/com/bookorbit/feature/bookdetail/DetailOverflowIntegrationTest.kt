@@ -1,0 +1,106 @@
+package com.bookorbit.feature.bookdetail
+
+import androidx.activity.compose.setContent
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.test.*
+import androidx.compose.ui.test.junit4.createAndroidComposeRule
+import androidx.lifecycle.SavedStateHandle
+import androidx.test.espresso.Espresso
+import com.bookorbit.R
+import com.bookorbit.app.MainActivity
+import com.bookorbit.core.model.AuthUser
+import com.bookorbit.core.network.ImageUrls
+import com.bookorbit.feature.player.AutoTestDependencies
+import com.bookorbit.ui.LocalImageUrls
+import com.bookorbit.ui.theme.BookOrbitTheme
+import dagger.hilt.android.EntryPointAccessors
+import java.util.concurrent.CopyOnWriteArrayList
+import okhttp3.mockwebserver.*
+import org.junit.Assert.*
+import org.junit.Rule
+import org.junit.Test
+
+class DetailOverflowIntegrationTest {
+    @get:Rule val compose = createAndroidComposeRule<MainActivity>()
+
+    @Test
+    fun overflowOpensExistingSheetsWithoutWritingOnDismiss() {
+        val context = compose.activity
+        val deps = EntryPointAccessors.fromApplication(context, AutoTestDependencies::class.java)
+        val mutations = CopyOnWriteArrayList<String>()
+        val server =
+            MockWebServer().apply {
+                dispatcher =
+                    object : Dispatcher() {
+                        override fun dispatch(request: RecordedRequest): MockResponse {
+                            val path = request.requestUrl!!.encodedPath.removePrefix("/api/v1")
+                            if (request.method in listOf("PATCH", "PUT", "DELETE"))
+                                mutations.add(request.path.orEmpty())
+                            val body =
+                                when {
+                                    path == "/books/94795" ->
+                                        """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Overflow fixture","files":[{"id":94796,"format":"epub","role":"primary","filename":"Fixture.epub"}]}"""
+                                    path == "/collections" -> "[]"
+                                    path.endsWith("/annotations") ||
+                                        path.endsWith("/recommendations") ||
+                                        path.endsWith("/author-books") ||
+                                        path.endsWith("/progress") -> "[]"
+                                    else -> return MockResponse().setResponseCode(404)
+                                }
+                            return MockResponse()
+                                .setHeader("Content-Type", "application/json")
+                                .setBody(body)
+                        }
+                    }
+                start()
+            }
+        val url = server.url("/").toString()
+        fun menu(label: Int) {
+            compose
+                .onNodeWithContentDescription(context.getString(R.string.detail_more_actions))
+                .performClick()
+            compose.onAllNodesWithText(context.getString(label)).onLast().performClick()
+        }
+        try {
+            compose.runOnIdle {
+                deps.session().setServerUrl(url)
+                deps.session().signIn("fixture", AuthUser(94794, "overflow-fixture"))
+            }
+            val vm =
+                BookDetailViewModel(
+                    SavedStateHandle(mapOf("id" to 94795)),
+                    deps.detailRepository(),
+                    deps.downloads(),
+                    deps.session(),
+                )
+            compose.runOnUiThread {
+                context.setContent {
+                    CompositionLocalProvider(LocalImageUrls provides ImageUrls(deps.session())) {
+                        BookOrbitTheme {
+                            BookDetailScreen({}, {}, {}, {}, {}, {}, { _, _ -> }, { _, _ -> }, vm)
+                        }
+                    }
+                }
+            }
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithText("Overflow fixture").fetchSemanticsNodes().isNotEmpty()
+            }
+            menu(R.string.reading_status)
+            compose.onNodeWithText(context.getString(R.string.status_unread)).assertExists()
+            Espresso.pressBackUnconditionally()
+            menu(R.string.download)
+            compose.onNodeWithText(context.getString(R.string.download_select_none)).assertExists()
+            Espresso.pressBackUnconditionally()
+            menu(R.string.lib_chip_collections)
+            compose
+                .onAllNodesWithText(context.getString(R.string.add_to_collection))
+                .onLast()
+                .assertIsDisplayed()
+            Espresso.pressBackUnconditionally()
+            assertTrue(mutations.isEmpty())
+        } finally {
+            compose.runOnIdle { deps.session().signOut() }
+            server.shutdown()
+        }
+    }
+}

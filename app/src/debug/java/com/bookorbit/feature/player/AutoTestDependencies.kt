@@ -12,6 +12,8 @@ import dagger.hilt.components.SingletonComponent
 @InstallIn(SingletonComponent::class)
 @OptIn(UnstableApi::class)
 interface AutoTestDependencies {
+    fun detailRepository(): com.bookorbit.feature.bookdetail.BookDetailRepository
+
     fun api(): com.bookorbit.core.network.ApiService
 
     fun browse(): com.bookorbit.feature.browse.BrowseRepository
