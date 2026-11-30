@@ -408,3 +408,9 @@ Download estimate correction: size now uses the same default file-selection help
 ## 2026-11-30 download suggestions page integration
 
 DownloadSuggestionsIntegrationTest passed at normal size and 320dp/font scale 1.3 on emulator-5556; overrides restored. It opens the real DownloadsScreen with connected dependencies, fetches the bounded suggestion, clicks all-suggestion download, waits for real WorkManager completion and checks four saved bytes, dismisses removal and checks retained row, then confirms removal and waits for deletion. All data comes from local MockWebServer. Initial confirm selector also matched dialog title; restricted it to a clickable semantic node and reran the whole test successfully. Evidence: /tmp/bookorbit-download-page-native.log and /tmp/bookorbit-download-page-narrow.log. This validates the tested flow, not full official visual parity.
+
+## 2026-11-30 request ISBN barcode scanner
+
+Integrated JourneyApps ZXing Android Embedded 4.3.0 using its documented ScanContract (https://github.com/journeyapps/zxing-android-embedded). Both Full/F-Droid JVM and Lint plus Full app/test builds passed (/tmp/bookorbit-barcode-checks.log, /tmp/bookorbit-barcode-final.log). Two tests exercise generated EAN13 decoding and ISBN normalization/rejection boundaries. 934 locale resources passed.
+
+RequestBarcodeIntegrationTest passed on emulator-5556: grant test camera permission, click actual scan entry, observe resumed CaptureActivity, cancel and assert no query result (/tmp/bookorbit-barcode-native.log). Temporary permission revoked after instrumentation exit. No camera image is saved and a scan does not submit a request. Permission-denial UI and physical successful barcode capture remain pending, so this does not close full scanning acceptance.

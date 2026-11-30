@@ -209,3 +209,7 @@ ApiService admin queue/decision routes, BookRequestsViewModel bounded queue mode
 ### BA-C58 — home shelf visibility and ordering
 
 AppSettingsStore persists ordered/hidden HomeShelf values; DashboardViewModel exposes settings mutations; DashboardScreen renders shelves in that order; HomeCustomizeSheet provides visibility and up/down controls. Existing hero/figures/caption and shortcuts retained. HomeStylesTest covers hide/restore/move and existing style behavior. Official drag gesture, library selection and whole-page visual acceptance remain pending.
+
+### BA-C59 — ISBN camera scanning for request lookup
+
+RequestBarcodeButton uses JourneyApps ZXing ScanContract (open source, both flavors), explicit runtime camera permission, EAN13-only capture, 978/979 ISBN checksum validation and query fill without submission. Camera hardware optional. RequestDiscoveryContent retains manual query entry. Preserve manifest permissions, dependency and scanner tests during upgrades. Physical-camera successful capture and search-page scanner placement remain pending.

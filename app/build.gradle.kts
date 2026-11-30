@@ -152,6 +152,7 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.compose)
     implementation(libs.androidx.lifecycle.process)
     implementation(libs.androidx.activity.compose)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
 
     // Compose (BOM-managed)
     implementation(platform(libs.androidx.compose.bom))

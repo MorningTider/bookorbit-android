@@ -924,4 +924,8 @@
     <string name="download_all_suggested">下载全部建议图书</string>
     <string name="download_estimated_size">预计大小：%1$s</string>
     <string name="download_size_unknown">大小未知</string>
+    <string name="requests_scan_isbn">扫描 ISBN 条码</string>
+    <string name="requests_scan_prompt">将相机对准图书的 ISBN 条码</string>
+    <string name="requests_scan_invalid">该条码不是有效的 ISBN。</string>
+    <string name="requests_scan_permission">扫描条码需要相机权限。</string>
 </resources>

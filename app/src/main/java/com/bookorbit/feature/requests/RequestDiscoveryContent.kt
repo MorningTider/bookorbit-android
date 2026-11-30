@@ -33,6 +33,7 @@ internal fun RequestDiscoveryContent(
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
         )
+        RequestBarcodeButton(enabled = !busy && !state.loading, onIsbn = onQuery)
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             items(state.providers, key = { it.key }) { provider ->
                 FilterChip(

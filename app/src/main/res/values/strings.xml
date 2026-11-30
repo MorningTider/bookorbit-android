@@ -925,4 +925,8 @@
     <string name="download_all_suggested">Download all suggestions</string>
     <string name="download_estimated_size">Estimated size: %1$s</string>
     <string name="download_size_unknown">Size unavailable</string>
+    <string name="requests_scan_isbn">Scan ISBN barcode</string>
+    <string name="requests_scan_prompt">Point the camera at the book’s ISBN barcode</string>
+    <string name="requests_scan_invalid">This barcode is not a valid ISBN.</string>
+    <string name="requests_scan_permission">Camera access is required to scan a barcode.</string>
 </resources>

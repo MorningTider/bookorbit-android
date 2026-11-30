@@ -159,3 +159,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C57 | Native admin request queue and pending approve/reject confirmation | Dual JVM/Lint passed; dedicated queue native/HTTP acceptance pending |
 
 | BA-C58 | Persistent home shelf visibility and ordering controls | Full/F-Droid JVM/Lint and 3 native tests in normal/320dp large type passed; official drag and library selection pending |
+
+| BA-C59 | Request lookup ISBN camera scanner | Both JVM/Lint passed; generated EAN13 decode and real scanner Activity cancellation passed; physical capture pending |
