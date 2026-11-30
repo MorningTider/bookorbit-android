@@ -2,51 +2,56 @@ package com.bookorbit.feature.notes
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.bookorbit.core.auth.SessionManager
 import com.bookorbit.core.model.HubAnnotation
 import com.bookorbit.core.network.ApiService
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 private const val PAGE_SIZE = 30
 
-/** Library-wide highlights and notes (the web's Annotations hub), newest first, loaded a page at a time. */
 @HiltViewModel
-class NotesViewModel @Inject constructor(
-    private val api: ApiService,
-) : ViewModel() {
-
+class NotesViewModel
+@Inject
+constructor(private val api: ApiService, private val session: SessionManager) : ViewModel() {
     data class UiState(
         val items: List<HubAnnotation> = emptyList(),
         val total: Int = 0,
+        val page: Int = 1,
         val query: String = "",
         val onlyWithNotes: Boolean = false,
+        val oldestFirst: Boolean = false,
         val loading: Boolean = true,
-        val loadingMore: Boolean = false,
         val error: Boolean = false,
     ) {
-        val canLoadMore: Boolean get() = items.size < total
+        val canLoadMore: Boolean
+            get() = page.toLong() * PAGE_SIZE < total
     }
 
     private val _ui = MutableStateFlow(UiState())
     val ui = _ui.asStateFlow()
-
-    private var page = 1
     private var job: Job? = null
+    private var generation = 0
+    private var dataOwner: Pair<String?, Int?>? = null
+
+    private fun owner() = session.serverUrl to session.currentUser?.id
 
     fun setQuery(query: String) {
-        _ui.update { it.copy(query = query) }
-        // Debounce typing so each keystroke isn't a request.
+        _ui.update { it.copy(query = query.take(200)) }
+        generation++
         job?.cancel()
-        job = viewModelScope.launch {
-            delay(350)
-            reload()
-        }
+        job =
+            viewModelScope.launch {
+                delay(350)
+                reload()
+            }
     }
 
     fun setOnlyWithNotes(value: Boolean) {
@@ -54,48 +59,59 @@ class NotesViewModel @Inject constructor(
         reload()
     }
 
-    /**
-     * Called whenever the tab is shown, so highlights made since the last visit appear. Keeps the
-     * current list on screen (no spinner) while it refetches.
-     */
-    fun refresh() = reload(showSpinner = _ui.value.items.isEmpty())
-
-    fun reload(showSpinner: Boolean = true) {
-        job?.cancel()
-        page = 1
-        _ui.update { it.copy(loading = showSpinner, error = false) }
-        job = viewModelScope.launch { fetch(replace = true) }
+    fun setOldestFirst(value: Boolean) {
+        _ui.update { it.copy(oldestFirst = value) }
+        reload()
     }
+
+    fun refresh() = reload()
+
+    fun reload() = loadPage(1)
 
     fun loadMore() {
-        val s = _ui.value
-        if (s.loading || s.loadingMore || !s.canLoadMore) return
-        _ui.update { it.copy(loadingMore = true) }
-        job = viewModelScope.launch { fetch(replace = false) }
+        if (_ui.value.canLoadMore) loadPage(_ui.value.page + 1)
     }
 
-    private suspend fun fetch(replace: Boolean) {
-        val s = _ui.value
-        runCatching {
-            api.getAnnotationHub(
-                page = if (replace) 1 else page + 1,
-                pageSize = PAGE_SIZE,
-                search = s.query.trim().ifBlank { null },
-                hasNote = if (s.onlyWithNotes) true else null,
-            )
-        }.onSuccess { result ->
-            page = result.page
-            _ui.update {
-                it.copy(
-                    items = if (replace) result.items else it.items + result.items,
-                    total = result.total,
-                    loading = false,
-                    loadingMore = false,
-                    error = false,
-                )
+    fun previous() {
+        if (_ui.value.page > 1) loadPage(_ui.value.page - 1)
+    }
+
+    private fun loadPage(page: Int) {
+        val account = owner()
+        if (account.first == null || account.second == null) return
+        if (dataOwner != null && dataOwner != account) _ui.value = UiState()
+        dataOwner = account
+        val version = ++generation
+        job?.cancel()
+        val filters = _ui.value
+        _ui.update { it.copy(loading = true, error = false) }
+        job =
+            viewModelScope.launch {
+                try {
+                    val result =
+                        api.getAnnotationHub(
+                            page,
+                            PAGE_SIZE,
+                            search = filters.query.trim().ifBlank { null },
+                            hasNote = true.takeIf { filters.onlyWithNotes },
+                            sortDir = if (filters.oldestFirst) "asc" else "desc",
+                        )
+                    if (version == generation && owner() == account)
+                        _ui.update {
+                            it.copy(
+                                items = result.items,
+                                total = result.total,
+                                page = result.page,
+                                loading = false,
+                                error = false,
+                            )
+                        }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    if (version == generation && owner() == account)
+                        _ui.update { it.copy(loading = false, error = true) }
+                }
             }
-        }.onFailure {
-            _ui.update { it.copy(loading = false, loadingMore = false, error = replace) }
-        }
     }
 }

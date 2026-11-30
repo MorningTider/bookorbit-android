@@ -414,3 +414,9 @@ DownloadSuggestionsIntegrationTest passed at normal size and 320dp/font scale 1.
 Integrated JourneyApps ZXing Android Embedded 4.3.0 using its documented ScanContract (https://github.com/journeyapps/zxing-android-embedded). Both Full/F-Droid JVM and Lint plus Full app/test builds passed (/tmp/bookorbit-barcode-checks.log, /tmp/bookorbit-barcode-final.log). Two tests exercise generated EAN13 decoding and ISBN normalization/rejection boundaries. 934 locale resources passed.
 
 RequestBarcodeIntegrationTest passed on emulator-5556: grant test camera permission, click actual scan entry, observe resumed CaptureActivity, cancel and assert no query result (/tmp/bookorbit-barcode-native.log). Temporary permission revoked after instrumentation exit. No camera image is saved and a scan does not submit a request. Permission-denial UI and physical successful barcode capture remain pending, so this does not close full scanning acceptance.
+
+## 2026-11-30 bounded notes hub development
+
+Full/F-Droid JVM and both Lint tasks passed (/tmp/bookorbit-notes-final.log), Full app build passed (/tmp/bookorbit-notes-checks.log); 936 locale checks passed. Two new regressions prove replacement paging/server-side sort and a non-cancellable late old response cannot overwrite newer note filtering. Notes page native interaction remains pending.
+
+Read-only source audit found notebook entries/overview/books/review/on-this-day routes all RequireAppAttest in server/src/modules/notebook/notebook.controller.ts. Existing annotation hub remains ordinary session authenticated. No protected Notebook call, official identity imitation or server policy change was added. Full Notebook remains incomplete independently of the bounded hub improvement.

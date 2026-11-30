@@ -213,3 +213,7 @@ AppSettingsStore persists ordered/hidden HomeShelf values; DashboardViewModel ex
 ### BA-C59 — ISBN camera scanning for request lookup
 
 RequestBarcodeButton uses JourneyApps ZXing ScanContract (open source, both flavors), explicit runtime camera permission, EAN13-only capture, 978/979 ISBN checksum validation and query fill without submission. Camera hardware optional. RequestDiscoveryContent retains manual query entry. Preserve manifest permissions, dependency and scanner tests during upgrades. Physical-camera successful capture and search-page scanner placement remain pending.
+
+### BA-C60 — bounded annotation hub and response isolation
+
+NotesViewModel replaces each 30-row page, sends sort direction to server, caps search at server's 200 characters, propagates cancellation and checks account/generation before publishing. NotesScreen exposes previous/next and newest/oldest. Preserve during upgrades. This annotation hub does not implement protected full Notebook APIs.

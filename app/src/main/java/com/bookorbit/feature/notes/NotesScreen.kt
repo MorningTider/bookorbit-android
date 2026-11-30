@@ -29,7 +29,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -50,12 +49,6 @@ fun NotesScreen(onBookClick: (Int) -> Unit, vm: NotesViewModel = hiltViewModel()
     val listState = rememberLazyListState()
 
     LaunchedEffect(Unit) { vm.refresh() }
-
-    // Load the next page when the end of the list scrolls into view.
-    LaunchedEffect(listState, ui.items.size) {
-        snapshotFlow { listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index }
-            .collect { last -> if (last != null && last >= ui.items.size - 4) vm.loadMore() }
-    }
 
     Column(Modifier.fillMaxSize()) {
         OutlinedTextField(
@@ -93,6 +86,36 @@ fun NotesScreen(onBookClick: (Int) -> Unit, vm: NotesViewModel = hiltViewModel()
             )
         }
 
+        Row(
+            Modifier.padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            FilterChip(
+                !ui.oldestFirst,
+                { vm.setOldestFirst(false) },
+                label = { Text(stringResource(R.string.notes_newest)) },
+            )
+            FilterChip(
+                ui.oldestFirst,
+                { vm.setOldestFirst(true) },
+                label = { Text(stringResource(R.string.notes_oldest)) },
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            androidx.compose.material3.TextButton(
+                onClick = vm::previous,
+                enabled = !ui.loading && ui.page > 1,
+            ) {
+                Text(stringResource(R.string.requests_previous))
+            }
+            Text(stringResource(R.string.requests_page, ui.page, ui.total))
+            androidx.compose.material3.TextButton(
+                onClick = vm::loadMore,
+                enabled = !ui.loading && ui.canLoadMore,
+            ) {
+                Text(stringResource(R.string.requests_next))
+            }
+        }
         when {
             ui.loading ->
                 Box(Modifier.fillMaxSize(), Alignment.Center) { CircularProgressIndicator() }
@@ -127,13 +150,6 @@ fun NotesScreen(onBookClick: (Int) -> Unit, vm: NotesViewModel = hiltViewModel()
                 LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
                     items(ui.items, key = { it.id }) { item ->
                         NoteRow(item, onClick = { onBookClick(item.bookId) })
-                    }
-                    if (ui.loadingMore) {
-                        item {
-                            Box(Modifier.fillMaxWidth().padding(16.dp), Alignment.Center) {
-                                CircularProgressIndicator()
-                            }
-                        }
                     }
                 }
         }
