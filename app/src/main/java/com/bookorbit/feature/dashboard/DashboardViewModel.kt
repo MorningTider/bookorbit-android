@@ -29,6 +29,8 @@ internal fun homeWeekSeconds(rows: List<UserDailyReading>, today: LocalDate): Lo
 }
 
 data class HomeOptions(
+    val shelfOrder: List<HomeShelf> = HomeShelf.entries,
+    val hiddenShelves: Set<HomeShelf> = emptySet(),
     val shortcuts: Boolean = false,
     val figures: Boolean = true,
     val heroStyle: HomeHeroStyle = HomeHeroStyle.ORBIT,
@@ -58,7 +60,7 @@ constructor(
         val weekDays: List<Long>? = null,
     )
 
-    val options =
+    private val styleOptions =
         combine(
                 settings.homeShortcuts,
                 settings.homeFigures,
@@ -66,9 +68,38 @@ constructor(
                 settings.homeFigureStyle,
                 settings.homeCaptionStyle,
             ) { shortcuts, figures, hero, figure, caption ->
-                HomeOptions(shortcuts, figures, hero, figure, caption)
+                HomeOptions(
+                    shortcuts = shortcuts,
+                    figures = figures,
+                    heroStyle = hero,
+                    figureStyle = figure,
+                    captionStyle = caption,
+                )
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeOptions())
+    val options =
+        combine(styleOptions, settings.homeShelfOrder, settings.homeHiddenShelves) {
+                styles,
+                order,
+                hidden ->
+                styles.copy(shelfOrder = order, hiddenShelves = hidden)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeOptions())
+
+    fun setShelfVisible(shelf: HomeShelf, visible: Boolean) {
+        viewModelScope.launch { settings.setHomeShelfVisible(shelf, visible) }
+    }
+
+    fun moveShelf(shelf: HomeShelf, direction: Int) {
+        val order = options.value.shelfOrder.toMutableList()
+        val from = order.indexOf(shelf)
+        val to = from + direction
+        if (from < 0 || to !in order.indices) return
+        order.removeAt(from)
+        order.add(to, shelf)
+        viewModelScope.launch { settings.setHomeShelfOrder(order) }
+    }
+
     private val _ui = MutableStateFlow(UiState())
     val ui = _ui.asStateFlow()
     private var refreshJob: Job? = null

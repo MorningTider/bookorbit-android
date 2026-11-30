@@ -10,6 +10,12 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.map
 
+enum class HomeShelf {
+    READING,
+    LISTENING,
+    RECENT,
+}
+
 enum class HomeHeroStyle {
     GLASS,
     BOOKSHELF,
@@ -70,6 +76,48 @@ class AppSettingsStore @Inject constructor(@ApplicationContext private val conte
 
     suspend fun setAppFinish(finish: AppFinish) {
         context.appSettingsDataStore.edit { it[finishKey] = finish.name }
+    }
+
+    private val homeShelfOrderKey = stringPreferencesKey("homeShelfOrder")
+    private val homeHiddenShelvesKey = stringPreferencesKey("homeHiddenShelves")
+    val homeShelfOrder =
+        context.appSettingsDataStore.data.map { prefs ->
+            val saved =
+                prefs[homeShelfOrderKey]
+                    .orEmpty()
+                    .split(',')
+                    .mapNotNull { name -> HomeShelf.entries.firstOrNull { it.name == name } }
+                    .distinct()
+            saved + HomeShelf.entries.filterNot { it in saved }
+        }
+    val homeHiddenShelves =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[homeHiddenShelvesKey]
+                .orEmpty()
+                .split(',')
+                .mapNotNull { name -> HomeShelf.entries.firstOrNull { it.name == name } }
+                .toSet()
+        }
+
+    suspend fun setHomeShelfOrder(order: List<HomeShelf>) {
+        context.appSettingsDataStore.edit {
+            it[homeShelfOrderKey] =
+                (order.distinct() + HomeShelf.entries.filterNot { shelf -> shelf in order })
+                    .joinToString(",") { shelf -> shelf.name }
+        }
+    }
+
+    suspend fun setHomeShelfVisible(shelf: HomeShelf, visible: Boolean) {
+        context.appSettingsDataStore.edit { prefs ->
+            val hidden =
+                prefs[homeHiddenShelvesKey]
+                    .orEmpty()
+                    .split(',')
+                    .filter { it.isNotBlank() }
+                    .toMutableSet()
+            if (visible) hidden.remove(shelf.name) else hidden.add(shelf.name)
+            prefs[homeHiddenShelvesKey] = hidden.joinToString(",")
+        }
     }
 
     private val homeHeroStyleKey = stringPreferencesKey("homeHeroStyle")

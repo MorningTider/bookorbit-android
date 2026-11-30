@@ -157,3 +157,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C56 | Download list projection/paging, SQL storage totals, bounded clear-all IDs and removal confirmation | Implemented; dual JVM/Lint/build and isolated native DAO regression passed; full downloads page parity pending |
 
 | BA-C57 | Native admin request queue and pending approve/reject confirmation | Dual JVM/Lint passed; dedicated queue native/HTTP acceptance pending |
+
+| BA-C58 | Persistent home shelf visibility and ordering controls | Full/F-Droid JVM/Lint and 3 native tests in normal/320dp large type passed; official drag and library selection pending |

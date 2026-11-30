@@ -23,6 +23,8 @@ internal fun HomeCustomizeSheet(
     onFigureStyle: (HomeFigureStyle) -> Unit,
     onCaption: (HomeCaptionStyle) -> Unit,
     onAccount: () -> Unit,
+    onShelfVisible: (HomeShelf, Boolean) -> Unit = { _, _ -> },
+    onMoveShelf: (HomeShelf, Int) -> Unit = { _, _ -> },
 ) {
     var styles by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -60,6 +62,32 @@ internal fun HomeCustomizeSheet(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.home_show_shortcuts), Modifier.weight(1f))
                             Switch(options.shortcuts, onShortcuts)
+                        }
+                    }
+                    options.shelfOrder.forEachIndexed { index, shelf ->
+                        item(key = shelf.name) {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(stringResource(homeShelfLabel(shelf)), Modifier.weight(1f))
+                                TextButton(
+                                    onClick = { onMoveShelf(shelf, -1) },
+                                    modifier = Modifier.testTag("home-up-${shelf.name}"),
+                                    enabled = index > 0,
+                                ) {
+                                    Text(stringResource(R.string.home_move_up))
+                                }
+                                TextButton(
+                                    onClick = { onMoveShelf(shelf, 1) },
+                                    modifier = Modifier.testTag("home-down-${shelf.name}"),
+                                    enabled = index < options.shelfOrder.lastIndex,
+                                ) {
+                                    Text(stringResource(R.string.home_move_down))
+                                }
+                                Switch(
+                                    shelf !in options.hiddenShelves,
+                                    { onShelfVisible(shelf, it) },
+                                    modifier = Modifier.testTag("home-visible-${shelf.name}"),
+                                )
+                            }
                         }
                     }
                     item {
@@ -165,3 +193,10 @@ private fun <T : Enum<T>> HomeStyleChoices(
         }
     }
 }
+
+internal fun homeShelfLabel(shelf: HomeShelf): Int =
+    when (shelf) {
+        HomeShelf.READING -> R.string.home_continue_reading
+        HomeShelf.LISTENING -> R.string.continue_listening
+        HomeShelf.RECENT -> R.string.recently_added
+    }

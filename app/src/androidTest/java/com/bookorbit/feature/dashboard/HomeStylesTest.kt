@@ -22,6 +22,51 @@ class HomeStylesTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun shelfControlsChangeVisibilityAndOrder() {
+        val options = mutableStateOf(HomeOptions())
+        compose.setContent {
+            MaterialTheme {
+                HomeCustomizeSheet(
+                    options.value,
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    {},
+                    onShelfVisible = { shelf, visible ->
+                        options.value =
+                            options.value.copy(
+                                hiddenShelves =
+                                    if (visible) options.value.hiddenShelves - shelf
+                                    else options.value.hiddenShelves + shelf
+                            )
+                    },
+                    onMoveShelf = { shelf, direction ->
+                        val order = options.value.shelfOrder.toMutableList()
+                        val from = order.indexOf(shelf)
+                        order.removeAt(from)
+                        order.add(from + direction, shelf)
+                        options.value = options.value.copy(shelfOrder = order)
+                    },
+                )
+            }
+        }
+        compose
+            .onNodeWithTag("home-style-list")
+            .performScrollToNode(hasTestTag("home-visible-READING"))
+        compose.onNodeWithTag("home-visible-READING").performClick().assertIsOff()
+        compose.onNodeWithTag("home-down-READING").performClick()
+        assertEquals(
+            listOf(HomeShelf.LISTENING, HomeShelf.READING, HomeShelf.RECENT),
+            options.value.shelfOrder,
+        )
+        compose.onNodeWithTag("home-visible-READING").performClick().assertIsOn()
+        assertEquals(emptySet<HomeShelf>(), options.value.hiddenShelves)
+    }
+
+    @Test
     fun allStyleChoicesApplyAndRemainSelected() {
         val options = mutableStateOf(HomeOptions())
         compose.setContent {

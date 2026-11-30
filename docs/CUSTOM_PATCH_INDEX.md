@@ -205,3 +205,7 @@ DownloadDao display projection and Room Paging dependency, DownloadsRepository p
 ### BA-C57 — native request approval queue
 
 ApiService admin queue/decision routes, BookRequestsViewModel bounded queue mode with ownership/generation guards, BookRequestsScreen permission-gated queue and decision confirmation, and BookRequestModels management permission/decision DTO. Preserve alongside personal requests and discovery. Queue-native/HTTP acceptance and release-selection workflow remain pending.
+
+### BA-C58 — home shelf visibility and ordering
+
+AppSettingsStore persists ordered/hidden HomeShelf values; DashboardViewModel exposes settings mutations; DashboardScreen renders shelves in that order; HomeCustomizeSheet provides visibility and up/down controls. Existing hero/figures/caption and shortcuts retained. HomeStylesTest covers hide/restore/move and existing style behavior. Official drag gesture, library selection and whole-page visual acceptance remain pending.

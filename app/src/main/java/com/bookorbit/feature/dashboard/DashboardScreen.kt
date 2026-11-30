@@ -18,6 +18,7 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookorbit.R
+import com.bookorbit.core.settings.HomeShelf
 import com.bookorbit.ui.components.HorizontalBookScroller
 import java.time.LocalTime
 
@@ -120,30 +121,24 @@ fun DashboardScreen(
                             onOpen = { onShortcut(HomeShortcut.STATS) },
                             onCustomize = { customize = true },
                         )
-                    if (ui.continueReading.isNotEmpty())
-                        HorizontalBookScroller(
-                            stringResource(R.string.home_continue_reading),
-                            ui.continueReading,
-                            onBookClick,
-                            compact = true,
-                            captionStyle = options.captionStyle,
-                        )
-                    if (ui.continueListening.isNotEmpty())
-                        HorizontalBookScroller(
-                            stringResource(R.string.continue_listening),
-                            ui.continueListening,
-                            onBookClick,
-                            compact = true,
-                            captionStyle = options.captionStyle,
-                        )
-                    if (ui.recentlyAdded.isNotEmpty())
-                        HorizontalBookScroller(
-                            stringResource(R.string.recently_added),
-                            ui.recentlyAdded,
-                            onBookClick,
-                            compact = true,
-                            captionStyle = options.captionStyle,
-                        )
+                    options.shelfOrder
+                        .filterNot { it in options.hiddenShelves }
+                        .forEach { shelf ->
+                            val books =
+                                when (shelf) {
+                                    HomeShelf.READING -> ui.continueReading
+                                    HomeShelf.LISTENING -> ui.continueListening
+                                    HomeShelf.RECENT -> ui.recentlyAdded
+                                }
+                            if (books.isNotEmpty())
+                                HorizontalBookScroller(
+                                    stringResource(homeShelfLabel(shelf)),
+                                    books,
+                                    onBookClick,
+                                    compact = true,
+                                    captionStyle = options.captionStyle,
+                                )
+                        }
                 }
             }
             Spacer(Modifier.height(24.dp))
@@ -158,6 +153,8 @@ fun DashboardScreen(
             onHero = vm::setHeroStyle,
             onFigureStyle = vm::setFigureStyle,
             onCaption = vm::setCaptionStyle,
+            onShelfVisible = vm::setShelfVisible,
+            onMoveShelf = vm::moveShelf,
             onAccount = {
                 customize = false
                 onOpenProfile()

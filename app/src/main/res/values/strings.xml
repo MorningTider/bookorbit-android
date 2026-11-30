@@ -915,4 +915,6 @@
     <string name="requests_queue">Queue</string>
     <string name="requests_approve">Approve</string>
     <string name="requests_reject">Reject</string>
+    <string name="home_move_up">Up</string>
+    <string name="home_move_down">Down</string>
 </resources>
