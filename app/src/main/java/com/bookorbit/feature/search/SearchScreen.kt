@@ -40,7 +40,13 @@ import com.bookorbit.ui.LocalImageUrls
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
-fun SearchScreen(onBookClick: (Int) -> Unit, vm: SearchViewModel = hiltViewModel()) {
+fun SearchScreen(
+    onBookClick: (Int) -> Unit,
+    vm: SearchViewModel = hiltViewModel(),
+    browse: SearchBrowseViewModel = hiltViewModel(),
+) {
+    val catalog by browse.ui.collectAsStateWithLifecycle()
+    LaunchedEffect(browse) { browse.open() }
     val query by vm.query.collectAsStateWithLifecycle()
     val state by vm.state.collectAsStateWithLifecycle()
 
@@ -90,7 +96,8 @@ fun SearchScreen(onBookClick: (Int) -> Unit, vm: SearchViewModel = hiltViewModel
                         Text(stringResource(R.string.retry))
                     }
                 }
-            state.showHint -> CenteredHint(stringResource(R.string.search_hint))
+            state.showHint ->
+                SearchBrowseContent(catalog, browse::select, browse::open, onBookClick)
             state.results.isEmpty() && !state.loading ->
                 CenteredHint(stringResource(R.string.search_no_results, query.trim()))
             else ->

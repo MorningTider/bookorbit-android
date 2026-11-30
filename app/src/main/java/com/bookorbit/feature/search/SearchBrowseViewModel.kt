@@ -1,0 +1,103 @@
+package com.bookorbit.feature.search
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.bookorbit.core.auth.SessionManager
+import com.bookorbit.core.model.*
+import com.bookorbit.core.network.ApiService
+import com.bookorbit.feature.library.filters.*
+import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
+import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.*
+
+enum class SearchBrowseKind {
+    READING,
+    FINISHED,
+    AUDIO,
+    COMICS,
+}
+
+internal fun browseQuery(kind: SearchBrowseKind, page: Int, size: Int): BookQuery {
+    val filters =
+        when (kind) {
+            SearchBrowseKind.READING -> LibraryFilters(readStatus = listOf("reading", "rereading"))
+            SearchBrowseKind.FINISHED -> LibraryFilters(readStatus = listOf("read"))
+            SearchBrowseKind.AUDIO -> LibraryFilters(formats = BookFiles.AUDIO_FORMATS.sorted())
+            SearchBrowseKind.COMICS -> LibraryFilters(formats = listOf("cbz", "cbr", "cb7"))
+        }
+    return buildBookQuery(filters, LibrarySort(), page, size)
+}
+
+@HiltViewModel
+class SearchBrowseViewModel
+@Inject
+constructor(private val api: ApiService, private val session: SessionManager) : ViewModel() {
+    data class State(
+        val counts: Map<SearchBrowseKind, Int?> = emptyMap(),
+        val selected: SearchBrowseKind? = null,
+        val items: List<BookCard> = emptyList(),
+        val total: Int = 0,
+        val page: Int = 1,
+        val loading: Boolean = false,
+        val failed: Boolean = false,
+    )
+
+    private val _ui = MutableStateFlow(State())
+    val ui = _ui.asStateFlow()
+    private var job: Job? = null
+    private var generation = 0
+
+    private fun owner() = session.serverUrl to session.currentUser?.id
+
+    fun open() {
+        val account = owner()
+        if (account.first == null || account.second == null) return
+        job?.cancel()
+        val version = ++generation
+        _ui.value = State(loading = true)
+        job =
+            viewModelScope.launch {
+                val counts =
+                    SearchBrowseKind.entries.associateWith { kind ->
+                        try {
+                            api.queryBooks(browseQuery(kind, 1, 1)).total
+                        } catch (e: CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            null
+                        }
+                    }
+                if (version == generation && account == owner()) _ui.value = State(counts = counts)
+            }
+    }
+
+    fun select(kind: SearchBrowseKind, page: Int = 1) {
+        if (page < 1) return
+        val account = owner()
+        if (account.first == null || account.second == null) return
+        job?.cancel()
+        val version = ++generation
+        _ui.update { it.copy(selected = kind, loading = true, failed = false) }
+        job =
+            viewModelScope.launch {
+                try {
+                    val result = api.queryBooks(browseQuery(kind, page, 30))
+                    if (version == generation && account == owner())
+                        _ui.update {
+                            it.copy(
+                                items = result.items,
+                                total = result.total,
+                                page = page,
+                                loading = false,
+                            )
+                        }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                    if (version == generation && account == owner())
+                        _ui.update { it.copy(loading = false, failed = true) }
+                }
+            }
+    }
+}

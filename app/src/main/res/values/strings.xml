@@ -932,4 +932,7 @@
     <string name="notes_newest">Newest first</string>
     <string name="notes_oldest">Oldest first</string>
     <string name="search_load_failed">Could not load search results.</string>
+    <string name="search_browse">Browse</string>
+    <string name="search_result_count">%1$d results</string>
+    <string name="search_comics">Comics</string>
 </resources>

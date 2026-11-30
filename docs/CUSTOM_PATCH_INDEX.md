@@ -221,3 +221,7 @@ NotesViewModel replaces each 30-row page, sends sort direction to server, caps s
 ### BA-C61 — search barcode and result states
 
 SearchScreen reuses ISBN scanner, displays loading and explicit error/retry. SearchViewModel retries current bounded query and propagates cancellation rather than converting failure to empty results. Preserve source-search tab. Regression: SearchViewModelTest. Official browse shortcut/count layout remains pending.
+
+### BA-C62 — bounded search browse categories
+
+SearchBrowseViewModel provides four server-filtered category totals with size=1 queries and replacement 30-book pages; SearchBrowseContent renders two-column category cards and paged book results. Existing search/source tabs retained. Category filters share library query DSL. Dedicated native page/visual acceptance pending; taxonomy genres to follow through /genres endpoint.

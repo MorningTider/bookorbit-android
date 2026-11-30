@@ -931,4 +931,7 @@
     <string name="notes_newest">最新在前</string>
     <string name="notes_oldest">最早在前</string>
     <string name="search_load_failed">无法加载搜索结果。</string>
+    <string name="search_browse">浏览</string>
+    <string name="search_result_count">%1$d 项结果</string>
+    <string name="search_comics">漫画</string>
 </resources>
