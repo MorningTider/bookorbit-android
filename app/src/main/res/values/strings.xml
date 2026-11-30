@@ -842,4 +842,17 @@
     <string name="requests_available">Available in library</string>
     <string name="requests_failed">Failed</string>
     <string name="requests_unknown">Unknown status</string>
+    <string name="requests_find">Find a book</string>
+    <string name="requests_find_query">Title or ISBN</string>
+    <string name="requests_find_search">Search metadata</string>
+    <string name="requests_find_failed">Metadata search is unavailable. Retry, choose another provider, or enter the book below.</string>
+    <string name="requests_find_incomplete">The provider did not finish the search. Results may be incomplete.</string>
+    <string name="requests_find_unverified">Library and request availability could not be verified. Submitting will let the server check again.</string>
+    <string name="requests_find_empty">No matching editions. Try another provider or enter the book below.</string>
+    <string name="requests_find_owned">Already in your library</string>
+    <string name="requests_find_following">You already follow this request.</string>
+    <string name="requests_find_existing">Already requested. You can join the existing request.</string>
+    <string name="requests_find_choose">Use this edition</string>
+    <string name="requests_manual">Request details or manual entry</string>
+    <string name="requests_selected_source">Selected source: %1$s</string>
 </resources>

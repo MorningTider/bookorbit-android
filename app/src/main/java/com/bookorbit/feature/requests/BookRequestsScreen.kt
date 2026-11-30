@@ -24,9 +24,12 @@ fun BookRequestsScreen(
     user: AuthUser,
     onBookClick: (Int) -> Unit,
     vm: BookRequestsViewModel = hiltViewModel(),
+    discovery: RequestDiscoveryViewModel = hiltViewModel(),
 ) {
     if (!user.canUseRequests()) return
     val state by vm.ui.collectAsStateWithLifecycle()
+    val found by discovery.ui.collectAsStateWithLifecycle()
+    var finding by rememberSaveable { mutableStateOf(true) }
     var create by rememberSaveable { mutableStateOf(false) }
     var cancel by remember { mutableStateOf<BookRequestItem?>(null) }
     val listState = rememberLazyListState()
@@ -42,7 +45,11 @@ fun BookRequestsScreen(
     }
     LifecycleResumeEffect(user.id) {
         vm.load()
-        onPauseOrDispose { vm.close() }
+        discovery.open()
+        onPauseOrDispose {
+            vm.close()
+            discovery.close()
+        }
     }
     Column(Modifier.fillMaxSize()) {
         PrimaryTabRow(selectedTabIndex = if (create) 1 else 0) {
@@ -98,6 +105,41 @@ fun BookRequestsScreen(
                 }
             }
             if (create) {
+                if (finding)
+                    item {
+                        RequestDiscoveryContent(
+                            found,
+                            state.busy,
+                            discovery::query,
+                            discovery::provider,
+                            discovery::audio,
+                            {
+                                focus.clearFocus()
+                                discovery.search()
+                            },
+                            discovery::open,
+                            { candidate, audio ->
+                                vm.choose(candidate, audio)
+                                finding = false
+                                focus.clearFocus()
+                            },
+                            onBookClick,
+                            {
+                                create = false
+                                vm.query("")
+                                vm.load()
+                            },
+                        )
+                    }
+                else
+                    item {
+                        TextButton(onClick = { finding = true }) {
+                            Text(stringResource(R.string.requests_find))
+                        }
+                        state.draft.candidate?.let {
+                            Text(stringResource(R.string.requests_selected_source, it.provider))
+                        }
+                    }
                 item {
                     Text(
                         stringResource(R.string.requests_form_description),

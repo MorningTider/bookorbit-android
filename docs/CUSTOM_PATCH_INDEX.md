@@ -167,3 +167,11 @@
 - ApiService 的 bookRequests/submitBookRequest/cancelBookRequest：与服务端 ListBookRequestsDto、CreateBookRequestDto、RemoveDownloadDto 及响应同步核对，不发送管理权限字段或伪造官方客户端身份。
 - MainShell/YouScreen：依照请求权限显示独立入口，不替换现有书源下载。
 - BookRequestsTest/BookRequestsIntegrationTest：接口路径和白名单、ISBN校验、权限和终态、分页内存边界、迟到响应、重复点击、主界面入口及二次确认。
+
+
+### BA-C52 元数据查找补充
+
+- RequestDiscoveryRepository：使用现有认证网络栈，metadata-fetch/stream 单来源、20条、90秒、单事件1MiB上限；状态事件与候选分开处理，取消时关闭HTTP调用。
+- RequestDiscoveryViewModel/Models/Content：来源配置、条件变更取消与清空、20项一次性馆藏核对、未知/已有馆藏/已关注提示及来源身份选择。
+- BookRequestsViewModel/Models：保留版本身份及多作者；身份字段人工修改时解除来源，备注保留；换账号清理旧查询和草稿。保持API白名单。
+- RequestDiscoveryTest/IntegrationTest：流协议、上限、身份、批量契约、失败未知、迟到与跨账号、原生选书到申请的真实请求。

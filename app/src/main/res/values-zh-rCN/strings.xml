@@ -841,4 +841,17 @@
     <string name="requests_available">已入库</string>
     <string name="requests_failed">失败</string>
     <string name="requests_unknown">未知状态</string>
+    <string name="requests_find">查找图书</string>
+    <string name="requests_find_query">书名或 ISBN</string>
+    <string name="requests_find_search">查找版本</string>
+    <string name="requests_find_failed">元数据查找暂不可用，可重试、切换来源或在下方手动填写。</string>
+    <string name="requests_find_incomplete">来源未完成查找，当前结果可能不完整。</string>
+    <string name="requests_find_unverified">尚未确认馆藏和请求状态，提交时由服务端再次核对。</string>
+    <string name="requests_find_empty">未找到匹配版本，可切换来源或在下方手动填写。</string>
+    <string name="requests_find_owned">已在可访问书库中</string>
+    <string name="requests_find_following">你已关注此请求。</string>
+    <string name="requests_find_existing">已有相同请求，可提交以关注已有请求。</string>
+    <string name="requests_find_choose">选择此版本</string>
+    <string name="requests_manual">申请详情或手动填写</string>
+    <string name="requests_selected_source">已选来源：%1$s</string>
 </resources>

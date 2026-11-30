@@ -29,6 +29,7 @@ data class RequestDraft(
     val language: String = "",
     val note: String = "",
     val audio: Boolean = false,
+    val candidate: RequestCandidate? = null,
 ) {
     val valid: Boolean
         get() = title.isNotBlank() && validRequestIsbn(isbn)
@@ -38,11 +39,20 @@ data class RequestDraft(
         return SubmitBookRequest(
             title.trim(),
             if (audio) "audiobook" else "ebook",
-            author.trim().takeIf { it.isNotEmpty() }?.let { listOf(it) }.orEmpty(),
+            candidate?.authors?.take(50)?.map { it.take(255) }
+                ?: author.trim().takeIf { it.isNotEmpty() }?.let { listOf(it) }.orEmpty(),
             isbn13 = normalized.takeIf { it.length == 13 },
             isbn10 = normalized.takeIf { it.length == 10 },
             language = language.trim().takeIf { it.isNotEmpty() },
             note = note.trim().takeIf { it.isNotEmpty() },
+            providerKey = candidate?.provider,
+            providerId = candidate?.providerId,
+            coverUrl =
+                candidate?.coverUrl?.takeIf {
+                    it.length <= 2048 && (it.startsWith("https://") || it.startsWith("http://"))
+                },
+            subtitle = candidate?.subtitle?.take(500),
+            publishedYear = candidate?.publishedYear?.takeIf { it in 0..9999 },
         )
     }
 }
@@ -70,7 +80,13 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
     private var generation = 0
     private var writeGeneration = 0
 
-    private fun owner() = session.currentUser?.id?.let { session.serverUrl to it }
+    private var dataOwner: Pair<String, Int>? = null
+
+    private fun owner(): Pair<String, Int>? {
+        val user = session.currentUser ?: return null
+        val server = session.serverUrl ?: return null
+        return server to user.id
+    }
 
     fun query(value: String) {
         _ui.update { it.copy(query = value.take(200)) }
@@ -81,6 +97,14 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
             it.copy(
                 draft =
                     value.copy(
+                        candidate =
+                            value.candidate?.takeIf {
+                                value.title == _ui.value.draft.title &&
+                                    value.author == _ui.value.draft.author &&
+                                    value.isbn == _ui.value.draft.isbn &&
+                                    value.language == _ui.value.draft.language &&
+                                    value.audio == _ui.value.draft.audio
+                            },
                         title = value.title.take(500),
                         author = value.author.take(255),
                         isbn = value.isbn.take(30),
@@ -92,10 +116,40 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
         }
     }
 
+    fun choose(candidate: RequestCandidate, audio: Boolean) {
+        if (
+            _ui.value.busy ||
+                candidate.provider.length !in 1..50 ||
+                candidate.providerId.length !in 1..255 ||
+                candidate.title.length !in 1..500
+        )
+            return
+        _ui.update {
+            it.copy(
+                draft =
+                    RequestDraft(
+                        title = candidate.title.take(500),
+                        author = candidate.authors.joinToString(", ").take(255),
+                        isbn = (candidate.isbn13 ?: candidate.isbn10).orEmpty().take(30),
+                        language = candidate.language.orEmpty().take(20),
+                        audio = audio,
+                        candidate = candidate,
+                    ),
+                submitted = null,
+            )
+        }
+    }
+
     fun load(page: Int = 1) {
         if (page < 1) return
         val account = owner() ?: return
         if (session.currentUser?.canUseRequests() != true) return
+        if (dataOwner != null && dataOwner != account) {
+            close()
+            _ui.value = State()
+            dataOwner = account
+        }
+        dataOwner = account
         val version = ++generation
         val query = _ui.value.query.trim()
         loadJob?.cancel()

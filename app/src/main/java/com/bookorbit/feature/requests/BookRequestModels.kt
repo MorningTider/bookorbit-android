@@ -63,6 +63,11 @@ data class SubmitBookRequest(
     val isbn10: String? = null,
     val language: String? = null,
     val note: String? = null,
+    val providerKey: String? = null,
+    val providerId: String? = null,
+    val coverUrl: String? = null,
+    val subtitle: String? = null,
+    val publishedYear: Int? = null,
 )
 
 @Serializable
