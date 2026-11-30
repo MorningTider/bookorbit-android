@@ -482,3 +482,7 @@ Discovery can query both ebook and audiobook streams (one configured provider, m
 ## 2026-11-30 request page tab order
 
 Request screen now opens Find first, then Mine and permission-gated Queue. Manual form remains in Find; duplicate inner Find heading removed. Full JVM/app/test build passed (/tmp/bookorbit-request-tabs-checks.log); F-Droid JVM and dual Lint passed (/tmp/bookorbit-request-tabs-final.log). Four real MainActivity tests passed covering manual submit/cancel/pagination, provider identity lookup/submission, personal details/filtering and queue approval confirmation (/tmp/bookorbit-request-tabs-native.log). Tests explicitly select Mine rather than relying on former default. Combined-media native submission and complete visual comparison remain pending.
+
+## 2026-11-30 combined-media request native submission
+
+Expanded RequestDiscoveryIntegrationTest passed two cases at normal and 320dp/font1.3 (/tmp/bookorbit-request-both-native.log, /tmp/bookorbit-request-both-narrow.log): original ebook lookup and combined lookup selecting the audiobook candidate. Both streams return identical provider IDs; six availability rows preserve per-medium identity. Final POST asserted audiobook plus exact provider/edition/authors/ISBN, while original case remains ebook. Real MainActivity scrolling/form/submission against isolated HTTP only. Display restored. Full app/test builds passed (/tmp/bookorbit-request-both-native-build.log). Combined flow acceptance does not close full request management/release-selection or whole-page official visuals.

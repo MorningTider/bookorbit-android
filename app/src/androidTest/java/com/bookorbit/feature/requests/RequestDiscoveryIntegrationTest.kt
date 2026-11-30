@@ -17,8 +17,11 @@ import org.junit.Test
 class RequestDiscoveryIntegrationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun lookupAvailabilityChooseAndSubmitPreservesEditionIdentity() {
+    @Test fun lookupAvailabilityChooseAndSubmitPreservesEditionIdentity() = runLookup(false)
+
+    @Test fun combinedLookupChoosesAudiobookWithoutLosingEditionIdentity() = runLookup(true)
+
+    private fun runLookup(both: Boolean) {
         val context = compose.activity
         val deps = EntryPointAccessors.fromApplication(context, AutoTestDependencies::class.java)
         val submissions = CopyOnWriteArrayList<String>()
@@ -46,13 +49,15 @@ class RequestDiscoveryIntegrationTest {
                             }
                             path == "/book-requests/availability" -> {
                                 assertEquals(
-                                    3,
+                                    if (both) 6 else 3,
                                     Json.parseToJsonElement(request.body.readUtf8())
                                         .jsonObject["items"]!!
                                         .jsonArray
                                         .size,
                                 )
-                                """[{"ownedBookId":9,"alreadySubscribed":false},{"existingRequestId":4,"alreadySubscribed":true},{"existingRequestId":5,"existingRequestStatus":"pending","alreadySubscribed":false}]"""
+                                val rows =
+                                    """{"ownedBookId":9,"alreadySubscribed":false},{"existingRequestId":4,"alreadySubscribed":true},{"existingRequestId":5,"existingRequestStatus":"pending","alreadySubscribed":false}"""
+                                "[" + rows + (if (both) "," + rows else "") + "]"
                             }
                             path == "/book-requests" && request.method == "POST" -> {
                                 submissions.add(request.body.readUtf8())
@@ -99,6 +104,7 @@ class RequestDiscoveryIntegrationTest {
                 compose.onAllNodesWithText("测试书目").fetchSemanticsNodes().isNotEmpty()
             }
             scroll(context.getString(R.string.requests_find_query)).performTextInput("版本测试")
+            if (both) scroll(context.getString(R.string.requests_media_all)).performClick()
             scroll(context.getString(R.string.requests_find_search)).performClick()
             compose.waitUntil(5000) {
                 compose.runOnIdle {
@@ -106,14 +112,18 @@ class RequestDiscoveryIntegrationTest {
                         ?.isVisible(androidx.core.view.WindowInsetsCompat.Type.ime()) != true
                 }
             }
+            val chooseTag = "request-choose-$both-edition-1"
             compose.waitUntil(10000) {
                 compose
-                    .onAllNodesWithText(context.getString(R.string.requests_find_owned))
+                    .onAllNodesWithTag(chooseTag)
+                    .filter(isEnabled())
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
-            scroll(context.getString(R.string.requests_find_owned)).assertIsDisplayed()
-            scroll(context.getString(R.string.requests_find_following)).assertIsDisplayed()
+            if (!both) {
+                scroll(context.getString(R.string.requests_find_owned)).assertIsDisplayed()
+                scroll(context.getString(R.string.requests_find_following)).assertIsDisplayed()
+            }
             val screenshot =
                 androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
                     .uiAutomation
@@ -128,7 +138,8 @@ class RequestDiscoveryIntegrationTest {
                 screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
             }
             screenshot.recycle()
-            scroll(context.getString(R.string.requests_find_choose)).performClick()
+            compose.onNodeWithTag("requests-list").performScrollToNode(hasTestTag(chooseTag))
+            compose.onNodeWithTag(chooseTag).performClick()
             scroll(context.getString(R.string.requests_title)).assertTextContains("所选版本测试")
             scroll(context.getString(R.string.requests_submit)).performClick()
             compose.waitUntil(10000) { submissions.isNotEmpty() }
@@ -143,7 +154,14 @@ class RequestDiscoveryIntegrationTest {
             assertEquals("edition-1", body["providerId"]!!.jsonPrimitive.content)
             assertEquals(2, body["authors"]!!.jsonArray.size)
             assertEquals("9780306406157", body["isbn13"]!!.jsonPrimitive.content)
-            assertEquals("ebook", searches.single().requestUrl!!.queryParameter("mediaKind"))
+            assertEquals(
+                if (both) "audiobook" else "ebook",
+                body["mediaKind"]!!.jsonPrimitive.content,
+            )
+            assertEquals(
+                if (both) listOf("ebook", "audiobook") else listOf("ebook"),
+                searches.map { it.requestUrl!!.queryParameter("mediaKind") },
+            )
         } finally {
             compose.runOnIdle { deps.session().signOut() }
             server.shutdown()

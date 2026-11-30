@@ -6,6 +6,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bookorbit.R
@@ -138,6 +139,10 @@ internal fun RequestDiscoveryContent(
                             )
                         TextButton(
                             { onChoose(row.candidate, row.audio) },
+                            modifier =
+                                Modifier.testTag(
+                                    "request-choose-${row.audio}-${row.candidate.providerId}"
+                                ),
                             enabled = !busy && !state.loading,
                         ) {
                             Text(stringResource(R.string.requests_find_choose))
