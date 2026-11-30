@@ -187,3 +187,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 ## BA-C70 原生服务端删除
 
 详情页按权限显示服务端删除，确认书名、文件和阅读记录的永久影响，取消不提交，失败保留详情与提示，成功才返回。Full/F-Droid JVM与Lint、隔离原生权限/取消/503重试/204成功两例通过。未删除生产图书。
+
+BA-C71: library-only original cover fit, series index, direct sort and native search; tested actual navigation and return refresh. Compact/home defaults retained. Overflow view/grouping/selection acceptance pending.
