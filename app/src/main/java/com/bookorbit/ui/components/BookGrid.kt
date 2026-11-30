@@ -56,7 +56,7 @@ fun BookGrid(
         ) {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 items[index]?.let { book ->
-                    BookCard(book = book, onClick = { onBookClick(book.id) })
+                    BookCard(book = book, onClick = { onBookClick(book.id) }, libraryStyle = true)
                 }
             }
 

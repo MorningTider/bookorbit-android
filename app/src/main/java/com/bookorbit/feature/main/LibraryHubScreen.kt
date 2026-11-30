@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.automirrored.outlined.LibraryBooks
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -37,41 +38,53 @@ fun LibraryHubScreen(
     onBookClick: (Int) -> Unit,
     onAuthorClick: (id: Int, name: String) -> Unit,
     onSeriesClick: (id: Int, name: String) -> Unit,
+    onSearch: () -> Unit = {},
 ) {
     var section by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         var expanded by
             androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
-        Box(Modifier.padding(horizontal = 12.dp, vertical = 8.dp)) {
-            androidx.compose.material3.TextButton(onClick = { expanded = true }) {
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.AutoMirrored.Outlined.LibraryBooks,
-                    null,
-                    tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                )
-                Text(
-                    stringResource(SECTIONS[section]),
-                    style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
-                    modifier = Modifier.padding(horizontal = 10.dp),
-                )
-                androidx.compose.material3.Icon(
-                    androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
-                    null,
-                )
-            }
-            androidx.compose.material3.DropdownMenu(
-                expanded = expanded,
-                onDismissRequest = { expanded = false },
-            ) {
-                SECTIONS.forEachIndexed { index, label ->
-                    androidx.compose.material3.DropdownMenuItem(
-                        text = { Text(stringResource(label)) },
-                        onClick = {
-                            section = index
-                            expanded = false
-                        },
+        androidx.compose.foundation.layout.Row(
+            Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+        ) {
+            Box(Modifier.weight(1f)) {
+                androidx.compose.material3.TextButton(onClick = { expanded = true }) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.AutoMirrored.Outlined.LibraryBooks,
+                        null,
+                        tint = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                    )
+                    Text(
+                        stringResource(SECTIONS[section]),
+                        style = androidx.compose.material3.MaterialTheme.typography.headlineSmall,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    )
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Filled.KeyboardArrowDown,
+                        null,
                     )
                 }
+                androidx.compose.material3.DropdownMenu(
+                    expanded = expanded,
+                    onDismissRequest = { expanded = false },
+                ) {
+                    SECTIONS.forEachIndexed { index, label ->
+                        androidx.compose.material3.DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                section = index
+                                expanded = false
+                            },
+                        )
+                    }
+                }
+            }
+            androidx.compose.material3.IconButton(onClick = onSearch) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Default.Search,
+                    stringResource(R.string.search_books),
+                )
             }
         }
         Box(Modifier.weight(1f).fillMaxSize().padding(0.dp)) {

@@ -15,17 +15,15 @@ import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import kotlinx.coroutines.launch
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,11 +37,10 @@ import androidx.paging.compose.collectAsLazyPagingItems
 import com.bookorbit.R
 import com.bookorbit.feature.library.filters.countActiveFilters
 import com.bookorbit.ui.components.BookGrid
+import kotlinx.coroutines.launch
 
 @Composable
-fun LibrariesScreen(
-    onBookClick: (Int) -> Unit,
-    vm: LibrariesViewModel = hiltViewModel()) {
+fun LibrariesScreen(onBookClick: (Int) -> Unit, vm: LibrariesViewModel = hiltViewModel()) {
     val libraries by vm.libraries.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val selectedId by vm.selectedId.collectAsStateWithLifecycle()
@@ -61,19 +58,19 @@ fun LibrariesScreen(
     val selected = libraries.firstOrNull { it.id == selectedId }
     var pickerOpen by remember { mutableStateOf(false) }
     var sheetOpen by remember { mutableStateOf(false) }
+    var sortOpen by remember { mutableStateOf(false) }
     val activeFilterCount = countActiveFilters(filters)
 
     Column(modifier = Modifier.fillMaxSize()) {
         Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(enabled = libraries.size > 1) { pickerOpen = true },
+                modifier =
+                    Modifier.weight(1f).clickable(enabled = libraries.size > 1) {
+                        pickerOpen = true
+                    },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(modifier = Modifier.weight(1f)) {
@@ -91,7 +88,9 @@ fun LibrariesScreen(
                     }
                 }
                 if (libraries.size > 1) {
-                    Icon(Icons.Filled.ArrowDropDown, contentDescription = stringResource(R.string.choose_library),
+                    Icon(
+                        Icons.Filled.ArrowDropDown,
+                        contentDescription = stringResource(R.string.choose_library),
                     )
                 }
                 DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
@@ -107,47 +106,89 @@ fun LibrariesScreen(
                 }
             }
 
+            androidx.compose.foundation.layout.Box {
+                androidx.compose.material3.TextButton(
+                    onClick = { sortOpen = true },
+                    enabled = selectedId != null,
+                ) {
+                    Text(
+                        (if (sort.dir == "asc") "↑ " else "↓ ") +
+                            stringResource(
+                                com.bookorbit.feature.library.filters.SORT_OPTIONS.firstOrNull {
+                                        it.first == sort.field
+                                    }
+                                    ?.second ?: R.string.sort_title
+                            )
+                    )
+                }
+                DropdownMenu(expanded = sortOpen, onDismissRequest = { sortOpen = false }) {
+                    com.bookorbit.feature.library.filters.SORT_OPTIONS.forEach { (field, label) ->
+                        DropdownMenuItem(
+                            text = { Text(stringResource(label)) },
+                            onClick = {
+                                vm.applyFilters(
+                                    filters,
+                                    if (field == sort.field)
+                                        sort.copy(dir = if (sort.dir == "asc") "desc" else "asc")
+                                    else sort.copy(field = field),
+                                )
+                                sortOpen = false
+                            },
+                        )
+                    }
+                }
+            }
             IconButton(onClick = { sheetOpen = true }, enabled = selectedId != null) {
-                BadgedBox(badge = { if (activeFilterCount > 0) Badge { Text("$activeFilterCount") } }) {
-                    Icon(Icons.Filled.FilterList, contentDescription = stringResource(R.string.filter_and_sort),
+                BadgedBox(
+                    badge = { if (activeFilterCount > 0) Badge { Text("$activeFilterCount") } }
+                ) {
+                    Icon(
+                        Icons.Filled.FilterList,
+                        contentDescription = stringResource(R.string.filter_and_sort),
                     )
                 }
             }
         }
-        HorizontalDivider()
 
         when (status) {
-            LibrariesViewModel.Status.ERROR -> Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(stringResource(R.string.couldn_t_load_your_libraries), color = MaterialTheme.colorScheme.error,
+            LibrariesViewModel.Status.ERROR ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringResource(R.string.couldn_t_load_your_libraries),
+                        color = MaterialTheme.colorScheme.error,
                     )
-                Text(
-                    stringResource(R.string.check_your_connection_books_you),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(top = 8.dp),
+                    Text(
+                        stringResource(R.string.check_your_connection_books_you),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                    Button(onClick = vm::loadLibraries, modifier = Modifier.padding(top = 12.dp)) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
+            LibrariesViewModel.Status.EMPTY ->
+                Column(
+                    modifier = Modifier.fillMaxSize().padding(32.dp),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        stringResource(R.string.you_don_t_have_access),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            else ->
+                BookGrid(
+                    items = books,
+                    onBookClick = onBookClick,
+                    emptyText = stringResource(R.string.no_books_in_this_library),
+                    modifier = Modifier.fillMaxSize(),
                 )
-                Button(onClick = vm::loadLibraries, modifier = Modifier.padding(top = 12.dp)) { Text(stringResource(R.string.retry)) }
-            }
-            LibrariesViewModel.Status.EMPTY -> Column(
-                modifier = Modifier.fillMaxSize().padding(32.dp),
-                verticalArrangement = Arrangement.Center,
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Text(
-                    stringResource(R.string.you_don_t_have_access),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            else -> BookGrid(
-                items = books,
-                onBookClick = onBookClick,
-                emptyText = stringResource(R.string.no_books_in_this_library),
-                modifier = Modifier.fillMaxSize(),
-            )
         }
     }
 

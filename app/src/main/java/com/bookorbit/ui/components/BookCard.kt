@@ -49,6 +49,7 @@ fun BookCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    libraryStyle: Boolean = false,
     captionStyle: com.bookorbit.core.settings.HomeCaptionStyle? = null,
 ) {
     val imageUrls = LocalImageUrls.current
@@ -69,7 +70,8 @@ fun BookCard(
                 AsyncImage(
                     model = imageUrls.cover(book.id),
                     contentDescription = book.title,
-                    contentScale = ContentScale.Crop,
+                    contentScale = if (libraryStyle) ContentScale.Fit else ContentScale.Crop,
+                    alignment = if (libraryStyle) Alignment.BottomCenter else Alignment.Center,
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
@@ -107,6 +109,22 @@ fun BookCard(
                     )
                 }
             }
+            if (libraryStyle && book.seriesIndex != null && book.seriesIndex.isFinite()) {
+                Text(
+                    "#" +
+                        java.math.BigDecimal.valueOf(book.seriesIndex)
+                            .stripTrailingZeros()
+                            .toPlainString(),
+                    color = Color.White,
+                    style = MaterialTheme.typography.labelSmall,
+                    modifier =
+                        Modifier.align(Alignment.BottomEnd)
+                            .padding(5.dp)
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(Color.Black.copy(alpha = .6f))
+                            .padding(horizontal = 4.dp, vertical = 2.dp),
+                )
+            }
             if (!compact && primaryFormat != null) {
                 Text(
                     primaryFormat.uppercase(),
@@ -117,7 +135,10 @@ fun BookCard(
                         Modifier.align(Alignment.TopEnd)
                             .padding(6.dp)
                             .clip(RoundedCornerShape(4.dp))
-                            .background(FORMAT_COLORS[primaryFormat] ?: Accent)
+                            .background(
+                                if (libraryStyle) Color.Black.copy(alpha = .6f)
+                                else FORMAT_COLORS[primaryFormat] ?: Accent
+                            )
                             .padding(horizontal = 5.dp, vertical = 2.dp),
                 )
             }
@@ -137,7 +158,11 @@ fun BookCard(
         }
 
         Column(
-            modifier = Modifier.padding(vertical = 6.dp, horizontal = if (compact) 0.dp else 6.dp)
+            modifier =
+                Modifier.padding(
+                    vertical = 6.dp,
+                    horizontal = if (compact || libraryStyle) 0.dp else 6.dp,
+                )
         ) {
             if (
                 !compact ||
@@ -148,7 +173,7 @@ fun BookCard(
                     book.title ?: stringResource(R.string.card_unknown_title),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 2,
+                    maxLines = if (libraryStyle) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
             if (progress != null) {

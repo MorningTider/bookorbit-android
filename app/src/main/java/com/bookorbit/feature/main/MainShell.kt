@@ -336,6 +336,7 @@ fun MainShell(
                     }
                     composable(NavItem.LIBRARY.route) {
                         LibraryHubScreen(
+                            onSearch = { navigateTab(NavItem.SEARCH.route) },
                             onBookClick = onListBookClick,
                             onAuthorClick = onAuthorClick,
                             onSeriesClick = onSeriesClick,

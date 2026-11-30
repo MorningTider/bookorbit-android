@@ -57,7 +57,7 @@ BA-C01 至 BA-C50 以 [功能矩阵](CUSTOM_FEATURE_MATRIX.md) 与 [补丁索引
 
 交付平台仍为 Android。Apple Watch、CarPlay、Siri、Spotlight、Apple Intelligence、Sleep Focus 需分别列出 Android 对应能力及限制；不得在 APK 中声称运行了 Apple 平台组件。官方 Orbit Voices 与应用商店购买权益不能由现有自配音色替代后标为相同服务。涉及服务端认证或第三方服务时先验证合法可用的接口和授权，不能伪造官方应用身份。
 
-目前只有公开十张宣传截图与版本说明，未获取官方完整页面状态和操作录像。缺少参考的页面先标记待核对；这项证据缺口不能通过推测设计消除。
+iOS 参考目前为公开十张宣传截图与版本说明；Android 官方应用现已实际安装运行，按 OFFICIAL_ANDROID_REFERENCE.md 与 OFFICIAL_ANDROID_GAPS.md 逐页核对。iOS 未展示的页面仍需证据，Android 不再以缺少源码或只有宣传图为由停留在推测设计。
 
 ## 本轮工作记录
 
