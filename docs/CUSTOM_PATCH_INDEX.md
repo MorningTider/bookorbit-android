@@ -265,3 +265,5 @@ BookEmailViewModel/Sheet load visible existing recipients, require explicit sele
 ### BA-C70 — confirmed server library deletion
 
 Detail overflow requires library_delete_books/superuser, explicit title/file/reading-record irreversible confirmation, blocks repeated submission, retains dialog on failure and navigates back only after successful DELETE books with one explicit bookIds ID. Metadata writes and deletion are mutually guarded. Server remains authoritative for library access and file cleanup. Offline local removal remains its existing separate action. No production delete performed.
+
+BA-C66 layout follow-up: detail hero uses measured cover intrinsic ratio within bounded width/ratio, centered serif title, no duplicate toolbar title, read button file format, and permission-aware rating/language/genre summary. Existing custom editions, files, follow/comments and reading actions retained. DetailSummaryTest tests permission-gated rating; detail HTTP fixture now emits a known portrait cover and full-screen screenshot.

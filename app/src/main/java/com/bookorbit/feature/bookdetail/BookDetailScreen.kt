@@ -229,12 +229,7 @@ fun BookDetailScreen(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         topBar = {
             TopAppBar(
-                title = {
-                    Text(
-                        ui.book?.title ?: stringResource(R.string.detail_book_details),
-                        maxLines = 1,
-                    )
-                },
+                title = { Text("", maxLines = 1) },
                 colors =
                     androidx.compose.material3.TopAppBarDefaults.topAppBarColors(
                         containerColor = androidx.compose.ui.graphics.Color.Transparent
@@ -538,6 +533,8 @@ private fun BookDetailContent(
                 }
         }
 
+        DetailSummary(book, vm.canRate, ui.ratingUpdating, vm::setRating)
+
         if (book.linkedBooks.isNotEmpty()) {
             Column(
                 Modifier.padding(horizontal = 20.dp),
@@ -626,7 +623,9 @@ internal fun DetailHero(
     badge: com.bookorbit.core.model.SerializationBadge? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        val width = minOf(224.dp, maxWidth * .56f)
+        val width = minOf(192.dp, maxWidth * .46f)
+        var coverRatio by
+            remember(book.id) { androidx.compose.runtime.mutableFloatStateOf(4f / 3f) }
         Column(
             Modifier.fillMaxWidth()
                 .background(
@@ -646,6 +645,11 @@ internal fun DetailHero(
                     LocalImageUrls.current.cover(book.id),
                     contentDescription = book.title,
                     contentScale = ContentScale.Fit,
+                    onSuccess = { result ->
+                        val size = result.painter.intrinsicSize
+                        if (size.width > 0 && size.height > 0)
+                            coverRatio = (size.height / size.width).coerceIn(.66f, 2f)
+                    },
                     modifier =
                         Modifier.width(width)
                             .height(
@@ -655,7 +659,7 @@ internal fun DetailHero(
                                             BookFiles.ReadingTarget.None
                                 )
                                     width
-                                else width * 1.5f
+                                else width * coverRatio
                             )
                             .clip(RoundedCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -679,8 +683,9 @@ internal fun DetailHero(
             }
             Text(
                 book.title ?: stringResource(R.string.card_unknown_title),
-                style = MaterialTheme.typography.headlineSmall,
-                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineLarge,
+                fontFamily = androidx.compose.ui.text.font.FontFamily.Serif,
+                fontWeight = FontWeight.Normal,
                 textAlign = TextAlign.Center,
                 modifier = Modifier.padding(top = 12.dp),
             )
@@ -804,14 +809,22 @@ internal fun DetailReadingBar(
                         }
                     },
                 ) {
-                    Text(
-                        if (percentage > 0)
-                            stringResource(
-                                R.string.detail_continue_progress,
-                                com.bookorbit.core.model.readingPercentage(percentage),
-                            )
-                        else stringResource(R.string.read)
-                    )
+                    Icon(Icons.Filled.Book, null, Modifier.size(28.dp))
+                    Column(Modifier.padding(start = 12.dp), horizontalAlignment = Alignment.Start) {
+                        Text(
+                            if (percentage > 0)
+                                stringResource(
+                                    R.string.detail_continue_progress,
+                                    com.bookorbit.core.model.readingPercentage(percentage),
+                                )
+                            else stringResource(R.string.read),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                        Text(
+                            file.format.orEmpty().uppercase(java.util.Locale.ROOT),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
                 }
             if (BookFiles.isAudiobook(book))
                 androidx.compose.material3.OutlinedButton(

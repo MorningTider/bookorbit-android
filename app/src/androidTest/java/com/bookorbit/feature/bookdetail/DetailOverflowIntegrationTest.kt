@@ -29,6 +29,25 @@ class DetailOverflowIntegrationTest {
     private fun runOverflow(canEdit: Boolean) {
         val context = compose.activity
         val deps = EntryPointAccessors.fromApplication(context, AutoTestDependencies::class.java)
+        val cover =
+            android.graphics.Bitmap.createBitmap(300, 400, android.graphics.Bitmap.Config.ARGB_8888)
+        val canvas = android.graphics.Canvas(cover)
+        canvas.drawColor(android.graphics.Color.rgb(103, 75, 44))
+        canvas.drawText(
+            "BookOrbit",
+            28f,
+            175f,
+            android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
+                color = android.graphics.Color.WHITE
+                textSize = 36f
+            },
+        )
+        val coverBytes =
+            java.io
+                .ByteArrayOutputStream()
+                .also { cover.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it) }
+                .toByteArray()
+        cover.recycle()
         val edits = CopyOnWriteArrayList<String>()
         val refreshes = CopyOnWriteArrayList<String>()
         val mutations = CopyOnWriteArrayList<String>()
@@ -38,6 +57,10 @@ class DetailOverflowIntegrationTest {
                     object : Dispatcher() {
                         override fun dispatch(request: RecordedRequest): MockResponse {
                             val path = request.requestUrl!!.encodedPath.removePrefix("/api/v1")
+                            if (path == "/books/94795/cover")
+                                return MockResponse()
+                                    .setHeader("Content-Type", "image/png")
+                                    .setBody(okio.Buffer().write(coverBytes))
                             if (request.method in listOf("PATCH", "PUT", "DELETE"))
                                 mutations.add(request.path.orEmpty())
                             if (path == "/books/94795/refresh-metadata") refreshes.add(path)
@@ -50,7 +73,7 @@ class DetailOverflowIntegrationTest {
                                     path == "/books/94795" ||
                                         path == "/books/94795/refresh-metadata" ||
                                         path == "/books/94795/metadata" ->
-                                        """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Overflow fixture","files":[{"id":94796,"format":"epub","role":"primary","filename":"Fixture.epub"}]}"""
+                                        """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Overflow fixture","language":"zh","genres":["History","Fiction","Biography"],"authors":[{"id":1,"name":"Fixture author"}],"files":[{"id":94796,"format":"epub","role":"primary","filename":"Fixture.epub"}]}"""
                                     path == "/collections" -> "[]"
                                     path.endsWith("/annotations") ||
                                         path.endsWith("/recommendations") ||
@@ -106,6 +129,21 @@ class DetailOverflowIntegrationTest {
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("Overflow fixture").fetchSemanticsNodes().isNotEmpty()
             }
+            compose.waitForIdle()
+            val screenshot =
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                    .uiAutomation
+                    .takeScreenshot()
+            val screenshotFile =
+                java.io.File(
+                    context.getExternalFilesDir(null),
+                    "android-reference-work/detail-main.png",
+                )
+            screenshotFile.parentFile!!.mkdirs()
+            screenshotFile.outputStream().use {
+                screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            screenshot.recycle()
             menu(R.string.reading_status)
             compose.onNodeWithText(context.getString(R.string.status_unread)).assertExists()
             androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()

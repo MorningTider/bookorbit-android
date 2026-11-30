@@ -971,4 +971,6 @@
     <string name="detail_delete_book">Delete from server</string>
     <string name="detail_delete_book_confirm">Permanently delete “%1$s” and its files from the server library? Reading records will also be removed. This cannot be undone.</string>
     <string name="detail_delete_book_failed">Deletion failed. Some server files may already have been removed. Check the server before retrying.</string>
+    <string name="detail_tap_to_rate">Tap to rate</string>
+    <string name="detail_more_genres">+%1$d more</string>
 </resources>
