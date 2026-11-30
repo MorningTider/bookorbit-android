@@ -944,4 +944,7 @@
     <string name="detail_share_link">Share book link</string>
     <string name="detail_open_web">Open web details</string>
     <string name="detail_no_browser">No browser is available.</string>
+    <string name="detail_refresh_metadata">Refresh metadata</string>
+    <string name="detail_refresh_metadata_confirm">Refresh metadata from the configured providers? Unlocked fields may change.</string>
+    <string name="detail_metadata_failed">Could not refresh metadata. Try again.</string>
 </resources>

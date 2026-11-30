@@ -249,3 +249,7 @@ BA-C52 follow-up: optional author in request discovery state/UI/stream query, in
 ### BA-C66 — native book detail overflow entry
 
 BookDetailScreen top overflow reuses status/download/collections and exposes share-link/open-web actions. ImageUrls.bookWebUrl preserves server prefix/port while stripping userinfo/query/fragment. Primary read bar and custom detail tabs/editions/comments/follow retained. BookWebLinkTest covers link privacy/prefix; native overflow click acceptance pending. Does not replace native edit/refresh/delete requirements with web entry.
+
+### BA-C67 — confirmed native metadata refresh
+
+ApiService refresh-metadata POST, repository adapter, BookDetailViewModel permission/owner/in-flight guard and reload, detail menu confirmation/progress/failure state. Server permission and library editor/lock policy remain authoritative. DetailOverflowIntegrationTest checks hidden unauthorized action, cancellation zero calls and one confirmed call using isolated server. Native edit/delete/email remain separate outstanding actions.

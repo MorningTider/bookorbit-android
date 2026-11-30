@@ -23,10 +23,14 @@ import org.junit.Test
 class DetailOverflowIntegrationTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
-    @Test
-    fun overflowOpensExistingSheetsWithoutWritingOnDismiss() {
+    @Test fun overflowOpensExistingSheetsWithoutWritingOnDismiss() = runOverflow(false)
+
+    @Test fun metadataRefreshRequiresPermissionAndConfirmation() = runOverflow(true)
+
+    private fun runOverflow(canEdit: Boolean) {
         val context = compose.activity
         val deps = EntryPointAccessors.fromApplication(context, AutoTestDependencies::class.java)
+        val refreshes = CopyOnWriteArrayList<String>()
         val mutations = CopyOnWriteArrayList<String>()
         val server =
             MockWebServer().apply {
@@ -36,9 +40,11 @@ class DetailOverflowIntegrationTest {
                             val path = request.requestUrl!!.encodedPath.removePrefix("/api/v1")
                             if (request.method in listOf("PATCH", "PUT", "DELETE"))
                                 mutations.add(request.path.orEmpty())
+                            if (path == "/books/94795/refresh-metadata") refreshes.add(path)
                             val body =
                                 when {
-                                    path == "/books/94795" ->
+                                    path == "/books/94795" ||
+                                        path == "/books/94795/refresh-metadata" ->
                                         """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Overflow fixture","files":[{"id":94796,"format":"epub","role":"primary","filename":"Fixture.epub"}]}"""
                                     path == "/collections" -> "[]"
                                     path.endsWith("/annotations") ||
@@ -64,7 +70,17 @@ class DetailOverflowIntegrationTest {
         try {
             compose.runOnIdle {
                 deps.session().setServerUrl(url)
-                deps.session().signIn("fixture", AuthUser(94794, "overflow-fixture"))
+                deps
+                    .session()
+                    .signIn(
+                        "fixture",
+                        AuthUser(
+                            94794,
+                            "overflow-fixture",
+                            permissions =
+                                if (canEdit) listOf("library_edit_metadata") else emptyList(),
+                        ),
+                    )
             }
             val vm =
                 BookDetailViewModel(
@@ -98,6 +114,27 @@ class DetailOverflowIntegrationTest {
                 .assertIsDisplayed()
             Espresso.pressBackUnconditionally()
             assertTrue(mutations.isEmpty())
+            if (canEdit) {
+                menu(R.string.detail_refresh_metadata)
+                compose.onNodeWithText(context.getString(R.string.cancel)).performClick()
+                assertTrue(refreshes.isEmpty())
+                menu(R.string.detail_refresh_metadata)
+                compose
+                    .onAllNodesWithText(context.getString(R.string.detail_refresh_metadata))
+                    .onLast()
+                    .performClick()
+                compose.waitUntil(10000) { refreshes.size == 1 }
+                assertEquals(1, refreshes.size)
+            } else {
+                compose
+                    .onNodeWithContentDescription(context.getString(R.string.detail_more_actions))
+                    .performClick()
+                compose
+                    .onNodeWithText(context.getString(R.string.detail_refresh_metadata))
+                    .assertDoesNotExist()
+                Espresso.pressBackUnconditionally()
+                assertTrue(refreshes.isEmpty())
+            }
         } finally {
             compose.runOnIdle { deps.session().signOut() }
             server.shutdown()

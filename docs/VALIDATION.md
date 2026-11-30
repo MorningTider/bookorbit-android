@@ -500,3 +500,9 @@ Added status/download/collections to top overflow plus share-link and web-detail
 ## 2026-11-30 detail overflow native interaction
 
 DetailOverflowIntegrationTest passed in real Hilt MainActivity host against local HTTP (/tmp/bookorbit-detail-overflow-native.log): open status, download-selection and collections from actual top menu, dismiss each and assert no PATCH/PUT/DELETE. App/test build passed (/tmp/bookorbit-detail-overflow-native-build.log). Initial ordinary ComponentActivity fixture failed because preserved comments entry requires Hilt; changed test host rather than removing comments. Collection title duplicated underlying button; constrained assertion to visible modal title and reran whole flow. New menu sharing/web external intents, management actions and full visual acceptance remain open.
+
+## 2026-11-30 confirmed metadata refresh
+
+Added ordinary books/{id}/refresh-metadata POST with permission-gated menu, explicit unlocked-fields confirmation, in-flight guard, owner checks and detail reload/error display. Server still enforces library editor and metadata locks. Full build/JVM passed (/tmp/bookorbit-metadata-refresh-checks.log), F-Droid JVM and both Lint passed (/tmp/bookorbit-metadata-refresh-final.log), 952 locale checks passed. Initial compile needed missing progress component import, fixed before passing checks.
+
+Two DetailOverflowIntegrationTest cases passed (/tmp/bookorbit-metadata-refresh-native.log): regular user no refresh entry/no request, authorized user cancel no request then confirm exactly one POST; original menu dismissals remain nonmutating. All local HTTP fixtures. Provider-driven actual field changes and failure/retry remain pending; production metadata was not refreshed. Native edit/delete/email remain open.

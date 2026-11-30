@@ -943,4 +943,7 @@
     <string name="detail_share_link">分享图书链接</string>
     <string name="detail_open_web">打开网页详情</string>
     <string name="detail_no_browser">没有可用的浏览器。</string>
+    <string name="detail_refresh_metadata">刷新元数据</string>
+    <string name="detail_refresh_metadata_confirm">从已配置的来源刷新元数据？未锁定字段可能发生变化。</string>
+    <string name="detail_metadata_failed">无法刷新元数据，请重试。</string>
 </resources>

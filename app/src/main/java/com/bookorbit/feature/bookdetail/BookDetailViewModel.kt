@@ -27,7 +27,7 @@ constructor(
     savedStateHandle: SavedStateHandle,
     private val repo: BookDetailRepository,
     private val downloads: DownloadsRepository,
-    session: SessionManager,
+    private val session: SessionManager,
     private val upNext: com.bookorbit.feature.player.UpNextRepository? = null,
 ) : ViewModel() {
 
@@ -39,6 +39,8 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     data class UiState(
+        val metadataRefreshing: Boolean = false,
+        val metadataError: Boolean = false,
         val loading: Boolean = true,
         val error: Boolean = false,
         val book: BookDetail? = null,
@@ -97,6 +99,31 @@ constructor(
 
     init {
         load()
+    }
+
+    fun refreshMetadata() {
+        val user = session.currentUser ?: return
+        if (
+            !(user.isSuperuser || EDIT_METADATA_PERMISSION in user.permissions) ||
+                _ui.value.metadataRefreshing
+        )
+            return
+        val owner = session.serverUrl to user.id
+        _ui.update { it.copy(metadataRefreshing = true, metadataError = false) }
+        viewModelScope.launch {
+            try {
+                repo.refreshMetadata(bookId)
+                if (owner == (session.serverUrl to session.currentUser?.id)) {
+                    _ui.update { it.copy(metadataRefreshing = false) }
+                    load()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (owner == (session.serverUrl to session.currentUser?.id))
+                    _ui.update { it.copy(metadataRefreshing = false, metadataError = true) }
+            }
+        }
     }
 
     fun load() {

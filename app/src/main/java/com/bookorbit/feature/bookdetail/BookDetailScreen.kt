@@ -39,6 +39,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -106,6 +107,7 @@ fun BookDetailScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refreshReadingState()
     }
+    var refreshConfirmation by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var statusSheet by remember { mutableStateOf(false) }
     var collectionSheet by remember { mutableStateOf(false) }
@@ -140,6 +142,29 @@ fun BookDetailScreen(
                 { downloadOptions = false },
             )
         }
+
+    if (refreshConfirmation)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { refreshConfirmation = false },
+            title = { Text(stringResource(R.string.detail_refresh_metadata)) },
+            text = { Text(stringResource(R.string.detail_refresh_metadata_confirm)) },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = {
+                        refreshConfirmation = false
+                        vm.refreshMetadata()
+                    },
+                    enabled = !ui.metadataRefreshing,
+                ) {
+                    Text(stringResource(R.string.detail_refresh_metadata))
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(onClick = { refreshConfirmation = false }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -191,6 +216,17 @@ fun BookDetailScreen(
                                         collectionSheet = true
                                     },
                                 )
+                                if (vm.canRate)
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.detail_refresh_metadata))
+                                        },
+                                        onClick = {
+                                            menu = false
+                                            refreshConfirmation = true
+                                        },
+                                        enabled = !ui.metadataRefreshing,
+                                    )
                                 if (url != null) {
                                     androidx.compose.material3.DropdownMenuItem(
                                         text = { Text(stringResource(R.string.detail_share_link)) },
@@ -343,6 +379,13 @@ private fun BookDetailContent(
     val download by vm.downloadState.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        if (ui.metadataRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (ui.metadataError)
+            Text(
+                stringResource(R.string.detail_metadata_failed),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(16.dp),
+            )
         DetailHero(
             book,
             onAuthorClick = onAuthorClick,

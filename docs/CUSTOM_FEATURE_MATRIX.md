@@ -175,3 +175,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C65 | Home shelf drag handles sharing persistent order setting | Dual JVM/Lint, Full build and 3 native tests in normal/320dp large type passed |
 
 | BA-C66 | Detail overflow with existing actions, safe share link and web details | Dual JVM/Lint, Full build and 3 original detail tests passed; new overflow/native management acceptance pending |
+
+| BA-C67 | Native metadata refresh confirmation and progress/error state | Dual JVM/Lint and two native permission/confirmation tests passed; provider changes/error recovery pending |

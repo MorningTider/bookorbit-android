@@ -309,6 +309,9 @@ interface ApiService {
 
     @GET("books/{id}") suspend fun getBookDetail(@Path("id") id: Int): BookDetail
 
+    @POST("books/{id}/refresh-metadata")
+    suspend fun refreshBookMetadata(@Path("id") id: Int): BookDetail
+
     @PATCH("books/{id}/status")
     suspend fun setReadStatus(@Path("id") id: Int, @Body body: SetReadStatusRequest): UserBookStatus
 
