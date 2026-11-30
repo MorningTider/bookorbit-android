@@ -84,12 +84,25 @@ interface ApiService {
         @Query("page") page: Int,
         @Query("limit") limit: Int,
         @Query("q") query: String? = null,
+        @Query("view") view: String? = null,
+        @Query("mediaKind") mediaKind: String? = null,
     ): com.bookorbit.feature.requests.BookRequestPage
 
     @POST("book-requests")
     suspend fun submitBookRequest(
         @Body body: com.bookorbit.feature.requests.SubmitBookRequest
     ): com.bookorbit.feature.requests.BookRequestResult
+
+    @GET("book-requests/{id}")
+    suspend fun bookRequest(@Path("id") id: Int): com.bookorbit.feature.requests.BookRequestItem
+
+    @POST("book-requests/{id}/dismiss")
+    suspend fun hideBookRequest(@Path("id") id: Int): com.bookorbit.feature.requests.BookRequestItem
+
+    @POST("book-requests/{id}/restore")
+    suspend fun restoreBookRequest(
+        @Path("id") id: Int
+    ): com.bookorbit.feature.requests.BookRequestItem
 
     @POST("book-requests/{id}/cancel")
     suspend fun cancelBookRequest(

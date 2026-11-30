@@ -32,6 +32,7 @@ fun BookRequestsScreen(
     var finding by rememberSaveable { mutableStateOf(true) }
     var create by rememberSaveable { mutableStateOf(false) }
     var cancel by remember { mutableStateOf<BookRequestItem?>(null) }
+    var details by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
     val focus = LocalFocusManager.current
     LaunchedEffect(state.submitted, state.failure) {
@@ -161,10 +162,18 @@ fun BookRequestsScreen(
                         Text(stringResource(R.string.search))
                     }
                 }
+                item { RequestListFilters(state.view, state.medium, !state.busy, vm::filters) }
                 if (state.items.isEmpty() && !state.loading && state.failure == null)
                     item { Text(stringResource(R.string.requests_empty)) }
                 items(state.items, key = { it.id }) { request ->
-                    RequestCard(request, user, state.busy, onBookClick, { cancel = request })
+                    RequestCard(
+                        request,
+                        user,
+                        state.busy,
+                        onBookClick,
+                        { cancel = request },
+                        { details = request.id },
+                    )
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
@@ -191,6 +200,19 @@ fun BookRequestsScreen(
                 }
             }
         }
+    }
+    details?.let { id ->
+        RequestDetailsSheet(
+            id,
+            user,
+            { details = null },
+            { vm.load(state.page) },
+            onBookClick,
+            { request ->
+                details = null
+                cancel = request
+            },
+        )
     }
     cancel?.let { request ->
         AlertDialog(
@@ -301,6 +323,7 @@ private fun RequestCard(
     busy: Boolean,
     onBookClick: (Int) -> Unit,
     onCancel: () -> Unit,
+    onDetails: () -> Unit,
 ) {
     OutlinedCard(Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -347,6 +370,13 @@ private fun RequestCard(
                         Text(stringResource(R.string.requests_open_book))
                     }
                 }
+            TextButton(
+                onDetails,
+                enabled = !busy,
+                modifier = Modifier.testTag("request-details-open-${request.id}"),
+            ) {
+                Text(stringResource(R.string.requests_details))
+            }
             if (request.canCancel(user))
                 TextButton(onClick = onCancel, enabled = !busy) {
                     Text(stringResource(R.string.requests_cancel_title))

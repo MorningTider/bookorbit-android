@@ -29,7 +29,23 @@ data class BookRequestItem(
     val fulfillerUserId: Int? = null,
     val download: BookRequestDownload? = null,
     val createdAt: String = "",
+    val updatedAt: String = "",
+    val decidedAt: String? = null,
+    val decidedByName: String? = null,
+    val requesterName: String = "",
+    val isbn13: String? = null,
+    val isbn10: String? = null,
+    val language: String? = null,
+    val providerKey: String? = null,
+    val providerId: String? = null,
+    val preferredFormats: List<String> = emptyList(),
+    val dismissed: Boolean = false,
 ) {
+    fun canHide(user: AuthUser) =
+        user.canUseRequests() &&
+            !dismissed &&
+            status in setOf("rejected", "cancelled", "available", "failed")
+
     fun canCancel(user: AuthUser): Boolean {
         val canDrive =
             user.id == userId ||
@@ -87,4 +103,19 @@ internal fun validRequestIsbn(value: String): Boolean {
             isbn.mapIndexed { i, c -> (if (c == 'X') 10 else c - '0') * (10 - i) }.sum() % 11 == 0
         else -> false
     }
+}
+
+enum class RequestListView(val wire: String?) {
+    ALL(null),
+    NEEDS_ACTION("needs_action"),
+    IN_PROGRESS("in_progress"),
+    FINISHED("finished"),
+    CLOSED("closed"),
+    HIDDEN("hidden"),
+}
+
+enum class RequestMedium(val wire: String?) {
+    ALL(null),
+    EBOOK("ebook"),
+    AUDIOBOOK("audiobook"),
 }

@@ -175,3 +175,11 @@
 - RequestDiscoveryViewModel/Models/Content：来源配置、条件变更取消与清空、20项一次性馆藏核对、未知/已有馆藏/已关注提示及来源身份选择。
 - BookRequestsViewModel/Models：保留版本身份及多作者；身份字段人工修改时解除来源，备注保留；换账号清理旧查询和草稿。保持API白名单。
 - RequestDiscoveryTest/IntegrationTest：流协议、上限、身份、批量契约、失败未知、迟到与跨账号、原生选书到申请的真实请求。
+
+
+### BA-C52 筛选与详情补充
+
+- ApiService/BookRequestModels/BookRequestsViewModel：服务端view与mediaKind筛选、有界分页、条件切换和申请成功后筛选复位。
+- RequestListFilters：横向虚拟化筛选项，支持窄屏与大字体；BookRequestsScreen按需打开详情。
+- RequestDetailsViewModel/Sheet：新鲜单记录读取、可见范围与终态判断、个人隐藏/恢复、状态冲突清除旧操作、关闭/账号变化清理迟到响应。个人隐藏不调用取消或图书删除。
+- RequestDetailsTest/IntegrationTest：契约、权限、筛选竞态、隐藏/恢复生命周期和完整原生交互；证据见VALIDATION.md。

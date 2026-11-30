@@ -66,6 +66,8 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
         val total: Int = 0,
         val page: Int = 1,
         val query: String = "",
+        val view: RequestListView = RequestListView.ALL,
+        val medium: RequestMedium = RequestMedium.ALL,
         val loading: Boolean = false,
         val busy: Boolean = false,
         val failure: RequestFailure? = null,
@@ -90,6 +92,14 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
 
     fun query(value: String) {
         _ui.update { it.copy(query = value.take(200)) }
+    }
+
+    fun filters(view: RequestListView, medium: RequestMedium) {
+        if (_ui.value.busy) return
+        _ui.update {
+            it.copy(view = view, medium = medium, items = emptyList(), total = 0, page = 1)
+        }
+        load()
     }
 
     fun draft(value: RequestDraft) {
@@ -151,13 +161,21 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
         }
         dataOwner = account
         val version = ++generation
-        val query = _ui.value.query.trim()
+        val filters = _ui.value
+        val query = filters.query.trim()
         loadJob?.cancel()
         _ui.update { it.copy(loading = true, failure = null) }
         loadJob =
             viewModelScope.launch {
                 try {
-                    val result = api.bookRequests(page, 20, query.takeIf { it.isNotEmpty() })
+                    val result =
+                        api.bookRequests(
+                            page,
+                            20,
+                            query.takeIf { it.isNotEmpty() },
+                            filters.view.wire,
+                            filters.medium.wire,
+                        )
                     if (version == generation && owner() == account)
                         _ui.update {
                             it.copy(
@@ -207,6 +225,8 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
                                 submitted = result?.subscribed,
                                 draft = if (result != null) RequestDraft() else it.draft,
                                 query = if (result != null) "" else it.query,
+                                view = if (result != null) RequestListView.ALL else it.view,
+                                medium = if (result != null) RequestMedium.ALL else it.medium,
                             )
                         }
                         load()
