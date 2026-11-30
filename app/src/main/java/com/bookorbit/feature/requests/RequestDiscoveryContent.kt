@@ -24,12 +24,21 @@ internal fun RequestDiscoveryContent(
     onBook: (Int) -> Unit,
     onMine: () -> Unit,
     onBoth: () -> Unit = {},
+    onAuthor: (String) -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         OutlinedTextField(
             state.query,
             onQuery,
             label = { Text(stringResource(R.string.requests_find_query)) },
+            singleLine = true,
+            enabled = !busy,
+            modifier = Modifier.fillMaxWidth(),
+        )
+        OutlinedTextField(
+            state.author,
+            onAuthor,
+            label = { Text(stringResource(R.string.requests_find_author)) },
             singleLine = true,
             enabled = !busy,
             modifier = Modifier.fillMaxWidth(),
@@ -67,7 +76,11 @@ internal fun RequestDiscoveryContent(
         )
         Button(
             onSearch,
-            enabled = !busy && !state.loading && state.query.isNotBlank() && state.provider != null,
+            enabled =
+                !busy &&
+                    !state.loading &&
+                    (state.query.isNotBlank() || state.author.isNotBlank()) &&
+                    state.provider != null,
         ) {
             Text(stringResource(R.string.requests_find_search))
         }

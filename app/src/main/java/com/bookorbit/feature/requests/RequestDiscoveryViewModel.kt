@@ -31,6 +31,7 @@ constructor(
         val providers: List<RequestMetadataProvider> = emptyList(),
         val provider: String? = null,
         val query: String = "",
+        val author: String = "",
         val audio: Boolean = false,
         val both: Boolean = false,
         val rows: List<DiscoveredRequest> = emptyList(),
@@ -104,6 +105,21 @@ constructor(
         }
     }
 
+    fun author(value: String) {
+        if (value.take(500) == _ui.value.author) return
+        close()
+        _ui.update {
+            it.copy(
+                author = value.take(500),
+                rows = emptyList(),
+                searched = false,
+                failed = false,
+                incomplete = false,
+                availabilityFailed = false,
+            )
+        }
+    }
+
     fun provider(key: String) {
         if (_ui.value.providers.none { it.key == key }) return
         close()
@@ -152,7 +168,11 @@ constructor(
         val state = _ui.value
         val provider = state.provider ?: return
         val account = owner() ?: return
-        if (state.query.isBlank() || session.currentUser?.canUseRequests() != true) return
+        if (
+            (state.query.isBlank() && state.author.isBlank()) ||
+                session.currentUser?.canUseRequests() != true
+        )
+            return
         close()
         val generation = version
         _ui.update {
@@ -170,7 +190,8 @@ constructor(
                 fun current() = account == owner() && generation == version
                 try {
                     for (audio in if (state.both) listOf(false, true) else listOf(state.audio)) {
-                        discovery.search(state.query, provider, audio).collect { event ->
+                        discovery.search(state.query, provider, audio, state.author).collect { event
+                            ->
                             if (current())
                                 when (event) {
                                     is RequestDiscoveryEvent.Candidate ->

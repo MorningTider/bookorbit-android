@@ -243,3 +243,5 @@ HomeCustomizeSheet exposes per-shelf drag handle with row translation feedback, 
 BA-C55 follow-up: Week style uses rolling seven-day data/weekday labels, active days, split duration/chart layout and actual annual-goal labels. Preserve date-window/overflow tests and null-data distinction. Official projected count is not provided by annual-goal DTO.
 
 BA-C52 follow-up: RequestDiscoveryViewModel/Content support combined media lookup with per-row audio identity and bounded40 total. Preserve media-aware deduplication, availability and selection. Regression RequestDiscoveryTest. Single-media compatibility retained.
+
+BA-C52 follow-up: optional author in request discovery state/UI/stream query, including author-only lookup. Preserve field-specific parameters and cancellation on edit. Extended RequestDiscoveryTest and native single/both flows verify it.

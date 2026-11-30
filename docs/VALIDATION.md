@@ -486,3 +486,9 @@ Request screen now opens Find first, then Mine and permission-gated Queue. Manua
 ## 2026-11-30 combined-media request native submission
 
 Expanded RequestDiscoveryIntegrationTest passed two cases at normal and 320dp/font1.3 (/tmp/bookorbit-request-both-native.log, /tmp/bookorbit-request-both-narrow.log): original ebook lookup and combined lookup selecting the audiobook candidate. Both streams return identical provider IDs; six availability rows preserve per-medium identity. Final POST asserted audiobook plus exact provider/edition/authors/ISBN, while original case remains ebook. Real MainActivity scrolling/form/submission against isolated HTTP only. Display restored. Full app/test builds passed (/tmp/bookorbit-request-both-native-build.log). Combined flow acceptance does not close full request management/release-selection or whole-page official visuals.
+
+## 2026-11-30 request author lookup
+
+Find now sends a separate optional author parameter, supports author-only requests without inventing title/ISBN, and clears/cancels old results on author edit. Single and combined media share the same route. Full build/JVM passed (/tmp/bookorbit-request-author-checks.log); Full/F-Droid JVM, test build and both Lint passed (/tmp/bookorbit-request-author-final.log); 945 locale resources passed. New MockWebServer unit test asserts author-only HTTP parameter shape.
+
+Two actual MainActivity submission flows passed at normal and 320dp/font1.3, asserting author input appears in every ebook/audiobook search query and selected edition identity remains intact (/tmp/bookorbit-request-author-native.log, /tmp/bookorbit-request-author-narrow.log). Display restored. No production search/submission was made. Full provider/resource-selection and visual acceptance remain open.

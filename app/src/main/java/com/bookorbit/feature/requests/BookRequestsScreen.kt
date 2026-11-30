@@ -149,6 +149,7 @@ fun BookRequestsScreen(
                                 vm.load()
                             },
                             onBoth = discovery::both,
+                            onAuthor = discovery::author,
                         )
                     }
                 else

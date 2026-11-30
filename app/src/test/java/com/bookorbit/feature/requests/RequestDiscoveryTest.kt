@@ -42,6 +42,37 @@ class RequestDiscoveryTest {
         }
 
     @Test
+    fun `author only search sends author without inventing a title or ISBN`() = runTest {
+        MockWebServer().use { server ->
+            server.enqueue(
+                MockResponse().setHeader("Content-Type", "text/event-stream").setBody("")
+            )
+            val client =
+                OkHttpClient.Builder()
+                    .addInterceptor { chain ->
+                        val url =
+                            chain
+                                .request()
+                                .url
+                                .newBuilder()
+                                .scheme("http")
+                                .host(server.hostName)
+                                .port(server.port)
+                                .build()
+                        chain.proceed(chain.request().newBuilder().url(url).build())
+                    }
+                    .build()
+            RequestDiscoveryRepository(client, NetworkModule.provideJson())
+                .search("", "catalogue", false, " Author Fixture ")
+                .toList()
+            val request = server.takeRequest()
+            assertEquals("Author Fixture", request.requestUrl!!.queryParameter("author"))
+            assertNull(request.requestUrl!!.queryParameter("title"))
+            assertNull(request.requestUrl!!.queryParameter("isbn"))
+        }
+    }
+
+    @Test
     fun `both media preserves same provider identities independently and checks correct kinds`() =
         runTest {
             val api = mockk<ApiService>()

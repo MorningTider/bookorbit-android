@@ -104,6 +104,7 @@ class RequestDiscoveryIntegrationTest {
                 compose.onAllNodesWithText("测试书目").fetchSemanticsNodes().isNotEmpty()
             }
             scroll(context.getString(R.string.requests_find_query)).performTextInput("版本测试")
+            scroll(context.getString(R.string.requests_find_author)).performTextInput("作者条件")
             if (both) scroll(context.getString(R.string.requests_media_all)).performClick()
             scroll(context.getString(R.string.requests_find_search)).performClick()
             compose.waitUntil(5000) {
@@ -150,6 +151,7 @@ class RequestDiscoveryIntegrationTest {
                     .isNotEmpty()
             }
             val body = Json.parseToJsonElement(submissions.single()).jsonObject
+            assertTrue(searches.all { it.requestUrl!!.queryParameter("author") == "作者条件" })
             assertEquals("catalogue", body["providerKey"]!!.jsonPrimitive.content)
             assertEquals("edition-1", body["providerId"]!!.jsonPrimitive.content)
             assertEquals(2, body["authors"]!!.jsonArray.size)
