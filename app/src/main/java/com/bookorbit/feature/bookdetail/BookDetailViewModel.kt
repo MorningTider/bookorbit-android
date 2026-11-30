@@ -76,6 +76,8 @@ constructor(
     private val _collections = MutableStateFlow(CollectionsState())
     val collections = _collections.asStateFlow()
 
+    val canEmail: Boolean = session.currentUser?.canEmailBooks() == true
+
     val canRate: Boolean =
         session.currentUser?.let { it.isSuperuser || EDIT_METADATA_PERMISSION in it.permissions }
             ?: false

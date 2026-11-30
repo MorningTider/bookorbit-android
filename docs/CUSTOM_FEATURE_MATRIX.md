@@ -179,3 +179,7 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C67 | Native metadata refresh confirmation and progress/error state | Dual JVM/Lint and two native permission/confirmation tests passed; provider changes/error recovery pending |
 
 | BA-C68 | Common native metadata editor with changed-only save and retained failed draft | Dual JVM/Lint and native failure/retry passed; narrow and advanced fields pending |
+
+## BA-C69 原生邮件发送入口
+
+详情菜单按 email_send 权限显示；明确选择既有收件人，支持默认格式或指定电子书文件，确认后提交，失败保留选择，成功仅显示服务端入队数。单元测试与本地 HTTP 原生交互通过；未向真实地址发送邮件，群组、提供商、模板和发送日志尚未补齐。

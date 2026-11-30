@@ -961,4 +961,10 @@
     <string name="detail_edit_metadata">编辑元数据</string>
     <string name="metadata_save_failed">无法保存修改，草稿已保留。</string>
     <string name="metadata_invalid">请检查字段长度、年份和页数。</string>
+    <string name="detail_email_book">通过邮件发送图书</string>
+    <string name="email_book_failed">无法加入发送队列，请重试。</string>
+    <string name="email_book_queued">已加入 %1$d 项邮件发送任务。</string>
+    <string name="email_book_no_recipients">服务器尚未配置收件人。</string>
+    <string name="email_book_auto_file">使用收件人的格式偏好</string>
+    <string name="email_book_send">确认发送</string>
 </resources>

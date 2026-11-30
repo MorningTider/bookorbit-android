@@ -257,3 +257,7 @@ ApiService refresh-metadata POST, repository adapter, BookDetailViewModel permis
 ### BA-C68 — native common metadata editor
 
 BookMetadataEditor edits title/subtitle/authors/description/publisher/language/year/pages/ISBN/genres/tags. Builds changed-only JSON, null/empty-list clear semantics, newline list parsing and numeric/length validation. ApiService/repo/ViewModel PATCH with permission/owner/in-flight guards; success closes/reloads, failure retains draft. Preserve unknown/unexposed metadata by never sending it. Advanced series/provider/custom fields remain pending.
+
+### BA-C69 — explicit native email book submission
+
+BookEmailViewModel/Sheet load visible existing recipients, require explicit selection and permission, select an eligible ebook file or recipient-format preference, and POST email/send. Preserve owner/generation/in-flight guards, retained selections on failure and queued-count receipt. Server acceptance is not delivery confirmation. No real messages sent by validation. Groups/providers/templates/logs and recipient management remain separate work.

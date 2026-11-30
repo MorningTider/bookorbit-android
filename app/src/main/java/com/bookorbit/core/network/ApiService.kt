@@ -81,6 +81,14 @@ interface ApiService {
     @POST("genres/{id}/books/query")
     suspend fun searchGenreBooks(@Path("id") id: Int, @Body query: BookQuery): BooksPage
 
+    @GET("email/recipients")
+    suspend fun bookEmailRecipients(): List<com.bookorbit.feature.bookdetail.BookEmailRecipient>
+
+    @POST("email/send")
+    suspend fun sendBookEmail(
+        @Body body: com.bookorbit.feature.bookdetail.SendBookEmail
+    ): com.bookorbit.feature.bookdetail.BookEmailAccepted
+
     @GET("metadata-fetch/providers")
     suspend fun requestMetadataProviders():
         List<com.bookorbit.feature.requests.RequestMetadataProvider>

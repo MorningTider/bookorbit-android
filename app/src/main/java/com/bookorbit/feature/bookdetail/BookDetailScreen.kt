@@ -107,6 +107,7 @@ fun BookDetailScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refreshReadingState()
     }
+    var emailingBook by remember { mutableStateOf(false) }
     var editingMetadata by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(ui.metadataSaved) {
         if (ui.metadataSaved) editingMetadata = false
@@ -147,6 +148,7 @@ fun BookDetailScreen(
             )
         }
 
+    if (emailingBook) ui.book?.let { BookEmailSheet(it, { emailingBook = false }) }
     if (editingMetadata)
         ui.book?.let {
             BookMetadataEditor(
@@ -252,6 +254,14 @@ fun BookDetailScreen(
                                             refreshConfirmation = true
                                         },
                                         enabled = !ui.metadataRefreshing,
+                                    )
+                                if (vm.canEmail && emailBookFiles(book).isNotEmpty())
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.detail_email_book)) },
+                                        onClick = {
+                                            menu = false
+                                            emailingBook = true
+                                        },
                                     )
                                 if (url != null) {
                                     androidx.compose.material3.DropdownMenuItem(

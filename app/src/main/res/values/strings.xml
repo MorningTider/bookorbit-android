@@ -962,4 +962,10 @@
     <string name="detail_edit_metadata">Edit metadata</string>
     <string name="metadata_save_failed">Could not save changes. Your draft is kept.</string>
     <string name="metadata_invalid">Check field lengths, year and page count.</string>
+    <string name="detail_email_book">Send book by email</string>
+    <string name="email_book_failed">Could not queue the email. Try again.</string>
+    <string name="email_book_queued">Queued %1$d email deliveries.</string>
+    <string name="email_book_no_recipients">No recipients are configured on the server.</string>
+    <string name="email_book_auto_file">Use recipient format preference</string>
+    <string name="email_book_send">Confirm send</string>
 </resources>
