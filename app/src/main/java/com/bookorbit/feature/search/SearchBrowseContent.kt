@@ -4,13 +4,25 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CollectionsBookmark
+import androidx.compose.material.icons.outlined.Done
+import androidx.compose.material.icons.outlined.Headphones
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import com.bookorbit.R
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun SearchBrowseContent(
     state: SearchBrowseViewModel.State,
@@ -22,47 +34,77 @@ internal fun SearchBrowseContent(
     onGenrePage: (Int) -> Unit = {},
 ) {
     LazyColumn(
-        Modifier.fillMaxSize(),
+        Modifier.fillMaxSize().testTag("search-browse-list"),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         if (state.selected == null && state.selectedGenre == null) {
-            item {
-                Text(
-                    stringResource(R.string.search_browse),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-            }
+            item { SearchSectionHeading(stringResource(R.string.search_browse)) }
             items(SearchBrowseKind.entries.chunked(2)) { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     row.forEach { kind ->
                         OutlinedCard(
                             onClick = { onSelect(kind, 1) },
                             modifier = Modifier.weight(1f),
+                            shape = RoundedCornerShape(20.dp),
+                            colors =
+                                CardDefaults.outlinedCardColors(
+                                    containerColor =
+                                        MaterialTheme.colorScheme.surfaceContainer.copy(
+                                            alpha = .65f
+                                        )
+                                ),
                         ) {
-                            Column(Modifier.padding(16.dp)) {
-                                Text(
-                                    stringResource(browseLabel(kind)),
-                                    style = MaterialTheme.typography.titleMedium,
-                                )
-                                state.counts[kind]?.let {
-                                    Text(stringResource(R.string.search_result_count, it))
+                            Row(
+                                Modifier.padding(12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            ) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                ) {
+                                    Icon(
+                                        when (kind) {
+                                            SearchBrowseKind.READING -> Icons.Outlined.MenuBook
+                                            SearchBrowseKind.FINISHED -> Icons.Outlined.Done
+                                            SearchBrowseKind.AUDIO -> Icons.Outlined.Headphones
+                                            SearchBrowseKind.COMICS ->
+                                                Icons.Outlined.CollectionsBookmark
+                                        },
+                                        contentDescription = null,
+                                        modifier = Modifier.padding(10.dp).size(22.dp),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        stringResource(browseLabel(kind)),
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    state.counts[kind]?.let {
+                                        Text(
+                                            stringResource(R.string.search_result_count, it),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
                                 }
                             }
                         }
                     }
                 }
             }
+            item { SearchSectionHeading(stringResource(R.string.genres)) }
             item {
-                Text(stringResource(R.string.genres), style = MaterialTheme.typography.titleLarge)
-            }
-            items(state.genres.chunked(2)) { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    row.forEach { genre ->
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    state.genres.forEach { genre ->
                         SuggestionChip(
                             onClick = { onGenre(genre) },
                             label = { Text("${genre.name} · ${genre.bookCount}") },
-                            modifier = Modifier.weight(1f),
                         )
                     }
                 }
@@ -159,3 +201,21 @@ internal fun browseLabel(kind: SearchBrowseKind) =
         SearchBrowseKind.AUDIO -> R.string.auto_audiobooks
         SearchBrowseKind.COMICS -> R.string.search_comics
     }
+
+@Composable
+private fun SearchSectionHeading(title: String) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Text(
+            title,
+            style = MaterialTheme.typography.titleMedium,
+            fontFamily = FontFamily.Serif,
+            fontStyle = FontStyle.Italic,
+            color = MaterialTheme.colorScheme.primary,
+        )
+        HorizontalDivider(Modifier.weight(1f), color = MaterialTheme.colorScheme.outlineVariant)
+    }
+}

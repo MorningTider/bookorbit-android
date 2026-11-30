@@ -217,6 +217,7 @@ fun MainShell(
         if (
             !isBookDetail &&
                 currentRoute != NavItem.LIBRARY.route &&
+                currentRoute != NavItem.SEARCH.route &&
                 (currentRoute != NavItem.HOME.route || openedFromYou)
         ) {
             TopAppBar(
