@@ -150,3 +150,6 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 
 - BA-C53：自定义睡眠分钟和后续章节结束暂停，单调计时、倍速剩余时间及虚拟化章节列表；JVM与实际Media3播放测试通过，未覆盖所有实体设备。
 - BA-C54：阅读页专属方向偏好与旋转CFI恢复；API35真实Activity重建、设置持久化、退出恢复及窄屏测试通过。无服务端变更。
+
+
+- BA-C55: configurable home current-book layouts, reading-summary layouts and shelf captions, implemented against the installed official Android reference. Automated tests do not establish complete visual parity; remaining official home content controls are listed in OFFICIAL_ANDROID_GAPS.md.

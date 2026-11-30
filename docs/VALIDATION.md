@@ -371,3 +371,12 @@ BA-C53/BA-C54：Full与F-Droid各454项JVM测试通过；双变体Lint为0错误
 Replaced the iOS floating capsule and detached search with a standard same-bar Android navigation, based on the installed official app 1.0.0 (7). User-selected routes/order remain in force; a hidden Search is no longer injected outside the configured list. Full JVM tests, Full Lint and debug builds passed. Three native tests passed on the isolated API35 development emulator (two navigation cases and home resume); two navigation tests passed at 320dp and font scale 1.3, then display settings were restored.
 
 Initial home regression on the Google Play reference emulator timed out against its local HTTP fixture while explicit proxy was enabled. The identical build passed on the existing unproxied development emulator. No production server or official app device-verification policy was changed. Evidence: /tmp/bookorbit-official-nav-checks.log, /tmp/bookorbit-official-nav-native.log, /tmp/bookorbit-official-nav-narrow.log. No formal APK was published.
+
+
+## 2026-11-30 BA-C55 home style development
+
+Four current-book layouts, three duration-summary layouts and three cover-caption settings are wired into device preferences. Full and F-Droid each passed 456 JVM tests (zero failures/errors). Both Lint runs have zero errors, 65 warnings and two informational findings. Chinese coverage/format validation passed for 916 resources.
+
+Five native tests passed on the isolated API35 development emulator: home style selection and read/read-along identity, actual home resume flow, and custom navigation. Two style tests passed at 320dp and 1.3 font scale, including all ten style choices; display overrides were restored. A screenshot review found excessive carousel height under scrolling constraints; the fixed-height viewport and bounded cover were applied, rebuilt and the same tests rerun successfully. Screenshots are component fixtures, not evidence of whole-page official parity.
+
+Evidence: /tmp/bookorbit-home-styles-checks.log, /tmp/bookorbit-home-styles-fdroid.log, /tmp/bookorbit-home-styles-native.log, /tmp/bookorbit-home-styles-narrow.log. No server SPK or formal APK was published. Official visual details, remaining home content controls and comparative frame-time measurements remain open in OFFICIAL_ANDROID_GAPS.md.

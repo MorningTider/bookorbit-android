@@ -37,6 +37,7 @@ fun DashboardScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refresh()
     }
+    val showcase = homeShowcaseEntries(ui)
     val current = ui.current.firstOrNull()
     val hero =
         current?.let {
@@ -102,10 +103,10 @@ fun DashboardScreen(
                     )
                 else -> {
                     if (hero != null)
-                        HomeHero(
-                            hero,
-                            current,
-                            onOpen = { onBookClick(hero.id) },
+                        HomeShowcase(
+                            showcase,
+                            options.heroStyle,
+                            onOpen = onBookClick,
                             onCustomize = { customize = true },
                             onResume = onResume,
                         )
@@ -115,6 +116,7 @@ fun DashboardScreen(
                     )
                         HomeFigures(
                             ui,
+                            options.figureStyle,
                             onOpen = { onShortcut(HomeShortcut.STATS) },
                             onCustomize = { customize = true },
                         )
@@ -124,6 +126,7 @@ fun DashboardScreen(
                             ui.continueReading,
                             onBookClick,
                             compact = true,
+                            captionStyle = options.captionStyle,
                         )
                     if (ui.continueListening.isNotEmpty())
                         HorizontalBookScroller(
@@ -131,6 +134,7 @@ fun DashboardScreen(
                             ui.continueListening,
                             onBookClick,
                             compact = true,
+                            captionStyle = options.captionStyle,
                         )
                     if (ui.recentlyAdded.isNotEmpty())
                         HorizontalBookScroller(
@@ -138,6 +142,7 @@ fun DashboardScreen(
                             ui.recentlyAdded,
                             onBookClick,
                             compact = true,
+                            captionStyle = options.captionStyle,
                         )
                 }
             }
@@ -145,33 +150,19 @@ fun DashboardScreen(
         }
     }
     if (customize)
-        ModalBottomSheet(onDismissRequest = { customize = false }) {
-            Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                Text(
-                    stringResource(R.string.home_customize),
-                    style = MaterialTheme.typography.titleLarge,
-                )
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.home_show_figures), modifier = Modifier.weight(1f))
-                    Switch(checked = options.figures, onCheckedChange = vm::setFigures)
-                }
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        stringResource(R.string.home_show_shortcuts),
-                        modifier = Modifier.weight(1f),
-                    )
-                    Switch(checked = options.shortcuts, onCheckedChange = vm::setShortcuts)
-                }
-                TextButton(
-                    onClick = {
-                        customize = false
-                        onOpenProfile()
-                    }
-                ) {
-                    Text(stringResource(R.string.home_account_settings))
-                }
-            }
-        }
+        HomeCustomizeSheet(
+            options = options,
+            onDismiss = { customize = false },
+            onFigures = vm::setFigures,
+            onShortcuts = vm::setShortcuts,
+            onHero = vm::setHeroStyle,
+            onFigureStyle = vm::setFigureStyle,
+            onCaption = vm::setCaptionStyle,
+            onAccount = {
+                customize = false
+                onOpenProfile()
+            },
+        )
 }
 
 @Composable

@@ -192,3 +192,8 @@
 ## BA-C54
 
 `AppSettingsStore.kt`保存设备阅读方向，`ReaderOrientationEffect.kt`控制阅读入口与退出恢复；`ReaderViewModel.progressForOpen`向重建后的EPUB传递当前定位。升级核对Activity重建、当前CFI、首次呈现门控、退出恢复方向及设置持久化。对应ReaderOrientationIntegrationTest、ReaderOrientationSettingsTest。
+
+
+## BA-C55
+
+AppSettingsStore holds backward-compatible device style defaults; DashboardViewModel combines style flows and seven-day data. HomeShowcase owns bounded carousel layout, preserving homeModes file identity. HomeCustomizeSheet owns scrollable selectors; HomeFigures owns duration charts; optional captionStyle is passed only to home shelves. Upgrade checks: stored enum fallback, custom badges, current read/read-along file IDs, duplicate entries, max 12 items, future/invalid daily rows, unavailable statistics, and narrow-screen selection. HomeModesTest and HomeStylesTest cover the core boundaries.

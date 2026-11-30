@@ -279,3 +279,10 @@ BA-C38增加后台分页的交互门控。触摸按住与原生纸张动画共�
 ### BA-C54 阅读方向与旋转位置保留
 
 2026-11-30：设备阅读设置支持跟随系统、竖屏和横屏，仅在阅读页生效，退出恢复原方向策略。原生和服务端阅读入口共用方向控制。EPUB重建使用当前CFI与精确进度，避免旋转后回到初次打开位置；偏好保存在本设备，不变更服务端DTO。
+
+
+### BA-C55 Official Android home styles
+
+2026-11-30: device preferences for Glass/Bookshelf/Fan/Orbit current-book layouts, Week/Pages/Tiles reading summaries, and None/Title/Title-and-author shelf captions. Existing shortcut/stat toggles, current file identity, read-along selection and serialization badges remain. Showcase loading/rendering is bounded to 12 unique entries; the daily-reading request remains seven days. Pages is a visual stack of duration data, not invented page-count statistics. Other catalog cards retain their previous caption defaults.
+
+This implementation is subject to visual acceptance and is not complete official home parity: library selection, section ordering and full section visibility remain tracked in OFFICIAL_ANDROID_GAPS.md.

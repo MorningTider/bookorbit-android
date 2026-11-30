@@ -10,6 +10,25 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.flow.map
 
+enum class HomeHeroStyle {
+    GLASS,
+    BOOKSHELF,
+    FAN,
+    ORBIT,
+}
+
+enum class HomeFigureStyle {
+    WEEK,
+    PAGES,
+    TILES,
+}
+
+enum class HomeCaptionStyle {
+    NONE,
+    TITLE,
+    TITLE_AUTHOR,
+}
+
 enum class ThemeMode {
     SYSTEM,
     LIGHT,
@@ -51,6 +70,41 @@ class AppSettingsStore @Inject constructor(@ApplicationContext private val conte
 
     suspend fun setAppFinish(finish: AppFinish) {
         context.appSettingsDataStore.edit { it[finishKey] = finish.name }
+    }
+
+    private val homeHeroStyleKey = stringPreferencesKey("homeHeroStyle")
+    val homeHeroStyle =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[homeHeroStyleKey]?.let { runCatching { HomeHeroStyle.valueOf(it) }.getOrNull() }
+                ?: HomeHeroStyle.ORBIT
+        }
+
+    suspend fun setHomeHeroStyle(value: HomeHeroStyle) {
+        context.appSettingsDataStore.edit { it[homeHeroStyleKey] = value.name }
+    }
+
+    private val homeFigureStyleKey = stringPreferencesKey("homeFigureStyle")
+    val homeFigureStyle =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[homeFigureStyleKey]?.let {
+                runCatching { HomeFigureStyle.valueOf(it) }.getOrNull()
+            } ?: HomeFigureStyle.WEEK
+        }
+
+    suspend fun setHomeFigureStyle(value: HomeFigureStyle) {
+        context.appSettingsDataStore.edit { it[homeFigureStyleKey] = value.name }
+    }
+
+    private val homeCaptionStyleKey = stringPreferencesKey("homeCaptionStyle")
+    val homeCaptionStyle =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[homeCaptionStyleKey]?.let {
+                runCatching { HomeCaptionStyle.valueOf(it) }.getOrNull()
+            } ?: HomeCaptionStyle.NONE
+        }
+
+    suspend fun setHomeCaptionStyle(value: HomeCaptionStyle) {
+        context.appSettingsDataStore.edit { it[homeCaptionStyleKey] = value.name }
     }
 
     private val homeShortcutsKey = booleanPreferencesKey("home_shortcuts")

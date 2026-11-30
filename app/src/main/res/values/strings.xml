@@ -896,4 +896,19 @@
     <string name="reading_orientation_system">System</string>
     <string name="reading_orientation_portrait">Portrait</string>
     <string name="reading_orientation_landscape">Landscape</string>
+    <string name="home_content">On Home</string>
+    <string name="home_styles">Styles</string>
+    <string name="home_current_style">Current book</string>
+    <string name="home_cover_captions">Under covers</string>
+    <string name="home_style_glass">Glass</string>
+    <string name="home_style_bookshelf">Bookshelf</string>
+    <string name="home_style_fan">Fan</string>
+    <string name="home_style_orbit">Orbit</string>
+    <string name="home_style_week">Week</string>
+    <string name="home_style_pages">Pages</string>
+    <string name="home_style_tiles">Tiles</string>
+    <string name="home_caption_none">None</string>
+    <string name="home_caption_title">Title</string>
+    <string name="home_caption_author">Title and author</string>
+    <string name="home_stats_unavailable">Reading statistics unavailable</string>
 </resources>

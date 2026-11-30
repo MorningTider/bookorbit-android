@@ -93,4 +93,36 @@ class HomeModesTest {
         )
         assertEquals(0L, homeWeekSeconds(listOf(UserDailyReading("2026-11-30", -5)), today))
     }
+
+    @Test
+    fun `daily bars preserve dates clamp negative values and saturate totals`() {
+        val days =
+            homeWeekDays(
+                listOf(
+                    UserDailyReading("2026-11-30", Long.MAX_VALUE),
+                    UserDailyReading("2026-11-30T10:00:00", 10),
+                    UserDailyReading("2026-12-01", -1),
+                    UserDailyReading("2026-12-02", 400),
+                    UserDailyReading("bad", 900),
+                ),
+                LocalDate.of(2026, 12, 1),
+            )
+        assertEquals(listOf(Long.MAX_VALUE, 0L, 0L, 0L, 0L, 0L, 0L), days)
+    }
+
+    @Test
+    fun `showcase is bounded deduplicated and preserves current file identity`() {
+        val ui =
+            DashboardViewModel.UiState(
+                continueReading = (1..30).map { BookCard(it, title = "Card $it", addedAt = "now") },
+                current =
+                    (1..30).map {
+                        CurrentlyReadingBook(it, readFileId = it + 100, readFileFormat = "epub")
+                    },
+            )
+        val entries = homeShowcaseEntries(ui)
+        assertEquals(12, entries.size)
+        assertEquals(12, entries.map { it.book.id }.distinct().size)
+        assertEquals(101, homeModes(entries.first().book, entries.first().current).single().fileId)
+    }
 }

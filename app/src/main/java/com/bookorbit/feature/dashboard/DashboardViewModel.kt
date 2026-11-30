@@ -5,7 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.bookorbit.core.model.*
 import com.bookorbit.core.network.ApiService
 import com.bookorbit.core.network.ReadingWidgetsRepository
-import com.bookorbit.core.settings.AppSettingsStore
+import com.bookorbit.core.settings.*
 import com.bookorbit.feature.browse.BrowseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.time.LocalDate
@@ -28,7 +28,13 @@ internal fun homeWeekSeconds(rows: List<UserDailyReading>, today: LocalDate): Lo
         .fold(0L) { sum, next -> sum + next.coerceAtMost(Long.MAX_VALUE - sum) }
 }
 
-data class HomeOptions(val shortcuts: Boolean = false, val figures: Boolean = true)
+data class HomeOptions(
+    val shortcuts: Boolean = false,
+    val figures: Boolean = true,
+    val heroStyle: HomeHeroStyle = HomeHeroStyle.ORBIT,
+    val figureStyle: HomeFigureStyle = HomeFigureStyle.WEEK,
+    val captionStyle: HomeCaptionStyle = HomeCaptionStyle.NONE,
+)
 
 @HiltViewModel
 class DashboardViewModel
@@ -49,11 +55,18 @@ constructor(
         val goal: ReadingGoalWidget? = null,
         val current: List<CurrentlyReadingBook> = emptyList(),
         val weekSeconds: Long? = null,
+        val weekDays: List<Long>? = null,
     )
 
     val options =
-        combine(settings.homeShortcuts, settings.homeFigures) { shortcuts, figures ->
-                HomeOptions(shortcuts, figures)
+        combine(
+                settings.homeShortcuts,
+                settings.homeFigures,
+                settings.homeHeroStyle,
+                settings.homeFigureStyle,
+                settings.homeCaptionStyle,
+            ) { shortcuts, figures, hero, figure, caption ->
+                HomeOptions(shortcuts, figures, hero, figure, caption)
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeOptions())
     private val _ui = MutableStateFlow(UiState())
@@ -70,6 +83,18 @@ constructor(
 
     fun setFigures(value: Boolean) {
         viewModelScope.launch { settings.setHomeFigures(value) }
+    }
+
+    fun setHeroStyle(value: HomeHeroStyle) {
+        viewModelScope.launch { settings.setHomeHeroStyle(value) }
+    }
+
+    fun setFigureStyle(value: HomeFigureStyle) {
+        viewModelScope.launch { settings.setHomeFigureStyle(value) }
+    }
+
+    fun setCaptionStyle(value: HomeCaptionStyle) {
+        viewModelScope.launch { settings.setHomeCaptionStyle(value) }
     }
 
     private suspend fun <T> optional(load: suspend () -> T): T? =
@@ -97,6 +122,7 @@ constructor(
                 val l = listening.await()
                 val a = recent.await()
                 val w = readingWidgets.await()
+                val days = weekly.await()
                 _ui.value =
                     UiState(
                         r.orEmpty(),
@@ -107,8 +133,24 @@ constructor(
                         w?.streak,
                         w?.goal,
                         w?.current.orEmpty(),
-                        weekly.await()?.let { homeWeekSeconds(it, LocalDate.now()) },
+                        days?.let { homeWeekSeconds(it, LocalDate.now()) },
+                        days?.let { homeWeekDays(it, LocalDate.now()) },
                     )
             }
+    }
+}
+
+internal fun homeWeekDays(rows: List<UserDailyReading>, today: LocalDate): List<Long> {
+    val start = today.minusDays(today.dayOfWeek.value.toLong() - 1)
+    return (0L..6L).map { offset ->
+        val date = start.plusDays(offset)
+        if (date > today) 0L
+        else
+            rows
+                .asSequence()
+                .filter { it.day.take(10) == date.toString() }
+                .fold(0L) { sum, row ->
+                    sum + row.readingSeconds.coerceIn(0L, Long.MAX_VALUE - sum)
+                }
     }
 }

@@ -49,6 +49,7 @@ fun BookCard(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     compact: Boolean = false,
+    captionStyle: com.bookorbit.core.settings.HomeCaptionStyle? = null,
 ) {
     val imageUrls = LocalImageUrls.current
     val primaryFormat = BookFiles.badgeFormat(book.files)
@@ -138,7 +139,11 @@ fun BookCard(
         Column(
             modifier = Modifier.padding(vertical = 6.dp, horizontal = if (compact) 0.dp else 6.dp)
         ) {
-            if (!compact)
+            if (
+                !compact ||
+                    (captionStyle != null &&
+                        captionStyle != com.bookorbit.core.settings.HomeCaptionStyle.NONE)
+            )
                 Text(
                     book.title ?: stringResource(R.string.card_unknown_title),
                     style = MaterialTheme.typography.labelMedium,
@@ -156,7 +161,11 @@ fun BookCard(
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (!compact && book.authors.isNotEmpty()) {
+            if (
+                (!compact ||
+                    captionStyle == com.bookorbit.core.settings.HomeCaptionStyle.TITLE_AUTHOR) &&
+                    book.authors.isNotEmpty()
+            ) {
                 Text(
                     book.authors.joinToString(", "),
                     style = MaterialTheme.typography.labelSmall,

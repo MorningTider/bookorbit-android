@@ -113,3 +113,8 @@ BA-C52 已接入普通服务端 API：独立入口、本人请求分页筛选、
 ## 2026-11-30 新增开发验证
 
 BA-C53睡眠定时与BA-C54阅读方向已通过自动验证，详见VALIDATION.md。它们不等同于官方全部页面对照完成。官方Android实际商店截图已取得，底部导航为标准五项导航，与此前iOS浮动导航实现存在差异，需要依据Android实机继续调整。
+
+
+## Runtime reference correction
+
+The installed official Android app exposes substantially more layouts and interaction states than the public screenshots covered. OFFICIAL_ANDROID_GAPS.md is the current Android gap inventory. Existing feature names and automated test counts must not be interpreted as complete official parity. BA-C55 implements home style options while full visual acceptance, other home controls and performance comparisons remain open.

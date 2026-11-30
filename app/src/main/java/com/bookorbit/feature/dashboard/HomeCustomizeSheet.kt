@@ -1,0 +1,167 @@
+package com.bookorbit.feature.dashboard
+
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.bookorbit.R
+import com.bookorbit.core.settings.*
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun HomeCustomizeSheet(
+    options: HomeOptions,
+    onDismiss: () -> Unit,
+    onFigures: (Boolean) -> Unit,
+    onShortcuts: (Boolean) -> Unit,
+    onHero: (HomeHeroStyle) -> Unit,
+    onFigureStyle: (HomeFigureStyle) -> Unit,
+    onCaption: (HomeCaptionStyle) -> Unit,
+    onAccount: () -> Unit,
+) {
+    var styles by remember { mutableStateOf(false) }
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(Modifier.fillMaxWidth().fillMaxHeight(.85f).padding(horizontal = 16.dp)) {
+            Text(
+                stringResource(R.string.home_customize),
+                style = MaterialTheme.typography.titleLarge,
+            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                FilterChip(
+                    !styles,
+                    { styles = false },
+                    { Text(stringResource(R.string.home_content)) },
+                )
+                FilterChip(
+                    styles,
+                    { styles = true },
+                    { Text(stringResource(R.string.home_styles)) },
+                    modifier = Modifier.testTag("home-styles"),
+                )
+            }
+            LazyColumn(
+                Modifier.weight(1f).testTag("home-style-list"),
+                contentPadding = PaddingValues(bottom = 24.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (!styles) {
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.home_show_figures), Modifier.weight(1f))
+                            Switch(options.figures, onFigures)
+                        }
+                    }
+                    item {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.home_show_shortcuts), Modifier.weight(1f))
+                            Switch(options.shortcuts, onShortcuts)
+                        }
+                    }
+                    item {
+                        TextButton(onClick = onAccount) {
+                            Text(stringResource(R.string.home_account_settings))
+                        }
+                    }
+                } else {
+                    item {
+                        Text(
+                            stringResource(R.string.home_current_style),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    item {
+                        HomeStyleChoices(
+                            HomeHeroStyle.entries,
+                            options.heroStyle,
+                            "hero",
+                            onHero,
+                        ) { style ->
+                            stringResource(
+                                when (style) {
+                                    HomeHeroStyle.GLASS -> R.string.home_style_glass
+                                    HomeHeroStyle.BOOKSHELF -> R.string.home_style_bookshelf
+                                    HomeHeroStyle.FAN -> R.string.home_style_fan
+                                    HomeHeroStyle.ORBIT -> R.string.home_style_orbit
+                                }
+                            )
+                        }
+                    }
+                    item {
+                        Text(
+                            stringResource(R.string.home_your_reading),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    item {
+                        HomeStyleChoices(
+                            HomeFigureStyle.entries,
+                            options.figureStyle,
+                            "figure",
+                            onFigureStyle,
+                        ) { style ->
+                            stringResource(
+                                when (style) {
+                                    HomeFigureStyle.WEEK -> R.string.home_style_week
+                                    HomeFigureStyle.PAGES -> R.string.home_style_pages
+                                    HomeFigureStyle.TILES -> R.string.home_style_tiles
+                                }
+                            )
+                        }
+                    }
+                    item {
+                        Text(
+                            stringResource(R.string.home_cover_captions),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
+                    }
+                    item {
+                        HomeStyleChoices(
+                            HomeCaptionStyle.entries,
+                            options.captionStyle,
+                            "caption",
+                            onCaption,
+                        ) { style ->
+                            stringResource(
+                                when (style) {
+                                    HomeCaptionStyle.NONE -> R.string.home_caption_none
+                                    HomeCaptionStyle.TITLE -> R.string.home_caption_title
+                                    HomeCaptionStyle.TITLE_AUTHOR -> R.string.home_caption_author
+                                }
+                            )
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun <T : Enum<T>> HomeStyleChoices(
+    values: List<T>,
+    selected: T,
+    tag: String,
+    onSelect: (T) -> Unit,
+    label: @Composable (T) -> String,
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        values.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                row.forEach { value ->
+                    FilterChip(
+                        selected == value,
+                        { onSelect(value) },
+                        { Text(label(value)) },
+                        modifier = Modifier.weight(1f).testTag("home-$tag-${value.name}"),
+                    )
+                }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
+        }
+    }
+}
