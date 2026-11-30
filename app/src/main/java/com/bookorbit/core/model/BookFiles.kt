@@ -120,12 +120,15 @@ object BookFiles {
     }
 
     /** Files to persist for offline use: all audio files, else the primary/first non-audio file. */
-    fun downloadableFiles(book: BookDetail): List<BookFileRef> {
-        if (isAudiobook(book)) return audioFiles(book)
-        val primary = book.files.firstOrNull { it.role == "primary" && isOpenableEbook(it.format) }
+    fun downloadableFiles(book: BookDetail): List<BookFileRef> = downloadableFiles(book.files)
+
+    fun downloadableFiles(files: List<BookFileRef>): List<BookFileRef> {
+        val audio = files.filter { it.format?.lowercase() in AUDIO_FORMATS }
+        if (audio.isNotEmpty()) return audio
+        val primary = files.firstOrNull { it.role == "primary" && isOpenableEbook(it.format) }
         if (primary != null) return listOf(primary)
-        val audioIds = audioFiles(book).map { it.id }.toSet()
-        return book.files
+        val audioIds = audio.map { it.id }.toSet()
+        return files
             .firstOrNull { it.id !in audioIds && isOpenableEbook(it.format) }
             ?.let { listOf(it) } ?: emptyList()
     }

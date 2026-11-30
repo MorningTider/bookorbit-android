@@ -107,6 +107,9 @@ fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltVie
                 )
             }
         }
+        if (suggestions.busy) LinearProgressIndicator(Modifier.fillMaxWidth())
+        if (suggestions.failed && downloads.itemCount > 0)
+            TextButton(onClick = vm::refreshSuggestions) { Text(stringResource(R.string.retry)) }
         if (downloads.itemCount == 0) {
             LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
                 item {
@@ -160,15 +163,24 @@ fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltVie
                                 book.authors.joinToString(", "),
                                 style = MaterialTheme.typography.bodySmall,
                             )
+                            val selectedFiles =
+                                com.bookorbit.core.model.BookFiles.downloadableFiles(book.files)
                             val known =
-                                book.files.isNotEmpty() && book.files.all { it.sizeBytes != null }
+                                selectedFiles.isNotEmpty() &&
+                                    selectedFiles.all { it.sizeBytes != null && it.sizeBytes >= 0 }
                             Text(
                                 if (known)
                                     stringResource(
                                         R.string.download_estimated_size,
                                         android.text.format.Formatter.formatFileSize(
                                             androidx.compose.ui.platform.LocalContext.current,
-                                            book.files.sumOf { it.sizeBytes?.coerceAtLeast(0) ?: 0 },
+                                            selectedFiles.fold(0L) { total, file ->
+                                                total +
+                                                    (file.sizeBytes ?: 0).coerceIn(
+                                                        0,
+                                                        Long.MAX_VALUE - total,
+                                                    )
+                                            },
                                         ),
                                     )
                                 else stringResource(R.string.download_size_unknown),
