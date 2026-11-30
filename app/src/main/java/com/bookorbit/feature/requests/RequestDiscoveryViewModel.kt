@@ -16,6 +16,7 @@ import kotlinx.coroutines.launch
 data class DiscoveredRequest(
     val candidate: RequestCandidate,
     val availability: RequestAvailability? = null,
+    val audio: Boolean = false,
 )
 
 @HiltViewModel
@@ -31,6 +32,7 @@ constructor(
         val provider: String? = null,
         val query: String = "",
         val audio: Boolean = false,
+        val both: Boolean = false,
         val rows: List<DiscoveredRequest> = emptyList(),
         val loading: Boolean = false,
         val searched: Boolean = false,
@@ -122,6 +124,21 @@ constructor(
         _ui.update {
             it.copy(
                 audio = value,
+                both = false,
+                rows = emptyList(),
+                searched = false,
+                failed = false,
+                incomplete = false,
+                availabilityFailed = false,
+            )
+        }
+    }
+
+    fun both() {
+        close()
+        _ui.update {
+            it.copy(
+                both = true,
                 rows = emptyList(),
                 searched = false,
                 failed = false,
@@ -152,24 +169,34 @@ constructor(
             viewModelScope.launch {
                 fun current() = account == owner() && generation == version
                 try {
-                    discovery.search(state.query, provider, state.audio).collect { event ->
-                        if (current())
-                            when (event) {
-                                is RequestDiscoveryEvent.Candidate ->
-                                    _ui.update { old ->
-                                        if (
-                                            old.rows.size >= 20 ||
-                                                old.rows.any { it.candidate.key == event.value.key }
-                                        )
-                                            old
-                                        else
-                                            old.copy(
-                                                rows = old.rows + DiscoveredRequest(event.value)
+                    for (audio in if (state.both) listOf(false, true) else listOf(state.audio)) {
+                        discovery.search(state.query, provider, audio).collect { event ->
+                            if (current())
+                                when (event) {
+                                    is RequestDiscoveryEvent.Candidate ->
+                                        _ui.update { old ->
+                                            if (
+                                                old.rows.size >= (if (state.both) 40 else 20) ||
+                                                    old.rows.any {
+                                                        it.audio == audio &&
+                                                            it.candidate.key == event.value.key
+                                                    }
                                             )
-                                    }
-                                RequestDiscoveryEvent.ProviderIncomplete ->
-                                    _ui.update { it.copy(incomplete = true) }
-                            }
+                                                old
+                                            else
+                                                old.copy(
+                                                    rows =
+                                                        old.rows +
+                                                            DiscoveredRequest(
+                                                                event.value,
+                                                                audio = audio,
+                                                            )
+                                                )
+                                        }
+                                    RequestDiscoveryEvent.ProviderIncomplete ->
+                                        _ui.update { it.copy(incomplete = true) }
+                                }
+                        }
                     }
                     if (current()) {
                         val rows = _ui.value.rows
@@ -178,7 +205,7 @@ constructor(
                                 val availability =
                                     api.checkRequestAvailability(
                                         CheckRequestAvailability(
-                                            rows.map { it.candidate.availability(state.audio) }
+                                            rows.map { it.candidate.availability(it.audio) }
                                         )
                                     )
                                 if (availability.size != rows.size)

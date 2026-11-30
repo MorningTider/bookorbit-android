@@ -241,3 +241,5 @@ AuthSettings retains raw dashboardConfig; ApiService users/me/settings PATCH; Ho
 HomeCustomizeSheet exposes per-shelf drag handle with row translation feedback, measured row/gap drop targeting and bounded destination; invokes existing persistent moveShelf path. Up/down controls retained. HomeStylesTest now executes a real handle swipe and verifies resulting order in addition to visibility/button controls. Drag auto-scroll and full visual matching remain separate acceptance items.
 
 BA-C55 follow-up: Week style uses rolling seven-day data/weekday labels, active days, split duration/chart layout and actual annual-goal labels. Preserve date-window/overflow tests and null-data distinction. Official projected count is not provided by annual-goal DTO.
+
+BA-C52 follow-up: RequestDiscoveryViewModel/Content support combined media lookup with per-row audio identity and bounded40 total. Preserve media-aware deduplication, availability and selection. Regression RequestDiscoveryTest. Single-media compatibility retained.

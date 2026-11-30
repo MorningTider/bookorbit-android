@@ -42,6 +42,43 @@ class RequestDiscoveryTest {
         }
 
     @Test
+    fun `both media preserves same provider identities independently and checks correct kinds`() =
+        runTest {
+            val api = mockk<ApiService>()
+            val discovery = mockk<RequestDiscoveryRepository>()
+            coEvery { api.requestMetadataProviders() } returns
+                listOf(RequestMetadataProvider("catalogue", "Catalogue"))
+            for (audio in listOf(false, true)) every {
+                discovery.search("Book", "catalogue", audio)
+            } returns
+                flow {
+                    emit(RequestDiscoveryEvent.Candidate(candidate))
+                    emit(RequestDiscoveryEvent.Candidate(candidate))
+                }
+            coEvery { api.checkRequestAvailability(any()) } returns
+                listOf(
+                    RequestAvailability(ownedBookId = 1),
+                    RequestAvailability(existingRequestId = 2),
+                )
+            val vm = RequestDiscoveryViewModel(api, discovery, session())
+            vm.open()
+            vm.query("Book")
+            vm.both()
+            vm.search()
+            assertEquals(listOf(false, true), vm.ui.value.rows.map { it.audio })
+            coVerify {
+                api.checkRequestAvailability(
+                    match { it.items.map { row -> row.mediaKind } == listOf("ebook", "audiobook") }
+                )
+            }
+            assertEquals(1, vm.ui.value.rows[0].availability?.ownedBookId)
+            assertEquals(2, vm.ui.value.rows[1].availability?.existingRequestId)
+            vm.audio(true)
+            assertFalse(vm.ui.value.both)
+            assertTrue(vm.ui.value.rows.isEmpty())
+        }
+
+    @Test
     fun `metadata streaming frames preserve identities and explicit audio query`() = runTest {
         MockWebServer().use { server ->
             val json = NetworkModule.provideJson()

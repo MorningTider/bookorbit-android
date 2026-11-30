@@ -22,6 +22,7 @@ internal fun RequestDiscoveryContent(
     onChoose: (RequestCandidate, Boolean) -> Unit,
     onBook: (Int) -> Unit,
     onMine: () -> Unit,
+    onBoth: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(stringResource(R.string.requests_find), style = MaterialTheme.typography.titleMedium)
@@ -46,18 +47,24 @@ internal fun RequestDiscoveryContent(
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                !state.audio,
+                !state.audio && !state.both,
                 { onAudio(false) },
                 label = { Text(stringResource(R.string.requests_ebook)) },
                 enabled = !busy,
             )
             FilterChip(
-                state.audio,
+                state.audio && !state.both,
                 { onAudio(true) },
                 label = { Text(stringResource(R.string.requests_audio)) },
                 enabled = !busy,
             )
         }
+        FilterChip(
+            state.both,
+            onBoth,
+            label = { Text(stringResource(R.string.requests_media_all)) },
+            enabled = !busy,
+        )
         Button(
             onSearch,
             enabled = !busy && !state.loading && state.query.isNotBlank() && state.provider != null,
@@ -90,6 +97,13 @@ internal fun RequestDiscoveryContent(
             OutlinedCard(Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(row.candidate.title, style = MaterialTheme.typography.titleMedium)
+                    if (state.both)
+                        Text(
+                            stringResource(
+                                if (row.audio) R.string.requests_audio else R.string.requests_ebook
+                            ),
+                            style = MaterialTheme.typography.labelMedium,
+                        )
                     if (row.candidate.authors.isNotEmpty())
                         Text(row.candidate.authors.joinToString(", "))
                     listOfNotNull(
@@ -124,7 +138,7 @@ internal fun RequestDiscoveryContent(
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         TextButton(
-                            { onChoose(row.candidate, state.audio) },
+                            { onChoose(row.candidate, row.audio) },
                             enabled = !busy && !state.loading,
                         ) {
                             Text(stringResource(R.string.requests_find_choose))
