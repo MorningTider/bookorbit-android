@@ -478,3 +478,7 @@ Same-signature replacement installed successfully on isolated emulator-5556 and 
 ## 2026-11-30 combined request media lookup
 
 Discovery can query both ebook and audiobook streams (one configured provider, max20 each; max40 rows, below availability batch max50). Rows retain media identity independently even when provider IDs coincide; availability payload uses each row's kind and choose keeps that kind. Switching to one medium clears combined results. Full build/JVM passed (/tmp/bookorbit-request-both-checks.log); Full/F-Droid JVM and both Lint passed (/tmp/bookorbit-request-both-final.log). New regression proves cross-media identities, per-media duplicate removal, availability alignment and switch cleanup. Combined native selection/submission and official Find/Mine/Queue layout remain pending.
+
+## 2026-11-30 request page tab order
+
+Request screen now opens Find first, then Mine and permission-gated Queue. Manual form remains in Find; duplicate inner Find heading removed. Full JVM/app/test build passed (/tmp/bookorbit-request-tabs-checks.log); F-Droid JVM and dual Lint passed (/tmp/bookorbit-request-tabs-final.log). Four real MainActivity tests passed covering manual submit/cancel/pagination, provider identity lookup/submission, personal details/filtering and queue approval confirmation (/tmp/bookorbit-request-tabs-native.log). Tests explicitly select Mine rather than relying on former default. Combined-media native submission and complete visual comparison remain pending.

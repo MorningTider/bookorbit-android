@@ -90,6 +90,7 @@ class BookRequestsIntegrationTest {
                 .onNodeWithText(context.getString(R.string.requests_navigation))
                 .performScrollTo()
                 .performClick()
+            compose.onNodeWithText(context.getString(R.string.requests_mine)).performClick()
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("待审批测试").fetchSemanticsNodes().isNotEmpty()
             }
@@ -130,7 +131,7 @@ class BookRequestsIntegrationTest {
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }
-            compose.onNodeWithText(context.getString(R.string.requests_new)).performClick()
+            compose.onNodeWithText(context.getString(R.string.requests_find)).performClick()
             scrollTo(R.string.requests_title).performTextInput("新书测试")
             scrollTo(R.string.requests_submit).performClick()
             compose.waitUntil(10000) { submitted.size == 1 }

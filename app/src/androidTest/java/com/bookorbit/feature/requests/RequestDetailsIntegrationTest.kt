@@ -111,6 +111,7 @@ class RequestDetailsIntegrationTest {
                 .onNodeWithText(context.getString(R.string.requests_navigation))
                 .performScrollTo()
                 .performClick()
+            compose.onNodeWithText(context.getString(R.string.requests_mine)).performClick()
             filter("view", "FINISHED")
             filter("medium", "AUDIOBOOK")
             compose.waitUntil(10000) {

@@ -94,7 +94,7 @@ class RequestDiscoveryIntegrationTest {
                 .onNodeWithText(context.getString(R.string.requests_navigation))
                 .performScrollTo()
                 .performClick()
-            compose.onNodeWithText(context.getString(R.string.requests_new)).performClick()
+            compose.onNodeWithText(context.getString(R.string.requests_find)).performClick()
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("测试书目").fetchSemanticsNodes().isNotEmpty()
             }

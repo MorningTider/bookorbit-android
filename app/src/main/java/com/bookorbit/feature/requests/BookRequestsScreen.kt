@@ -32,7 +32,7 @@ fun BookRequestsScreen(
     var finding by rememberSaveable { mutableStateOf(true) }
     var decision by remember { mutableStateOf<Pair<BookRequestItem, Boolean>?>(null) }
     var decisionNote by rememberSaveable { mutableStateOf("") }
-    var create by rememberSaveable { mutableStateOf(false) }
+    var create by rememberSaveable { mutableStateOf(true) }
     var cancel by remember { mutableStateOf<BookRequestItem?>(null) }
     var details by rememberSaveable { mutableStateOf<Int?>(null) }
     val listState = rememberLazyListState()
@@ -55,7 +55,16 @@ fun BookRequestsScreen(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = if (create) 1 else if (state.queue) 2 else 0) {
+        PrimaryTabRow(selectedTabIndex = if (create) 0 else if (state.queue) 2 else 1) {
+            Tab(
+                selected = create,
+                onClick = {
+                    vm.queue(false)
+                    create = true
+                    finding = true
+                },
+                text = { Text(stringResource(R.string.requests_find)) },
+            )
             Tab(
                 selected = !create && !state.queue,
                 onClick = {
@@ -63,11 +72,6 @@ fun BookRequestsScreen(
                     vm.queue(false)
                 },
                 text = { Text(stringResource(R.string.requests_mine)) },
-            )
-            Tab(
-                selected = create,
-                onClick = { create = true },
-                text = { Text(stringResource(R.string.requests_new)) },
             )
             if (user.canManageRequests())
                 Tab(

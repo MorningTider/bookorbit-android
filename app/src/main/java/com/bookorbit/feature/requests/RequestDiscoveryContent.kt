@@ -25,7 +25,6 @@ internal fun RequestDiscoveryContent(
     onBoth: () -> Unit = {},
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Text(stringResource(R.string.requests_find), style = MaterialTheme.typography.titleMedium)
         OutlinedTextField(
             state.query,
             onQuery,
