@@ -302,7 +302,12 @@ fun ReaderScreen(
             opened = true
             withContext(Dispatchers.IO) {
                 controller.open(
-                    openParamsFor(resolved.ref, resolved.format, resolved.initial, ui.settings)
+                    openParamsFor(
+                            resolved.ref,
+                            resolved.format,
+                            vm.progressForOpen(resolved.initial),
+                            ui.settings,
+                        )
                         .copy(
                             fontFaces = ui.fontFaces,
                             title = resolved.textTitle ?: ui.title.orEmpty(),

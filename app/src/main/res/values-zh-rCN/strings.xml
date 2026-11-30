@@ -885,4 +885,14 @@
     <string name="requests_detail_language">语言</string>
     <string name="requests_detail_note">申请备注</string>
     <string name="requests_detail_network">暂时无法读取或更新此请求，请刷新详情核对最新状态。</string>
+    <string name="sleep_custom_minutes">自定义分钟数</string>
+    <string name="sleep_custom_range">1–720 分钟，按实际经过时间计时，不受播放速度影响。</string>
+    <string name="sleep_apply_custom">设置定时停止</string>
+    <string name="sleep_choose_chapter">在指定章节结束后停止</string>
+    <string name="sleep_target_chapter">将在“%1$s”结束后停止</string>
+    <string name="settings_reading_orientation">阅读方向</string>
+    <string name="settings_reading_orientation_desc">适用于原生和网页阅读器，退出阅读后恢复原来的方向。</string>
+    <string name="reading_orientation_system">跟随系统</string>
+    <string name="reading_orientation_portrait">竖屏</string>
+    <string name="reading_orientation_landscape">横屏</string>
 </resources>

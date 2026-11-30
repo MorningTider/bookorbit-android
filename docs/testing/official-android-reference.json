@@ -1,0 +1,79 @@
+{
+  "checked": "2026-11-30",
+  "package": "app.bookorbit.reader",
+  "listing": "https://play.google.com/store/apps/details?id=app.bookorbit.reader",
+  "images": [
+    {
+      "file": "android-01.img",
+      "url": "https://play-lh.googleusercontent.com/OmT6f1Z2RZdEaNHChGfyQL_aPMzm2kUqGP7tlji6_v0xTm0fjyIkd8gPKkl59JPmKxyrsCqqj4sWlf4LQ7jn=w1600",
+      "sha256": "e2fa73634a0acd92e2cd4257fbaa0f5bdca36ab0a75234cdbf898602b84beb79",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "首页"
+    },
+    {
+      "file": "android-02.img",
+      "url": "https://play-lh.googleusercontent.com/7kCZToP8vgNfeTMyze-U_v7IK5R6DjiL1wp4KBnOMYF4ITW8zWl9z-ATUWPdh6o15HJ71HfzdgsSL1sxL-D-zg=w1600",
+      "sha256": "66f0245f984cc41514adfc23e1a9588bc94a8a589887d9fb7861796dcd239c2f",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "书库"
+    },
+    {
+      "file": "android-03.img",
+      "url": "https://play-lh.googleusercontent.com/GdNB-aufyEXk4zM_M6PpjOHRPvGbnF1m72VK0rYRR1DoLnP0PYAwK3arofJo9ykAcOmCqWRLGpIcyj2H5_Ec=w1600",
+      "sha256": "41fdc8e4cf365c1233530fed9b606d923eb90825f135c4a9355e883fb831fd40",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "有声书播放器"
+    },
+    {
+      "file": "android-04.img",
+      "url": "https://play-lh.googleusercontent.com/_txw4-vpyW9LMe4_i6LQAaj_EZZ1cVfo3EwszJZf8aQuFyJEktxoQhwhqOH5eGFcsMdPqJvKzfZVDF6wGSlOFQ=w1600",
+      "sha256": "9dd796dbd5569a136114a9dbb34f644bcc77459e1d4b688f7a5cc7294acafdac",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "阅读器"
+    },
+    {
+      "file": "android-05.img",
+      "url": "https://play-lh.googleusercontent.com/nwreg2ogCC0j5ejBkiSD6GFBLVN_o0wKw3f1-9hjPD51IsCjgVDS0y4NRnLsi5UgnkFzRhoWwneJmU5Nj_m1keQ=w1600",
+      "sha256": "0b7ba039a5c0869c53dc1aa991f08a0ba9da0294bf0fce70c375339192fea516",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "同步听读"
+    },
+    {
+      "file": "android-06.img",
+      "url": "https://play-lh.googleusercontent.com/bSgdrSC_uXERVHXYJVwGFhEqw2t4XG_Y6iADXJsRssvTJ6__gFSZiZS5viNej41gFi2pKf1dHv5r3f9nq3f_=w1600",
+      "sha256": "f27f3287d251d233829178fb15b14f7b3a412189d290ef1aa80099f25cab02c7",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "阅读活动"
+    },
+    {
+      "file": "android-07.img",
+      "url": "https://play-lh.googleusercontent.com/VVo6vnNhJofF1Kf3VvlZ4NWnFuOjIqu9s_lbCOM2iMVgpp8qiGnGn8cRg2dXuqXnk4bHZ5CJp_lKnDIcjpDtPR8=w1600",
+      "sha256": "c1617f359bdda3fb3118036747b061b5b2b1f59b9444af9191a2881627914967",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "外观设置"
+    },
+    {
+      "file": "android-08.img",
+      "url": "https://play-lh.googleusercontent.com/93sOUhQnMwa1xXM0L4tHLXVgsKKab0EpWS33EFjIYxx5-Pj8h-pRYAJ487L-NTscnkA05WgS9nUTMvzLRFyV=w1600",
+      "sha256": "a093495737647402f568c4dfc445a1c68508c67f25701b669002370e64fb8584",
+      "width": 1080,
+      "height": 1920,
+      "format": "PNG",
+      "page": "笔记本"
+    }
+  ]
+}

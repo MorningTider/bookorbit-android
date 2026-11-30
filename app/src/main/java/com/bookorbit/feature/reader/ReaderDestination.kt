@@ -43,6 +43,7 @@ fun ReaderDestination(
     var useApp by rememberSaveable { mutableStateOf(false) }
     val prefs = preferences ?: return
     ImmersiveReaderEffect(prefs.fullscreen)
+    ReaderOrientationEffect(prefs.orientation)
     if (prefs.readerInterface == ReaderInterface.SERVER_WEB && !useApp && !vm.readAlongRequested) {
         ServerReaderScreen(kind, vm, onBack = onBack, onOpenApp = { useApp = true })
     } else {

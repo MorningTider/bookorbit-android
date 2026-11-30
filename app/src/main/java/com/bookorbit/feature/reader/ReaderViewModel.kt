@@ -333,6 +333,9 @@ constructor(
         _ui.update { it.copy(elapsedSeconds = elapsed, remainingSeconds = remaining) }
     }
 
+    fun progressForOpen(initial: InitialProgress): InitialProgress =
+        currentCfi?.let { InitialProgress(it, _ui.value.precisePercentage / 100.0) } ?: initial
+
     fun onRelocate(
         cfi: String?,
         fraction: Double?,

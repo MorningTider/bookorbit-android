@@ -21,6 +21,12 @@ enum class SeriesViewMode {
     GRID,
 }
 
+enum class ReadingOrientation {
+    SYSTEM,
+    PORTRAIT,
+    LANDSCAPE,
+}
+
 enum class ReaderInterface {
     APP,
     SERVER_WEB,
@@ -68,6 +74,17 @@ class AppSettingsStore @Inject constructor(@ApplicationContext private val conte
     private val navItemsKey = stringPreferencesKey("nav_items")
     private val readerInterfaceKey = stringPreferencesKey("reader_interface")
     private val readingFullscreenKey = booleanPreferencesKey("reading_fullscreen")
+    private val readingOrientationKey = stringPreferencesKey("reading_orientation")
+    val readingOrientation =
+        context.appSettingsDataStore.data.map { prefs ->
+            prefs[readingOrientationKey]?.let {
+                runCatching { ReadingOrientation.valueOf(it) }.getOrNull()
+            } ?: ReadingOrientation.SYSTEM
+        }
+
+    suspend fun setReadingOrientation(value: ReadingOrientation) {
+        context.appSettingsDataStore.edit { it[readingOrientationKey] = value.name }
+    }
 
     val readerInterface =
         context.appSettingsDataStore.data.map { prefs ->

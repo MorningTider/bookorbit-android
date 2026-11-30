@@ -77,6 +77,7 @@ constructor(
         val skipForwardSeconds: Int = DEFAULT_SKIP_FORWARD,
         val sleepTimerRemainingSec: Long? = null,
         val sleepTimerEndOfChapter: Boolean = false,
+        val sleepTimerChapterTitle: String? = null,
         val isCasting: Boolean = false,
         val castDeviceName: String? = null,
         /**
@@ -112,9 +113,7 @@ constructor(
      * Wall-clock deadline for a duration-based sleep timer; null when off or in end-of-chapter
      * mode.
      */
-    private var sleepTimerEndAtMs: Long? = null
-    private var sleepTimerEndOfChapter = false
-    private var sleepChapterEndSec: Double? = null
+    private val sleepTimer = SleepTimer()
 
     private val listener =
         object : Player.Listener {
@@ -241,7 +240,7 @@ constructor(
     private fun advanceBook() {
         val current = _state.value.currentBook ?: return
         val generation = loadGeneration.get()
-        if (advancingBook || sleepTimerEndAtMs != null || sleepTimerEndOfChapter) return
+        if (advancingBook || sleepTimer.active) return
         advancingBook = true
         scope.launch {
             try {
@@ -475,54 +474,69 @@ constructor(
             _state.update { it.copy(skipForwardSeconds = value) }
         }
 
-    /** Arms a countdown that pauses playback after [minutes] of wall-clock time. */
     fun setSleepTimer(minutes: Int) {
-        sleepTimerEndOfChapter = false
-        sleepTimerEndAtMs = System.currentTimeMillis() + minutes * 60_000L
+        if (
+            _state.value.currentBook == null ||
+                !sleepTimer.minutes(minutes, android.os.SystemClock.elapsedRealtime())
+        )
+            return
         _state.update {
-            it.copy(sleepTimerRemainingSec = minutes * 60L, sleepTimerEndOfChapter = false)
+            it.copy(
+                sleepTimerRemainingSec = minutes * 60L,
+                sleepTimerEndOfChapter = false,
+                sleepTimerChapterTitle = null,
+            )
         }
     }
 
-    /** Arms a countdown that pauses playback when the current chapter ends. */
     fun setSleepTimerEndOfChapter() {
         val state = _state.value
-        val index = PlaybackQueue.currentChapterIndex(state.chapters, state.positionSec)
-        sleepChapterEndSec = state.chapters.getOrNull(index + 1)?.startSec ?: state.totalDurationSec
-        sleepTimerEndOfChapter = true
-        sleepTimerEndAtMs = null
-        _state.update { it.copy(sleepTimerEndOfChapter = true) }
+        setSleepTimerEndAtChapter(
+            PlaybackQueue.currentChapterIndex(state.chapters, state.positionSec)
+        )
+    }
+
+    fun setSleepTimerEndAtChapter(index: Int) {
+        val state = _state.value
+        if (
+            state.currentBook == null ||
+                !sleepTimer.chapter(
+                    index,
+                    state.chapters,
+                    state.totalDurationSec,
+                    state.positionSec,
+                )
+        )
+            return
+        _state.update {
+            it.copy(sleepTimerEndOfChapter = true, sleepTimerChapterTitle = sleepTimer.chapterTitle)
+        }
         tickSleepTimer()
     }
 
     fun cancelSleepTimer() {
-        sleepTimerEndAtMs = null
-        sleepTimerEndOfChapter = false
-        _state.update { it.copy(sleepTimerRemainingSec = null, sleepTimerEndOfChapter = false) }
+        sleepTimer.cancel()
+        _state.update {
+            it.copy(
+                sleepTimerRemainingSec = null,
+                sleepTimerEndOfChapter = false,
+                sleepTimerChapterTitle = null,
+            )
+        }
     }
 
-    /**
-     * Recomputes the remaining time and pauses playback once it lapses. Driven by the poller tick.
-     */
     private fun tickSleepTimer() {
-        val endAt = sleepTimerEndAtMs
-        if (endAt == null && !sleepTimerEndOfChapter) return
-
-        val remainingSec =
-            if (sleepTimerEndOfChapter) {
-                val s = _state.value
-                val chapterEnd = sleepChapterEndSec ?: s.totalDurationSec
-                (chapterEnd - s.positionSec).toLong().coerceAtLeast(0)
-            } else {
-                ((endAt!! - System.currentTimeMillis()) / 1000).coerceAtLeast(0)
-            }
-
-        _state.update { it.copy(sleepTimerRemainingSec = remainingSec) }
-        if (remainingSec <= 0) {
+        val state = _state.value
+        val remaining =
+            sleepTimer.remaining(
+                state.positionSec,
+                state.speed,
+                android.os.SystemClock.elapsedRealtime(),
+            ) ?: return
+        _state.update { it.copy(sleepTimerRemainingSec = remaining) }
+        if (remaining == 0L) {
             controller?.pause()
-            sleepTimerEndAtMs = null
-            sleepTimerEndOfChapter = false
-            _state.update { it.copy(sleepTimerRemainingSec = null, sleepTimerEndOfChapter = false) }
+            cancelSleepTimer()
         }
     }
 

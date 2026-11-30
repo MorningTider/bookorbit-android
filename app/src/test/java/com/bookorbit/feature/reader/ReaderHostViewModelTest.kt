@@ -19,24 +19,37 @@ import org.junit.Test
 
 class ReaderHostViewModelTest {
     @get:Rule val mainDispatcherRule = MainDispatcherRule()
-    private val session = mockk<SessionManager> {
-        every { currentUser } returns AuthUser(1, "reader")
-    }
+    private val session =
+        mockk<SessionManager> { every { currentUser } returns AuthUser(1, "reader") }
     private val refresher = mockk<TokenRefresher>()
-    private val settings = mockk<AppSettingsStore> {
-        every { readerInterface } returns flowOf(ReaderInterface.APP)
-        every { readingFullscreen } returns flowOf(true)
-    }
-    private fun vm() = ReaderHostViewModel(
-        SavedStateHandle(mapOf("id" to 12)), settings, mockk(), mockk(), session, refresher, Json,
-    )
+    private val settings =
+        mockk<AppSettingsStore> {
+            every { readerInterface } returns flowOf(ReaderInterface.APP)
+            every { readingFullscreen } returns flowOf(true)
+            every { readingOrientation } returns
+                flowOf(com.bookorbit.core.settings.ReadingOrientation.SYSTEM)
+        }
+
+    private fun vm() =
+        ReaderHostViewModel(
+            SavedStateHandle(mapOf("id" to 12)),
+            settings,
+            mockk(),
+            mockk(),
+            session,
+            refresher,
+            Json,
+        )
 
     @Test
     fun `web refresh uses the same native refresh coordinator and returns only access token`() {
         every { session.serverUrl } returns "https://books.example"
         every { session.accessToken } returns "old"
         every { refresher.refreshIfNeeded("old") } returns "fresh"
-        assertEquals("{\"accessToken\":\"fresh\"}", vm().refreshResponse(ServerReaderPolicy("https://books.example", 12, 34), "old"))
+        assertEquals(
+            "{\"accessToken\":\"fresh\"}",
+            vm().refreshResponse(ServerReaderPolicy("https://books.example", 12, 34), "old"),
+        )
         verify(exactly = 1) { refresher.refreshIfNeeded("old") }
     }
 

@@ -886,4 +886,14 @@
     <string name="requests_detail_language">Language</string>
     <string name="requests_detail_note">Request note</string>
     <string name="requests_detail_network">Could not read or update this request. Refresh its details to check the latest state.</string>
+    <string name="sleep_custom_minutes">Custom minutes</string>
+    <string name="sleep_custom_range">1–720 minutes. Counts elapsed time independently of playback speed.</string>
+    <string name="sleep_apply_custom">Set timer</string>
+    <string name="sleep_choose_chapter">Stop after selected chapter</string>
+    <string name="sleep_target_chapter">Pausing after “%1$s”</string>
+    <string name="settings_reading_orientation">Reading orientation</string>
+    <string name="settings_reading_orientation_desc">Applies to app and web readers. Leaving the reader restores the previous orientation.</string>
+    <string name="reading_orientation_system">System</string>
+    <string name="reading_orientation_portrait">Portrait</string>
+    <string name="reading_orientation_landscape">Landscape</string>
 </resources>

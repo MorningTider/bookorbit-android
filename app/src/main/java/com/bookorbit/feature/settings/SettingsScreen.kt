@@ -48,6 +48,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
@@ -57,6 +58,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookorbit.BuildConfig
 import com.bookorbit.R
 import com.bookorbit.core.settings.ReaderInterface
+import com.bookorbit.core.settings.ReadingOrientation
 import com.bookorbit.core.settings.ThemeMode
 import com.bookorbit.feature.main.NavConfig
 import com.bookorbit.feature.main.NavItem
@@ -77,6 +79,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(onAppearance: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val readerInterface by vm.readerInterface.collectAsStateWithLifecycle()
+    val readingOrientation by vm.readingOrientation.collectAsStateWithLifecycle()
     val readingFullscreen by vm.readingFullscreen.collectAsStateWithLifecycle()
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
     val navItems by vm.navItems.collectAsStateWithLifecycle()
@@ -116,7 +119,7 @@ fun SettingsScreen(onAppearance: () -> Unit, vm: SettingsViewModel = hiltViewMod
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
         snackbarHost = { SnackbarHost(snackbarHostState) },
     ) { padding ->
-        LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
+        LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding).testTag("settings-list")) {
             item { SectionHeader(stringResource(R.string.appearance)) }
             item { AppearanceOptions(vm, onAppearance) }
             item {
@@ -201,8 +204,46 @@ fun SettingsScreen(onAppearance: () -> Unit, vm: SettingsViewModel = hiltViewMod
                     },
                 )
             }
+            item {
+                SettingsRow(
+                    title = stringResource(R.string.settings_reading_orientation),
+                    subtitle = stringResource(R.string.settings_reading_orientation_desc),
+                    trailing = {},
+                )
+                SingleChoiceSegmentedButtonRow(
+                    Modifier.fillMaxWidth().padding(horizontal = 16.dp).height(IntrinsicSize.Min)
+                ) {
+                    ReadingOrientation.entries.forEachIndexed { index, orientation ->
+                        SegmentedButton(
+                            modifier =
+                                Modifier.fillMaxHeight()
+                                    .testTag("reading-orientation-${orientation.name}"),
+                            selected = readingOrientation == orientation,
+                            onClick = { vm.setReadingOrientation(orientation) },
+                            shape =
+                                SegmentedButtonDefaults.itemShape(
+                                    index,
+                                    ReadingOrientation.entries.size,
+                                ),
+                            label = {
+                                Text(
+                                    stringResource(
+                                        when (orientation) {
+                                            ReadingOrientation.SYSTEM ->
+                                                R.string.reading_orientation_system
+                                            ReadingOrientation.PORTRAIT ->
+                                                R.string.reading_orientation_portrait
+                                            ReadingOrientation.LANDSCAPE ->
+                                                R.string.reading_orientation_landscape
+                                        }
+                                    )
+                                )
+                            },
+                        )
+                    }
+                }
+            }
             item { HorizontalDivider() }
-
             item { SectionHeader(stringResource(R.string.settings_nav_bar)) }
             item {
                 Text(

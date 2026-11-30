@@ -27,3 +27,10 @@
 ## 当前实施
 
 原生图书请求以独立入口接入普通服务端接口，先完成手动申请和本人请求处理。仍需继续元数据查找、扫描和完整请求页面核对。其余页面继续按 IOS_112_ACCEPTANCE.md 逐项验证，当前开发分支不更新正式版本号。
+
+
+## 2026-11-30 Google Play公开基准
+
+已读取[官方商店](https://play.google.com/store/apps/details?id=app.bookorbit.reader)，身份为`app.bookorbit.reader`，不是社区客户端`com.bookorbit`。取得8张1080×1920官方截图，URL与哈希见[参考清单](testing/official-android-reference.json)，原图仅供本机分析，不作为应用资产。
+
+截图覆盖首页、书库、有声播放器、阅读器、同步听读、活动、外观和笔记本。Android底部为标准五项导航，当前iOS浮动导航存在已确认差异。笔记本还有日常回顾、筛选与分组状态，现有简化页面不能视为完整对齐。截图不能验证全部菜单、错误、离线及账户状态，正准备Google Play模拟器安装官方应用继续核对。商店页面可访问不等于已成功安装。

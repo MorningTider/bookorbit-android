@@ -1,68 +1,138 @@
 package com.bookorbit.feature.player
 
-import androidx.compose.ui.res.stringResource
-import com.bookorbit.R
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Text
-import androidx.compose.runtime.Composable
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
+import com.bookorbit.R
 
 private val DURATION_PRESETS_MIN = listOf(5, 10, 15, 30, 45, 60)
 
-/** Duration presets plus "end of chapter"; picking any option (re)arms the timer, replacing whatever ran before. */
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
 @Composable
 fun SleepTimerSheet(
     remainingSec: Long?,
     endOfChapter: Boolean,
-    hasChapters: Boolean,
+    chapters: List<ResolvedChapter>,
+    positionSec: Double,
+    totalDurationSec: Double,
+    targetChapterTitle: String?,
     onSetMinutes: (Int) -> Unit,
     onSetEndOfChapter: () -> Unit,
+    onSetChapter: (Int) -> Unit,
     onCancel: () -> Unit,
     onDismiss: () -> Unit,
 ) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 24.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+    var custom by rememberSaveable { mutableStateOf("") }
+    val minutes = custom.toIntOrNull()?.takeIf { it in 1..720 }
+    val current = PlaybackQueue.currentChapterIndex(chapters, positionSec).coerceAtLeast(0)
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+    ) {
+        LazyColumn(
+            Modifier.fillMaxWidth().fillMaxHeight(.85f).imePadding().testTag("sleep-timer-list"),
+            contentPadding = PaddingValues(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(stringResource(R.string.sleep_timer), style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
-
-            if (remainingSec != null) {
-                val label = if (endOfChapter) stringResource(R.string.sleep_pausing_end_of_chapter) else stringResource(R.string.sleep_pausing_in, formatTime(remainingSec.toDouble()))
-                Text(label, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                OutlinedButton(onClick = { onCancel(); onDismiss() }) { Text(stringResource(R.string.cancel_timer)) }
+            item {
+                Text(
+                    stringResource(R.string.sleep_timer),
+                    style = MaterialTheme.typography.titleLarge,
+                )
             }
-
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                DURATION_PRESETS_MIN.forEach { minutes ->
+            if (remainingSec != null)
+                item {
+                    Text(
+                        if (endOfChapter && targetChapterTitle != null)
+                            stringResource(R.string.sleep_target_chapter, targetChapterTitle)
+                        else if (endOfChapter) stringResource(R.string.sleep_pausing_end_of_chapter)
+                        else
+                            stringResource(
+                                R.string.sleep_pausing_in,
+                                formatTime(remainingSec.toDouble()),
+                            )
+                    )
+                    OutlinedButton({
+                        onCancel()
+                        onDismiss()
+                    }) {
+                        Text(stringResource(R.string.cancel_timer))
+                    }
+                }
+            item {
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    DURATION_PRESETS_MIN.forEach { value ->
+                        FilterChip(
+                            false,
+                            {
+                                onSetMinutes(value)
+                                onDismiss()
+                            },
+                            label = { Text(stringResource(R.string.min, value)) },
+                        )
+                    }
                     FilterChip(
-                        selected = false,
-                        onClick = { onSetMinutes(minutes); onDismiss() },
-                        label = { Text(stringResource(R.string.min, minutes)) },
+                        endOfChapter,
+                        {
+                            onSetEndOfChapter()
+                            onDismiss()
+                        },
+                        enabled = chapters.isNotEmpty(),
+                        label = { Text(stringResource(R.string.end_of_chapter)) },
                     )
                 }
-                FilterChip(
-                    selected = endOfChapter,
-                    enabled = hasChapters,
-                    onClick = { onSetEndOfChapter(); onDismiss() },
-                    label = { Text(stringResource(R.string.end_of_chapter)) },
+            }
+            item {
+                OutlinedTextField(
+                    custom,
+                    { custom = it.filter { c -> c in '0'..'9' } },
+                    label = { Text(stringResource(R.string.sleep_custom_minutes)) },
+                    supportingText = { Text(stringResource(R.string.sleep_custom_range)) },
+                    singleLine = true,
+                    isError = custom.isNotEmpty() && minutes == null,
+                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                    modifier = Modifier.fillMaxWidth(),
                 )
+                Button(
+                    {
+                        minutes?.let(onSetMinutes)
+                        onDismiss()
+                    },
+                    enabled = minutes != null,
+                ) {
+                    Text(stringResource(R.string.sleep_apply_custom))
+                }
+            }
+            if (chapters.isNotEmpty()) {
+                item {
+                    Text(
+                        stringResource(R.string.sleep_choose_chapter),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                items(count = (chapters.size - current).coerceAtLeast(0), key = { it + current }) {
+                    offset ->
+                    val index = current + offset
+                    val end = chapters.getOrNull(index + 1)?.startSec ?: totalDurationSec
+                    val enabled = end.isFinite() && end > positionSec
+                    ListItem(
+                        headlineContent = { Text(chapters[index].title) },
+                        modifier =
+                            Modifier.testTag("sleep-chapter-$index").clickable(enabled = enabled) {
+                                onSetChapter(index)
+                                onDismiss()
+                            },
+                    )
+                }
             }
         }
     }

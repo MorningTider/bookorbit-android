@@ -92,6 +92,17 @@ constructor(
             true,
         )
 
+    val readingOrientation =
+        appSettings.readingOrientation.stateIn(
+            viewModelScope,
+            SharingStarted.WhileSubscribed(5_000),
+            com.bookorbit.core.settings.ReadingOrientation.SYSTEM,
+        )
+
+    fun setReadingOrientation(value: com.bookorbit.core.settings.ReadingOrientation) {
+        viewModelScope.launch { appSettings.setReadingOrientation(value) }
+    }
+
     fun setReaderInterface(value: ReaderInterface) {
         viewModelScope.launch { appSettings.setReaderInterface(value) }
     }

@@ -10,6 +10,7 @@ import com.bookorbit.core.network.ApiService
 import com.bookorbit.core.network.TokenRefresher
 import com.bookorbit.core.settings.AppSettingsStore
 import com.bookorbit.core.settings.ReaderInterface
+import com.bookorbit.core.settings.ReadingOrientation
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
@@ -17,7 +18,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
 
-data class ReadingPreferences(val readerInterface: ReaderInterface, val fullscreen: Boolean)
+data class ReadingPreferences(
+    val readerInterface: ReaderInterface,
+    val fullscreen: Boolean,
+    val orientation: ReadingOrientation = ReadingOrientation.SYSTEM,
+)
 
 @HiltViewModel
 class ReaderHostViewModel
@@ -36,8 +41,12 @@ constructor(
     private val requestedFileId = savedStateHandle.get<Int>("fileId")?.takeIf { it > 0 }
     val readAlongRequested = savedStateHandle.get<Boolean>("readAlong") == true
     val preferences =
-        combine(settings.readerInterface, settings.readingFullscreen) { mode, fullscreen ->
-                ReadingPreferences(mode, fullscreen)
+        combine(
+                settings.readerInterface,
+                settings.readingFullscreen,
+                settings.readingOrientation,
+            ) { mode, fullscreen, orientation ->
+                ReadingPreferences(mode, fullscreen, orientation)
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 

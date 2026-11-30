@@ -485,9 +485,13 @@ fun PlayerScreen(onBack: () -> Unit, vm: PlayerViewModel = hiltViewModel()) {
         SleepTimerSheet(
             remainingSec = state.sleepTimerRemainingSec,
             endOfChapter = state.sleepTimerEndOfChapter,
-            hasChapters = state.chapters.isNotEmpty(),
+            chapters = state.chapters,
+            positionSec = state.positionSec,
+            totalDurationSec = state.totalDurationSec,
+            targetChapterTitle = state.sleepTimerChapterTitle,
             onSetMinutes = { vm.setSleepTimer(it) },
             onSetEndOfChapter = { vm.setSleepTimerEndOfChapter() },
+            onSetChapter = vm::setSleepTimerEndAtChapter,
             onCancel = { vm.cancelSleepTimer() },
             onDismiss = { showSleepTimerSheet = false },
         )

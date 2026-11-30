@@ -183,3 +183,12 @@
 - RequestListFilters：横向虚拟化筛选项，支持窄屏与大字体；BookRequestsScreen按需打开详情。
 - RequestDetailsViewModel/Sheet：新鲜单记录读取、可见范围与终态判断、个人隐藏/恢复、状态冲突清除旧操作、关闭/账号变化清理迟到响应。个人隐藏不调用取消或图书删除。
 - RequestDetailsTest/IntegrationTest：契约、权限、筛选竞态、隐藏/恢复生命周期和完整原生交互；证据见VALIDATION.md。
+
+
+## BA-C53
+
+`SleepTimer.kt` 维护分钟与目标章节模式，`PlayerManager.kt` 接入单调时钟和真实播放状态，`SleepTimerSheet.kt` 提供有界输入及虚拟化章节选择。升级核对目标章节结束、倍速、取消、无效输入和定时期间禁止自动接播。对应SleepTimerTest、SleepTimerUiTest与SleepTimerPlaybackTest。
+
+## BA-C54
+
+`AppSettingsStore.kt`保存设备阅读方向，`ReaderOrientationEffect.kt`控制阅读入口与退出恢复；`ReaderViewModel.progressForOpen`向重建后的EPUB传递当前定位。升级核对Activity重建、当前CFI、首次呈现门控、退出恢复方向及设置持久化。对应ReaderOrientationIntegrationTest、ReaderOrientationSettingsTest。

@@ -69,6 +69,8 @@ constructor(
 
     fun setSleepTimerEndOfChapter() = manager.setSleepTimerEndOfChapter()
 
+    fun setSleepTimerEndAtChapter(index: Int) = manager.setSleepTimerEndAtChapter(index)
+
     fun cancelSleepTimer() = manager.cancelSleepTimer()
 
     fun stop() = manager.stop()
