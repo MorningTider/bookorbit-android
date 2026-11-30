@@ -36,42 +36,84 @@ internal fun HomeFigures(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Outlined.ShowChart, null, Modifier.size(20.dp))
-                Text(
-                    stringResource(R.string.home_your_reading),
-                    style = MaterialTheme.typography.titleMedium,
-                    modifier = Modifier.weight(1f).padding(start = 8.dp),
-                )
-                Icon(
-                    Icons.Default.ChevronRight,
-                    null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            if (style != com.bookorbit.core.settings.HomeFigureStyle.TILES) {
-                HomeWeekChart(ui.weekDays, style)
+            if (style == com.bookorbit.core.settings.HomeFigureStyle.WEEK) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(16.dp),
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Figure(
+                            ui.weekSeconds?.let {
+                                stringResource(R.string.home_week_time, it / 3600, (it % 3600) / 60)
+                            } ?: "-",
+                            stringResource(R.string.home_this_week),
+                            Modifier.fillMaxWidth(),
+                        )
+                        Text(
+                            ui.weekDays?.let {
+                                stringResource(
+                                    R.string.home_active_days,
+                                    it.count { seconds -> seconds > 0 },
+                                )
+                            } ?: stringResource(R.string.home_stats_unavailable),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                    Box(Modifier.weight(1.7f)) { HomeWeekChart(ui.weekDays, style) }
+                }
                 HorizontalDivider()
-            }
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Figure(
-                    ui.streak?.currentStreak?.toString() ?: "-",
-                    stringResource(R.string.streak),
-                    Modifier.weight(1f),
-                )
-                Figure(
-                    ui.goal?.completedBooks?.toString() ?: "-",
-                    ui.goal?.goalBooks?.let { stringResource(R.string.home_goal_of, it) }
-                        ?: stringResource(R.string.no_goal_set),
-                    Modifier.weight(1f),
-                )
-                Figure(
-                    ui.weekSeconds?.let {
-                        stringResource(R.string.home_week_time, it / 3600, (it % 3600) / 60)
-                    } ?: "-",
-                    stringResource(R.string.home_this_week),
-                    Modifier.weight(1f),
-                )
+                Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
+                    Figure(
+                        ui.streak?.currentStreak?.toString() ?: "-",
+                        stringResource(R.string.streak),
+                        Modifier.weight(1f),
+                    )
+                    Figure(
+                        ui.goal?.completedBooks?.toString() ?: "-",
+                        ui.goal?.goalBooks?.let { stringResource(R.string.home_goal_of, it) }
+                            ?: stringResource(R.string.no_goal_set),
+                        Modifier.weight(1f),
+                    )
+                }
+            } else {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Icon(Icons.Outlined.ShowChart, null, Modifier.size(20.dp))
+                    Text(
+                        stringResource(R.string.home_your_reading),
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.weight(1f).padding(start = 8.dp),
+                    )
+                    Icon(
+                        Icons.Default.ChevronRight,
+                        null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (style != com.bookorbit.core.settings.HomeFigureStyle.TILES) {
+                    HomeWeekChart(ui.weekDays, style)
+                    HorizontalDivider()
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Figure(
+                        ui.streak?.currentStreak?.toString() ?: "-",
+                        stringResource(R.string.streak),
+                        Modifier.weight(1f),
+                    )
+                    Figure(
+                        ui.goal?.completedBooks?.toString() ?: "-",
+                        ui.goal?.goalBooks?.let { stringResource(R.string.home_goal_of, it) }
+                            ?: stringResource(R.string.no_goal_set),
+                        Modifier.weight(1f),
+                    )
+                    Figure(
+                        ui.weekSeconds?.let {
+                            stringResource(R.string.home_week_time, it / 3600, (it % 3600) / 60)
+                        } ?: "-",
+                        stringResource(R.string.home_this_week),
+                        Modifier.weight(1f),
+                    )
+                }
             }
         }
     }
@@ -143,7 +185,9 @@ private fun HomeWeekChart(days: List<Long>?, style: com.bookorbit.core.settings.
                         )
                 }
                 Text(
-                    java.time.DayOfWeek.of(index + 1)
+                    java.time.LocalDate.now()
+                        .minusDays(6L - index)
+                        .dayOfWeek
                         .getDisplayName(
                             java.time.format.TextStyle.NARROW,
                             java.util.Locale.getDefault(),

@@ -17,7 +17,7 @@ import kotlinx.coroutines.flow.*
 import kotlinx.coroutines.launch
 
 internal fun homeWeekSeconds(rows: List<UserDailyReading>, today: LocalDate): Long {
-    val start = today.minusDays(today.dayOfWeek.value.toLong() - 1)
+    val start = today.minusDays(6)
     return rows
         .mapNotNull { row ->
             val date =
@@ -172,7 +172,7 @@ constructor(
 }
 
 internal fun homeWeekDays(rows: List<UserDailyReading>, today: LocalDate): List<Long> {
-    val start = today.minusDays(today.dayOfWeek.value.toLong() - 1)
+    val start = today.minusDays(6)
     return (0L..6L).map { offset ->
         val date = start.plusDays(offset)
         if (date > today) 0L

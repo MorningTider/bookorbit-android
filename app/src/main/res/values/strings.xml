@@ -938,4 +938,5 @@
     <string name="home_libraries">Home libraries</string>
     <string name="home_libraries_description">Select libraries for your home shelves. Leave all unchecked to include every accessible library.</string>
     <string name="home_drag_shelf">Drag to reorder shelf</string>
+    <string name="home_active_days">%1$d of 7 days</string>
 </resources>

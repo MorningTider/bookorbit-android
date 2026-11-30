@@ -462,3 +462,9 @@ HomeLibrariesIntegrationTest passed through real MainActivity at normal and 320d
 ## 2026-11-30 home drag ordering
 
 Added drag handles, row translation and measured drop-to-index targeting, preserving existing button controls and persistence path. Full JVM/app/test build passed (/tmp/bookorbit-home-drag-checks.log), F-Droid JVM and both Lint passed (/tmp/bookorbit-home-drag-final.log), 943 resource checks passed. Three HomeStylesTest native tests passed at normal and 320dp/font1.3, including a real swipe restoring shelf order after button move (/tmp/bookorbit-home-drag-native.log, /tmp/bookorbit-home-drag-narrow.log); display restored. Existing home style/read identity checks retained. Component interaction does not establish official whole-home visual parity or drag auto-scroll equivalence.
+
+## 2026-11-30 Week summary alignment
+
+Official runtime screenshot on Monday shows six prior days ending today. Corrected homeWeekSeconds/homeWeekDays from calendar-week truncation to trailing seven days, with matching rolling weekday labels. Week layout now places duration/active-day count next to bars and streak/actual annual goal below. Does not invent the official projected-book metric. Missing daily data remains unavailable rather than zero active days.
+
+Full JVM/app/test build passed (/tmp/bookorbit-home-week-checks.log); F-Droid JVM and both Lint passed (/tmp/bookorbit-home-week-final.log). Date-window test covers prior-week inclusion, older/future exclusion, invalid dates, negative values and saturated sums. Four HomeStylesTest tests passed normal and 320dp/font1.3, including actual active-day text/stat click and original style/drag checks (/tmp/bookorbit-home-week-native.log, /tmp/bookorbit-home-week-narrow.log). Display restored. 944 locale checks passed. Full home screenshot/performance acceptance remains open.

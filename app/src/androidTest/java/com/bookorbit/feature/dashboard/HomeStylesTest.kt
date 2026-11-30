@@ -23,6 +23,25 @@ class HomeStylesTest {
     @get:Rule val compose = createComposeRule()
 
     @Test
+    fun weekSummaryDisplaysActualActiveDaysAndOpensStatistics() {
+        var opened = false
+        val ui =
+            DashboardViewModel.UiState(
+                weekSeconds = 600,
+                weekDays = listOf(0, 120, 300, 0, 180, 0, 0),
+            )
+        compose.setContent {
+            MaterialTheme { HomeFigures(ui, HomeFigureStyle.WEEK, { opened = true }, {}) }
+        }
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        compose
+            .onNodeWithText(context.getString(R.string.home_active_days, 3))
+            .assertExists()
+            .performClick()
+        compose.runOnIdle { org.junit.Assert.assertTrue(opened) }
+    }
+
+    @Test
     fun shelfControlsChangeVisibilityAndOrder() {
         val options = mutableStateOf(HomeOptions())
         compose.setContent {

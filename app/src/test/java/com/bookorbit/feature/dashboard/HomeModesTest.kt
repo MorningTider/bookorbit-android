@@ -77,13 +77,14 @@ class HomeModesTest {
     }
 
     @Test
-    fun `weekly figures exclude last week future days and invalid dates`() {
+    fun `weekly figures include rolling seven days and exclude older future invalid dates`() {
         val today = LocalDate.of(2026, 11, 30)
         assertEquals(
-            3600L,
+            7600L,
             homeWeekSeconds(
                 listOf(
                     UserDailyReading("2026-11-29", 4000),
+                    UserDailyReading("2026-11-23", 9000),
                     UserDailyReading("2026-11-30", 3600),
                     UserDailyReading("2026-12-01", 1000),
                     UserDailyReading("bad", 1000),
@@ -107,7 +108,7 @@ class HomeModesTest {
                 ),
                 LocalDate.of(2026, 12, 1),
             )
-        assertEquals(listOf(Long.MAX_VALUE, 0L, 0L, 0L, 0L, 0L, 0L), days)
+        assertEquals(listOf(0L, 0L, 0L, 0L, 0L, Long.MAX_VALUE, 0L), days)
     }
 
     @Test
