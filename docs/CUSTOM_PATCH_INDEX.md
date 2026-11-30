@@ -245,3 +245,7 @@ BA-C55 follow-up: Week style uses rolling seven-day data/weekday labels, active 
 BA-C52 follow-up: RequestDiscoveryViewModel/Content support combined media lookup with per-row audio identity and bounded40 total. Preserve media-aware deduplication, availability and selection. Regression RequestDiscoveryTest. Single-media compatibility retained.
 
 BA-C52 follow-up: optional author in request discovery state/UI/stream query, including author-only lookup. Preserve field-specific parameters and cancellation on edit. Extended RequestDiscoveryTest and native single/both flows verify it.
+
+### BA-C66 — native book detail overflow entry
+
+BookDetailScreen top overflow reuses status/download/collections and exposes share-link/open-web actions. ImageUrls.bookWebUrl preserves server prefix/port while stripping userinfo/query/fragment. Primary read bar and custom detail tabs/editions/comments/follow retained. BookWebLinkTest covers link privacy/prefix; native overflow click acceptance pending. Does not replace native edit/refresh/delete requirements with web entry.

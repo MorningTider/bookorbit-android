@@ -14,6 +14,19 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 class ImageUrls @Inject constructor(private val session: SessionManager) {
     private fun base(): String = "${session.serverUrl.orEmpty()}/api/v1"
 
+    fun bookWebUrl(bookId: Int): String? =
+        session.serverUrl
+            ?.toHttpUrlOrNull()
+            ?.newBuilder()
+            ?.username("")
+            ?.password("")
+            ?.query(null)
+            ?.fragment(null)
+            ?.addPathSegment("books")
+            ?.addPathSegment(bookId.toString())
+            ?.build()
+            ?.toString()
+
     fun cover(bookId: Int): String = "${base()}/books/$bookId/cover"
 
     fun thumbnail(bookId: Int): String = "${base()}/books/$bookId/thumbnail"

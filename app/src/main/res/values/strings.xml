@@ -940,4 +940,8 @@
     <string name="home_drag_shelf">Drag to reorder shelf</string>
     <string name="home_active_days">%1$d of 7 days</string>
     <string name="requests_find_author">Author (optional)</string>
+    <string name="detail_more_actions">More book actions</string>
+    <string name="detail_share_link">Share book link</string>
+    <string name="detail_open_web">Open web details</string>
+    <string name="detail_no_browser">No browser is available.</string>
 </resources>

@@ -32,6 +32,7 @@ import androidx.compose.material.icons.filled.Download
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -105,6 +106,7 @@ fun BookDetailScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refreshReadingState()
     }
+    var menu by remember { mutableStateOf(false) }
     var statusSheet by remember { mutableStateOf(false) }
     var collectionSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
@@ -155,21 +157,91 @@ fun BookDetailScreen(
                     ),
                 actions = {
                     ui.book?.let { book ->
-                        androidx.compose.material3.TextButton(
-                            onClick = {
-                                openPrimaryBook(book, onRead, onReadPdf, onReadComic, onListen)
-                            }
-                        ) {
-                            Text(
-                                stringResource(
-                                    if (
-                                        BookFiles.readingTarget(book) ==
-                                            BookFiles.ReadingTarget.None
-                                    )
-                                        R.string.listen
-                                    else R.string.read
+                        val url = LocalImageUrls.current.bookWebUrl(book.id)
+                        Box {
+                            IconButton(onClick = { menu = true }) {
+                                Icon(
+                                    androidx.compose.material.icons.Icons.Default.MoreVert,
+                                    contentDescription =
+                                        stringResource(R.string.detail_more_actions),
                                 )
-                            )
+                            }
+                            androidx.compose.material3.DropdownMenu(
+                                expanded = menu,
+                                onDismissRequest = { menu = false },
+                            ) {
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.reading_status)) },
+                                    onClick = {
+                                        menu = false
+                                        statusSheet = true
+                                    },
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.download)) },
+                                    onClick = {
+                                        menu = false
+                                        downloadOptions = true
+                                    },
+                                )
+                                androidx.compose.material3.DropdownMenuItem(
+                                    text = { Text(stringResource(R.string.lib_chip_collections)) },
+                                    onClick = {
+                                        menu = false
+                                        collectionSheet = true
+                                    },
+                                )
+                                if (url != null) {
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.detail_share_link)) },
+                                        onClick = {
+                                            menu = false
+                                            context.startActivity(
+                                                android.content.Intent.createChooser(
+                                                    android.content
+                                                        .Intent(android.content.Intent.ACTION_SEND)
+                                                        .apply {
+                                                            type = "text/plain"
+                                                            putExtra(
+                                                                android.content.Intent.EXTRA_TEXT,
+                                                                url,
+                                                            )
+                                                            putExtra(
+                                                                android.content.Intent
+                                                                    .EXTRA_SUBJECT,
+                                                                book.title,
+                                                            )
+                                                        },
+                                                    null,
+                                                )
+                                            )
+                                        },
+                                    )
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = { Text(stringResource(R.string.detail_open_web)) },
+                                        onClick = {
+                                            menu = false
+                                            try {
+                                                context.startActivity(
+                                                    android.content.Intent(
+                                                        android.content.Intent.ACTION_VIEW,
+                                                        android.net.Uri.parse(url),
+                                                    )
+                                                )
+                                            } catch (_: android.content.ActivityNotFoundException) {
+                                                android.widget.Toast.makeText(
+                                                        context,
+                                                        context.getString(
+                                                            R.string.detail_no_browser
+                                                        ),
+                                                        android.widget.Toast.LENGTH_LONG,
+                                                    )
+                                                    .show()
+                                            }
+                                        },
+                                    )
+                                }
+                            }
                         }
                     }
                 },

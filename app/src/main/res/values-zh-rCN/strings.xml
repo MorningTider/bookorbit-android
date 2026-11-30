@@ -939,4 +939,8 @@
     <string name="home_drag_shelf">拖动以调整书架顺序</string>
     <string name="home_active_days">7 天中阅读了 %1$d 天</string>
     <string name="requests_find_author">作者（可选）</string>
+    <string name="detail_more_actions">更多图书操作</string>
+    <string name="detail_share_link">分享图书链接</string>
+    <string name="detail_open_web">打开网页详情</string>
+    <string name="detail_no_browser">没有可用的浏览器。</string>
 </resources>

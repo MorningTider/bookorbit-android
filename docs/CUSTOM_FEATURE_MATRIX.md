@@ -173,3 +173,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C64 | Home library selection using server dashboardConfig scope | Dual JVM/Lint and Full build passed; native settings/save-refresh pending |
 
 | BA-C65 | Home shelf drag handles sharing persistent order setting | Dual JVM/Lint, Full build and 3 native tests in normal/320dp large type passed |
+
+| BA-C66 | Detail overflow with existing actions, safe share link and web details | Dual JVM/Lint, Full build and 3 original detail tests passed; new overflow/native management acceptance pending |
