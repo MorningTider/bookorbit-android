@@ -107,6 +107,10 @@ fun BookDetailScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refreshReadingState()
     }
+    var editingMetadata by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(ui.metadataSaved) {
+        if (ui.metadataSaved) editingMetadata = false
+    }
     var refreshConfirmation by remember { mutableStateOf(false) }
     var menu by remember { mutableStateOf(false) }
     var statusSheet by remember { mutableStateOf(false) }
@@ -143,6 +147,16 @@ fun BookDetailScreen(
             )
         }
 
+    if (editingMetadata)
+        ui.book?.let {
+            BookMetadataEditor(
+                it,
+                ui.metadataRefreshing,
+                ui.metadataError,
+                { editingMetadata = false },
+                vm::saveMetadata,
+            )
+        }
     if (refreshConfirmation)
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { refreshConfirmation = false },
@@ -216,6 +230,18 @@ fun BookDetailScreen(
                                         collectionSheet = true
                                     },
                                 )
+                                if (vm.canRate)
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = {
+                                            Text(stringResource(R.string.detail_edit_metadata))
+                                        },
+                                        onClick = {
+                                            menu = false
+                                            vm.beginMetadataEdit()
+                                            editingMetadata = true
+                                        },
+                                        enabled = !ui.metadataRefreshing,
+                                    )
                                 if (vm.canRate)
                                     androidx.compose.material3.DropdownMenuItem(
                                         text = {

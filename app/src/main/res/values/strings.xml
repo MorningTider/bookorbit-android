@@ -947,4 +947,19 @@
     <string name="detail_refresh_metadata">Refresh metadata</string>
     <string name="detail_refresh_metadata_confirm">Refresh metadata from the configured providers? Unlocked fields may change.</string>
     <string name="detail_metadata_failed">Could not refresh metadata. Try again.</string>
+    <string name="metadata_title">Title</string>
+    <string name="metadata_subtitle">Subtitle</string>
+    <string name="metadata_authors">Authors (one per line)</string>
+    <string name="metadata_description">Description</string>
+    <string name="metadata_publisher">Publisher</string>
+    <string name="metadata_language">Language</string>
+    <string name="metadata_year">Publication year</string>
+    <string name="metadata_pages">Page count</string>
+    <string name="metadata_isbn10">ISBN-10</string>
+    <string name="metadata_isbn13">ISBN-13</string>
+    <string name="metadata_genres">Genres (one per line)</string>
+    <string name="metadata_tags">Tags (one per line)</string>
+    <string name="detail_edit_metadata">Edit metadata</string>
+    <string name="metadata_save_failed">Could not save changes. Your draft is kept.</string>
+    <string name="metadata_invalid">Check field lengths, year and page count.</string>
 </resources>

@@ -253,3 +253,7 @@ BookDetailScreen top overflow reuses status/download/collections and exposes sha
 ### BA-C67 — confirmed native metadata refresh
 
 ApiService refresh-metadata POST, repository adapter, BookDetailViewModel permission/owner/in-flight guard and reload, detail menu confirmation/progress/failure state. Server permission and library editor/lock policy remain authoritative. DetailOverflowIntegrationTest checks hidden unauthorized action, cancellation zero calls and one confirmed call using isolated server. Native edit/delete/email remain separate outstanding actions.
+
+### BA-C68 — native common metadata editor
+
+BookMetadataEditor edits title/subtitle/authors/description/publisher/language/year/pages/ISBN/genres/tags. Builds changed-only JSON, null/empty-list clear semantics, newline list parsing and numeric/length validation. ApiService/repo/ViewModel PATCH with permission/owner/in-flight guards; success closes/reloads, failure retains draft. Preserve unknown/unexposed metadata by never sending it. Advanced series/provider/custom fields remain pending.

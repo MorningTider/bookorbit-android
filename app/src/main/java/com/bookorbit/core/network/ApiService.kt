@@ -309,6 +309,12 @@ interface ApiService {
 
     @GET("books/{id}") suspend fun getBookDetail(@Path("id") id: Int): BookDetail
 
+    @PATCH("books/{id}/metadata")
+    suspend fun editBookMetadata(
+        @Path("id") id: Int,
+        @Body body: kotlinx.serialization.json.JsonObject,
+    ): BookDetail
+
     @POST("books/{id}/refresh-metadata")
     suspend fun refreshBookMetadata(@Path("id") id: Int): BookDetail
 

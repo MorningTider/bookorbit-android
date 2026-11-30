@@ -89,6 +89,9 @@ constructor(
 
     suspend fun readingLog(id: Int, page: Int) = api.getBookReadingLog(id, page)
 
+    suspend fun editMetadata(id: Int, body: kotlinx.serialization.json.JsonObject): BookDetail =
+        api.editBookMetadata(id, body)
+
     suspend fun refreshMetadata(id: Int): BookDetail = api.refreshBookMetadata(id)
 
     suspend fun detail(id: Int): BookDetail = api.getBookDetail(id)

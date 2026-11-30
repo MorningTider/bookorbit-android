@@ -5,7 +5,6 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.lifecycle.SavedStateHandle
-import androidx.test.espresso.Espresso
 import com.bookorbit.R
 import com.bookorbit.app.MainActivity
 import com.bookorbit.core.model.AuthUser
@@ -30,6 +29,7 @@ class DetailOverflowIntegrationTest {
     private fun runOverflow(canEdit: Boolean) {
         val context = compose.activity
         val deps = EntryPointAccessors.fromApplication(context, AutoTestDependencies::class.java)
+        val edits = CopyOnWriteArrayList<String>()
         val refreshes = CopyOnWriteArrayList<String>()
         val mutations = CopyOnWriteArrayList<String>()
         val server =
@@ -41,10 +41,15 @@ class DetailOverflowIntegrationTest {
                             if (request.method in listOf("PATCH", "PUT", "DELETE"))
                                 mutations.add(request.path.orEmpty())
                             if (path == "/books/94795/refresh-metadata") refreshes.add(path)
+                            if (path == "/books/94795/metadata") {
+                                edits.add(request.body.readUtf8())
+                                if (edits.size == 1) return MockResponse().setResponseCode(503)
+                            }
                             val body =
                                 when {
                                     path == "/books/94795" ||
-                                        path == "/books/94795/refresh-metadata" ->
+                                        path == "/books/94795/refresh-metadata" ||
+                                        path == "/books/94795/metadata" ->
                                         """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Overflow fixture","files":[{"id":94796,"format":"epub","role":"primary","filename":"Fixture.epub"}]}"""
                                     path == "/collections" -> "[]"
                                     path.endsWith("/annotations") ||
@@ -103,16 +108,19 @@ class DetailOverflowIntegrationTest {
             }
             menu(R.string.reading_status)
             compose.onNodeWithText(context.getString(R.string.status_unread)).assertExists()
-            Espresso.pressBackUnconditionally()
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
             menu(R.string.download)
             compose.onNodeWithText(context.getString(R.string.download_select_none)).assertExists()
-            Espresso.pressBackUnconditionally()
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
             menu(R.string.lib_chip_collections)
             compose
                 .onAllNodesWithText(context.getString(R.string.add_to_collection))
                 .onLast()
                 .assertIsDisplayed()
-            Espresso.pressBackUnconditionally()
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
             assertTrue(mutations.isEmpty())
             if (canEdit) {
                 menu(R.string.detail_refresh_metadata)
@@ -125,6 +133,34 @@ class DetailOverflowIntegrationTest {
                     .performClick()
                 compose.waitUntil(10000) { refreshes.size == 1 }
                 assertEquals(1, refreshes.size)
+                menu(R.string.detail_edit_metadata)
+                compose
+                    .onNodeWithText(context.getString(R.string.metadata_title))
+                    .performTextReplacement("Edited fixture")
+                compose.onNodeWithText(context.getString(R.string.save)).performClick()
+                compose.waitUntil(10000) {
+                    compose
+                        .onAllNodesWithText(context.getString(R.string.metadata_save_failed))
+                        .fetchSemanticsNodes()
+                        .isNotEmpty()
+                }
+                compose
+                    .onNodeWithText(context.getString(R.string.metadata_title))
+                    .assertTextContains("Edited fixture")
+                compose.onNodeWithText(context.getString(R.string.save)).performClick()
+                compose.waitUntil(10000) { edits.size == 2 }
+                compose.waitUntil(10000) {
+                    compose
+                        .onAllNodesWithText(context.getString(R.string.metadata_title))
+                        .fetchSemanticsNodes()
+                        .isEmpty()
+                }
+                assertTrue(
+                    edits.all {
+                        kotlinx.serialization.json.Json.parseToJsonElement(it).toString() ==
+                            "{\"title\":\"Edited fixture\"}"
+                    }
+                )
             } else {
                 compose
                     .onNodeWithContentDescription(context.getString(R.string.detail_more_actions))
@@ -132,7 +168,8 @@ class DetailOverflowIntegrationTest {
                 compose
                     .onNodeWithText(context.getString(R.string.detail_refresh_metadata))
                     .assertDoesNotExist()
-                Espresso.pressBackUnconditionally()
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                    .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
                 assertTrue(refreshes.isEmpty())
             }
         } finally {
