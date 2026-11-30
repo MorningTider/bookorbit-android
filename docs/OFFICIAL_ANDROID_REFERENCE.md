@@ -34,3 +34,25 @@
 已读取[官方商店](https://play.google.com/store/apps/details?id=app.bookorbit.reader)，身份为`app.bookorbit.reader`，不是社区客户端`com.bookorbit`。取得8张1080×1920官方截图，URL与哈希见[参考清单](testing/official-android-reference.json)，原图仅供本机分析，不作为应用资产。
 
 截图覆盖首页、书库、有声播放器、阅读器、同步听读、活动、外观和笔记本。Android底部为标准五项导航，当前iOS浮动导航存在已确认差异。笔记本还有日常回顾、筛选与分组状态，现有简化页面不能视为完整对齐。截图不能验证全部菜单、错误、离线及账户状态，正准备Google Play模拟器安装官方应用继续核对。商店页面可访问不等于已成功安装。
+
+
+## 2026-11-30 official app runtime reference
+
+Installed and signed in to app.bookorbit.reader 1.0.0 (7) through Google Play (com.android.vending), on a Google Play API35 ARM64 emulator. User authorized ADB interaction. Credentials are excluded from code and documents; screenshots remain local. See testing/official-android-live-reference.json for capture fingerprints.
+
+Observed states:
+
+- Home: stacked-cover resume carousel, reading action, weekly activity bars. Actual configuration differs from the store screenshot.
+- Navigation: five standard same-bar tabs, Home/Library/Downloads/Search/More. The custom client now uses a standard bottom bar while retaining configured entries and order.
+- Library: three-column covers, library switcher, search, filters, sort and overflow.
+- Downloads empty state: currently reading books, estimated storage, single and all-book download actions.
+- Search: barcode entry, Reading/Finished/Audiobooks/Comics shortcuts and genre counts.
+- More: account, Activity/History/Notebook, Book requests/Uploads, Settings.
+- Settings: home, appearance, covers, requests visibility, EPUB/PDF/comic/TTS, page turns, keep awake, reading orientation and mobile-data policies.
+- Details: centered cover/title, primary Read action, status/download/collections, rating/language/genre; overflow includes share, email, edit, metadata refresh and delete. No production delete, rating or metadata edit was executed.
+- Requests: Find/Mine/Queue, title/author/barcode and Ebook/Audiobook/Both. Custom requests still have layout and management gaps.
+
+Notebook displays "This phone could not be verified". Only its visible layout and failure state are observed; normal-data behavior is not accepted. Device verification was not bypassed and server policy was not changed. This is not complete feature or visual parity.
+
+
+Home settings additionally confirm four current-book styles (Glass, Bookshelf, Fan, Orbit), three reading-summary styles (Week, Pages, Tiles), and three cover-caption modes (None, Title, Title and author). These are configurable layout choices, not a store/runtime version discrepancy. The observed account uses Orbit and Week; no preference was changed during this inspection.

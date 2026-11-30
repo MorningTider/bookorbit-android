@@ -1,0 +1,63 @@
+{
+  "checked": "2026-11-30",
+  "package": "app.bookorbit.reader",
+  "versionName": "1.0.0",
+  "versionCode": 7,
+  "installer": "com.android.vending",
+  "device": "Google Play API35 ARM64 emulator",
+  "captureStorage": "Local only; no account screenshots committed",
+  "captures": [
+    {
+      "page": "book-details",
+      "sha256": "4295aabfd63f169fd507fbe77013e2e020f3ef5092e4344e02cd645faa308e93"
+    },
+    {
+      "page": "book-menu",
+      "sha256": "3907b7b3e387d79aac17b25624c32979755410f58ef09a352b92a708404fceda"
+    },
+    {
+      "page": "downloads",
+      "sha256": "29d53526225be7227dc8787b1daa3c165133caa60ec74f89b7b50662295c0151"
+    },
+    {
+      "page": "home-settings",
+      "sha256": "9308d0f2c54cf11f2e05ca78a96d609a97cd8d9e4d38541b2bd7f910e2a20e70"
+    },
+    {
+      "page": "home-styles",
+      "sha256": "68abe72b04f75ed15f9f584dd0404882402249c1653772868352f703d41bf9d8"
+    },
+    {
+      "page": "home",
+      "sha256": "9d99eb2ca555781858f535eb6391902ac8e2b929f0aa34d08bfcf4630fbb468b"
+    },
+    {
+      "page": "library",
+      "sha256": "513dcc650b7f79015d343070877dd555b7c64b284cb4343463efe051488fbb4e"
+    },
+    {
+      "page": "more",
+      "sha256": "e589423568e798bbfe5d0a04b22234abd5a5ed574e757deca2d77f43aaca0920"
+    },
+    {
+      "page": "notebook",
+      "sha256": "4661d5585ec9e4e4303f7a3cffc25c7344a3a9b7cdad9eb564af564efca55a0d"
+    },
+    {
+      "page": "requests",
+      "sha256": "27ba1455a7addc9e3ef9a2024ae2dfeff43a2972e6c918d76d7545cb6b244de7"
+    },
+    {
+      "page": "search",
+      "sha256": "c66bd41941e7250f4dc4db90668c092ab16e3400e74260dfcd5ca54e86d16831"
+    },
+    {
+      "page": "settings-lower",
+      "sha256": "258688ae6622e65071d0646f7f8b9df01eb000b2896e87ee2239f920a366101c"
+    },
+    {
+      "page": "settings",
+      "sha256": "71e2bc425bd0ddc35dd76ad30f338cb2e2322cecd474f73a2ca9521f7ef88972"
+    }
+  ]
+}

@@ -364,3 +364,10 @@ BA-C53/BA-C54：Full与F-Droid各454项JVM测试通过；双变体Lint为0错误
 方向测试等待正文首次呈现后定位第二章，再切换方向触发Activity重建，确认章节和进度保留，退出恢复系统方向。对照实验临时使用旧初始定位路径时，同一测试失败并回到第一章，恢复修复后完整回归通过。没有关闭首次呈现门控。
 
 本机证据：/tmp/bookorbit-reader-player-checks.log、/tmp/bookorbit-reader-player-native.log、/tmp/bookorbit-reader-player-narrow.log；预期失败对照为/tmp/bookorbit-orientation-beforefix.log。没有构建或发布新的正式APK，没有操作服务端SPK。
+
+
+## 2026-11-30 official Android bottom navigation
+
+Replaced the iOS floating capsule and detached search with a standard same-bar Android navigation, based on the installed official app 1.0.0 (7). User-selected routes/order remain in force; a hidden Search is no longer injected outside the configured list. Full JVM tests, Full Lint and debug builds passed. Three native tests passed on the isolated API35 development emulator (two navigation cases and home resume); two navigation tests passed at 320dp and font scale 1.3, then display settings were restored.
+
+Initial home regression on the Google Play reference emulator timed out against its local HTTP fixture while explicit proxy was enabled. The identical build passed on the existing unproxied development emulator. No production server or official app device-verification policy was changed. Evidence: /tmp/bookorbit-official-nav-checks.log, /tmp/bookorbit-official-nav-native.log, /tmp/bookorbit-official-nav-narrow.log. No formal APK was published.
