@@ -58,24 +58,25 @@ class SearchBrowseIntegrationTest {
                 deps.session().signIn("fixture", AuthUser(94780, "browse-fixture"))
             }
             val vm = SearchBrowseViewModel(deps.api(), deps.session())
-            compose.setContent {
-                val state by vm.ui.collectAsState()
-                LaunchedEffect(vm) { vm.open() }
-                BookOrbitTheme {
-                    SearchBrowseContent(
-                        state,
-                        vm::select,
-                        vm::open,
-                        {},
-                        { vm.selectGenre(it) },
-                        vm::page,
-                        vm::genresPage,
-                    )
-                }
-            }
+            val search = SearchViewModel(deps.browse())
+            compose.setContent { BookOrbitTheme { SearchScreen({}, search, vm) } }
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("Fixture genre · 61").fetchSemanticsNodes().isNotEmpty()
             }
+            val screenshot =
+                androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                    .uiAutomation
+                    .takeScreenshot()
+            val output =
+                java.io.File(
+                    context.getExternalFilesDir(null),
+                    "android-reference-work/search-browse.png",
+                )
+            output.parentFile!!.mkdirs()
+            output.outputStream().use {
+                screenshot.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it)
+            }
+            screenshot.recycle()
             compose
                 .onNodeWithText(context.getString(R.string.requests_next))
                 .performScrollTo()

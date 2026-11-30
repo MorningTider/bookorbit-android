@@ -4,6 +4,8 @@ import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.QrCodeScanner
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.platform.LocalContext
@@ -21,7 +23,11 @@ internal fun scannedBookIsbn(value: String?): String? {
 }
 
 @Composable
-internal fun RequestBarcodeButton(enabled: Boolean, onIsbn: (String) -> Unit) {
+internal fun RequestBarcodeButton(
+    enabled: Boolean,
+    compact: Boolean = false,
+    onIsbn: (String) -> Unit,
+) {
     val context = LocalContext.current
     val latestResult by rememberUpdatedState(onIsbn)
     var error by remember { mutableStateOf<Int?>(null) }
@@ -47,19 +53,25 @@ internal fun RequestBarcodeButton(enabled: Boolean, onIsbn: (String) -> Unit) {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
             if (granted) scan() else error = R.string.requests_scan_permission
         }
-    TextButton(
-        onClick = {
-            error = null
-            if (
-                ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
-                    PackageManager.PERMISSION_GRANTED
-            )
-                scan()
-            else permission.launch(Manifest.permission.CAMERA)
-        },
-        enabled = enabled,
-    ) {
-        Text(stringResource(R.string.requests_scan_isbn))
+    val launch = {
+        error = null
+        if (
+            ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) ==
+                PackageManager.PERMISSION_GRANTED
+        )
+            scan()
+        else permission.launch(Manifest.permission.CAMERA)
     }
+    if (compact)
+        IconButton(onClick = launch, enabled = enabled) {
+            Icon(
+                Icons.Outlined.QrCodeScanner,
+                contentDescription = stringResource(R.string.requests_scan_isbn),
+            )
+        }
+    else
+        TextButton(onClick = launch, enabled = enabled) {
+            Text(stringResource(R.string.requests_scan_isbn))
+        }
     error?.let { Text(stringResource(it), color = MaterialTheme.colorScheme.error) }
 }

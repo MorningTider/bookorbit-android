@@ -8,15 +8,20 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -24,6 +29,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontStyle
@@ -51,7 +57,23 @@ fun SearchScreen(
     val state by vm.state.collectAsStateWithLifecycle()
 
     var sourceTab by rememberSaveable { mutableStateOf(false) }
-    Column(modifier = Modifier.fillMaxSize()) {
+    Column(modifier = Modifier.fillMaxSize().statusBarsPadding()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                stringResource(R.string.search),
+                style = MaterialTheme.typography.headlineSmall,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f),
+            )
+            com.bookorbit.feature.requests.RequestBarcodeButton(
+                enabled = !state.loading,
+                onIsbn = vm::onQueryChange,
+                compact = true,
+            )
+        }
         SecondaryTabRow(selectedTabIndex = if (sourceTab) 1 else 0) {
             Tab(
                 selected = !sourceTab,
@@ -68,19 +90,21 @@ fun SearchScreen(
             SourcesScreen(onBookClick)
             return@Column
         }
-        OutlinedTextField(
+        TextField(
             shape = androidx.compose.foundation.shape.RoundedCornerShape(28.dp),
             value = query,
             onValueChange = vm::onQueryChange,
             modifier = Modifier.fillMaxWidth().padding(12.dp),
             singleLine = true,
             placeholder = { Text(stringResource(R.string.search_books)) },
+            leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+            colors =
+                TextFieldDefaults.colors(
+                    focusedIndicatorColor = Color.Transparent,
+                    unfocusedIndicatorColor = Color.Transparent,
+                ),
         )
 
-        com.bookorbit.feature.requests.RequestBarcodeButton(
-            enabled = !state.loading,
-            onIsbn = vm::onQueryChange,
-        )
         when {
             state.loading ->
                 Box(Modifier.fillMaxSize(), Alignment.Center) {
