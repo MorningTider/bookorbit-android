@@ -10,18 +10,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,28 +36,70 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.paging.LoadState
+import androidx.paging.compose.collectAsLazyPagingItems
+import androidx.paging.compose.itemKey
 import coil.compose.AsyncImage
 import com.bookorbit.R
+import com.bookorbit.core.db.DownloadListItem
 import com.bookorbit.core.storage.LocalRef
 import com.bookorbit.core.storage.toUri
 
 @Composable
 fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltViewModel()) {
-    val downloads by vm.downloads.collectAsStateWithLifecycle()
+    val downloads = vm.downloads.collectAsLazyPagingItems()
+    var pendingDelete by remember { mutableStateOf<DownloadListItem?>(null) }
+    pendingDelete?.let { selected ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.delete)) },
+            text = {
+                Text(
+                    stringResource(
+                        R.string.download_delete_confirmation,
+                        selected.title ?: stringResource(R.string.fallback_untitled),
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.delete(selected.bookId)
+                        pendingDelete = null
+                    }
+                ) {
+                    Text(stringResource(R.string.delete))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+    }
 
-    if (downloads.isEmpty()) {
+    if (downloads.itemCount == 0) {
         Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            Text(
-                stringResource(R.string.no_downloads_yet),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            when (downloads.loadState.refresh) {
+                is LoadState.Loading -> CircularProgressIndicator()
+                is LoadState.Error ->
+                    TextButton(onClick = { downloads.retry() }) {
+                        Text(stringResource(R.string.retry))
+                    }
+                else ->
+                    Text(
+                        stringResource(R.string.no_downloads_yet),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+            }
         }
         return
     }
 
     LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(downloads, key = { it.bookId }) { item ->
+        items(count = downloads.itemCount, key = downloads.itemKey { it.bookId }) { index ->
+            val item = downloads[index] ?: return@items
             Row(
                 modifier =
                     Modifier.fillMaxWidth()
@@ -119,7 +166,7 @@ fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltVie
                         }
                     }
                 }
-                IconButton(onClick = { vm.delete(item.bookId) }) {
+                IconButton(onClick = { pendingDelete = item }) {
                     Icon(
                         Icons.Filled.Delete,
                         contentDescription = stringResource(R.string.delete),
@@ -128,6 +175,22 @@ fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltVie
                 }
             }
             HorizontalDivider()
+        }
+        item {
+            when (downloads.loadState.append) {
+                is LoadState.Loading ->
+                    Box(
+                        Modifier.fillMaxWidth().padding(16.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        CircularProgressIndicator()
+                    }
+                is LoadState.Error ->
+                    TextButton(onClick = { downloads.retry() }) {
+                        Text(stringResource(R.string.couldn_t_load_more_retry))
+                    }
+                else -> Unit
+            }
         }
     }
 }

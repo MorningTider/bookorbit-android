@@ -910,4 +910,8 @@
     <string name="home_caption_title">书名</string>
     <string name="home_caption_author">书名和作者</string>
     <string name="home_stats_unavailable">阅读统计暂不可用</string>
+    <string name="download_delete_confirmation">删除“%1$s”的离线文件？图书仍保留在书库中。</string>
+    <string name="requests_queue">审批队列</string>
+    <string name="requests_approve">批准</string>
+    <string name="requests_reject">拒绝</string>
 </resources>

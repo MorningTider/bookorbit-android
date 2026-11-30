@@ -34,6 +34,36 @@ class BookRequestsTest {
         }
 
     @Test
+    fun `queue requires management permission and approvals refresh bounded queue`() = runTest {
+        val api = mockk<ApiService>()
+        val regular = BookRequestsViewModel(api, session())
+        regular.queue(true)
+        assertFalse(regular.ui.value.queue)
+        coVerify(exactly = 0) { api.requestQueue(any(), any(), any(), any(), any()) }
+        val adminSession =
+            mockk<SessionManager> {
+                every { currentUser } returns
+                    user.copy(permissions = user.permissions + "manage_book_requests")
+                every { serverUrl } returns "https://books.example"
+            }
+        coEvery { api.requestQueue(1, 20, null, null, null) } returns
+            BookRequestPage(listOf(row()), 10001)
+        coEvery { api.approveRequest(1, DecideBookRequest("approved fixture")) } returns
+            row(status = "approved")
+        val vm = BookRequestsViewModel(api, adminSession)
+        vm.queue(true)
+        assertTrue(vm.ui.value.queue)
+        assertEquals(10001, vm.ui.value.total)
+        vm.decide(row(), true, " approved fixture ")
+        coVerify(exactly = 1) { api.approveRequest(1, DecideBookRequest("approved fixture")) }
+        coVerify(exactly = 2) { api.requestQueue(1, 20, null, null, null) }
+        vm.decide(row(status = "available"), false, "")
+        coVerify(exactly = 0) { api.rejectRequest(any(), any()) }
+        vm.close()
+        regular.close()
+    }
+
+    @Test
     fun `permission and status gate cancellation including subscribers and fulfiller`() {
         assertTrue(row().canCancel(user))
         assertFalse(row(owner = 9).canCancel(user))

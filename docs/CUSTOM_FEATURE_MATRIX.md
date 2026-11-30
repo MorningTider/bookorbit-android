@@ -153,3 +153,7 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 
 
 - BA-C55: configurable home current-book layouts, reading-summary layouts and shelf captions, implemented against the installed official Android reference. Automated tests do not establish complete visual parity; remaining official home content controls are listed in OFFICIAL_ANDROID_GAPS.md.
+
+| BA-C56 | Download list projection/paging, SQL storage totals, bounded clear-all IDs and removal confirmation | Implemented; dual JVM/Lint/build and isolated native DAO regression passed; full downloads page parity pending |
+
+| BA-C57 | Native admin request queue and pending approve/reject confirmation | Dual JVM/Lint passed; dedicated queue native/HTTP acceptance pending |

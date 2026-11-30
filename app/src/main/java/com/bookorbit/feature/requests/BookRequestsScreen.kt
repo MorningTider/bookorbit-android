@@ -30,6 +30,8 @@ fun BookRequestsScreen(
     val state by vm.ui.collectAsStateWithLifecycle()
     val found by discovery.ui.collectAsStateWithLifecycle()
     var finding by rememberSaveable { mutableStateOf(true) }
+    var decision by remember { mutableStateOf<Pair<BookRequestItem, Boolean>?>(null) }
+    var decisionNote by rememberSaveable { mutableStateOf("") }
     var create by rememberSaveable { mutableStateOf(false) }
     var cancel by remember { mutableStateOf<BookRequestItem?>(null) }
     var details by rememberSaveable { mutableStateOf<Int?>(null) }
@@ -53,10 +55,13 @@ fun BookRequestsScreen(
         }
     }
     Column(Modifier.fillMaxSize()) {
-        PrimaryTabRow(selectedTabIndex = if (create) 1 else 0) {
+        PrimaryTabRow(selectedTabIndex = if (create) 1 else if (state.queue) 2 else 0) {
             Tab(
-                selected = !create,
-                onClick = { create = false },
+                selected = !create && !state.queue,
+                onClick = {
+                    create = false
+                    vm.queue(false)
+                },
                 text = { Text(stringResource(R.string.requests_mine)) },
             )
             Tab(
@@ -64,6 +69,15 @@ fun BookRequestsScreen(
                 onClick = { create = true },
                 text = { Text(stringResource(R.string.requests_new)) },
             )
+            if (user.canManageRequests())
+                Tab(
+                    selected = !create && state.queue,
+                    onClick = {
+                        create = false
+                        vm.queue(true)
+                    },
+                    text = { Text(stringResource(R.string.requests_queue)) },
+                )
         }
         if (state.loading) LinearProgressIndicator(Modifier.fillMaxWidth())
         LazyColumn(
@@ -166,6 +180,27 @@ fun BookRequestsScreen(
                 if (state.items.isEmpty() && !state.loading && state.failure == null)
                     item { Text(stringResource(R.string.requests_empty)) }
                 items(state.items, key = { it.id }) { request ->
+                    if (state.queue && request.status == "pending" && user.canManageRequests())
+                        Row {
+                            TextButton(
+                                onClick = {
+                                    decisionNote = ""
+                                    decision = request to true
+                                },
+                                enabled = !state.busy,
+                            ) {
+                                Text(stringResource(R.string.requests_approve))
+                            }
+                            TextButton(
+                                onClick = {
+                                    decisionNote = ""
+                                    decision = request to false
+                                },
+                                enabled = !state.busy,
+                            ) {
+                                Text(stringResource(R.string.requests_reject))
+                            }
+                        }
                     RequestCard(
                         request,
                         user,
@@ -200,6 +235,46 @@ fun BookRequestsScreen(
                 }
             }
         }
+    }
+    decision?.let { (request, approve) ->
+        AlertDialog(
+            onDismissRequest = { decision = null },
+            title = {
+                Text(
+                    stringResource(
+                        if (approve) R.string.requests_approve else R.string.requests_reject
+                    )
+                )
+            },
+            text = {
+                Column {
+                    Text(request.title)
+                    OutlinedTextField(
+                        value = decisionNote,
+                        onValueChange = { decisionNote = it.take(2000) },
+                        label = { Text(stringResource(R.string.requests_decision_note)) },
+                    )
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        vm.decide(request, approve, decisionNote)
+                        decision = null
+                    },
+                    enabled = !state.busy,
+                ) {
+                    Text(
+                        stringResource(
+                            if (approve) R.string.requests_approve else R.string.requests_reject
+                        )
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { decision = null }) { Text(stringResource(R.string.cancel)) }
+            },
+        )
     }
     details?.let { id ->
         RequestDetailsSheet(

@@ -171,12 +171,9 @@ constructor(
     }
 
     val downloadsSummary: StateFlow<DownloadsSummary> =
-        downloadsRepo.downloads
+        downloadsRepo.storageSummary
             .map { downloads ->
-                DownloadsSummary(
-                    count = downloads.size,
-                    totalBytes = downloads.sumOf { it.sizeBytes },
-                )
+                DownloadsSummary(count = downloads.count, totalBytes = downloads.totalBytes)
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), DownloadsSummary())
 

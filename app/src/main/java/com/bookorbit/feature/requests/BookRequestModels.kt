@@ -3,6 +3,10 @@ package com.bookorbit.feature.requests
 import com.bookorbit.core.model.AuthUser
 import kotlinx.serialization.Serializable
 
+fun AuthUser.canManageRequests() = isSuperuser || "manage_book_requests" in permissions
+
+@Serializable data class DecideBookRequest(val decisionNote: String? = null)
+
 fun AuthUser.canUseRequests() = isSuperuser || "book_request_access" in permissions
 
 @Serializable

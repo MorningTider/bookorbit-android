@@ -197,3 +197,11 @@
 ## BA-C55
 
 AppSettingsStore holds backward-compatible device style defaults; DashboardViewModel combines style flows and seven-day data. HomeShowcase owns bounded carousel layout, preserving homeModes file identity. HomeCustomizeSheet owns scrollable selectors; HomeFigures owns duration charts; optional captionStyle is passed only to home shelves. Upgrade checks: stored enum fallback, custom badges, current read/read-along file IDs, duplicate entries, max 12 items, future/invalid daily rows, unavailable statistics, and narrow-screen selection. HomeModesTest and HomeStylesTest cover the core boundaries.
+
+### BA-C56 — bounded offline catalog queries
+
+DownloadDao display projection and Room Paging dependency, DownloadsRepository paged catalog/SQL summary/batched clear-all, DownloadsViewModel and DownloadsScreen pagination, loading/retry and local-file removal confirmation; SettingsViewModel SQL totals. Preserve these paths during upstream upgrades. Existing player/offline full-record APIs remain available. Native regression: DownloadPagingTest. Official downloads suggestions/filtering/visual acceptance remain pending.
+
+### BA-C57 — native request approval queue
+
+ApiService admin queue/decision routes, BookRequestsViewModel bounded queue mode with ownership/generation guards, BookRequestsScreen permission-gated queue and decision confirmation, and BookRequestModels management permission/decision DTO. Preserve alongside personal requests and discovery. Queue-native/HTTP acceptance and release-selection workflow remain pending.

@@ -93,6 +93,27 @@ interface ApiService {
         @Body body: com.bookorbit.feature.requests.SubmitBookRequest
     ): com.bookorbit.feature.requests.BookRequestResult
 
+    @GET("admin/book-requests")
+    suspend fun requestQueue(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("q") query: String?,
+        @Query("view") view: String?,
+        @Query("mediaKind") mediaKind: String?,
+    ): com.bookorbit.feature.requests.BookRequestPage
+
+    @POST("admin/book-requests/{id}/approve")
+    suspend fun approveRequest(
+        @Path("id") id: Int,
+        @Body body: com.bookorbit.feature.requests.DecideBookRequest,
+    ): com.bookorbit.feature.requests.BookRequestItem
+
+    @POST("admin/book-requests/{id}/reject")
+    suspend fun rejectRequest(
+        @Path("id") id: Int,
+        @Body body: com.bookorbit.feature.requests.DecideBookRequest,
+    ): com.bookorbit.feature.requests.BookRequestItem
+
     @GET("book-requests/{id}")
     suspend fun bookRequest(@Path("id") id: Int): com.bookorbit.feature.requests.BookRequestItem
 

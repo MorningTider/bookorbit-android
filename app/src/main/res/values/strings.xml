@@ -911,4 +911,8 @@
     <string name="home_caption_title">Title</string>
     <string name="home_caption_author">Title and author</string>
     <string name="home_stats_unavailable">Reading statistics unavailable</string>
+    <string name="download_delete_confirmation">Remove the offline files for “%1$s”? The book remains in your library.</string>
+    <string name="requests_queue">Queue</string>
+    <string name="requests_approve">Approve</string>
+    <string name="requests_reject">Reject</string>
 </resources>

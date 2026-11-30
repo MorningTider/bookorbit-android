@@ -62,6 +62,7 @@ class BookRequestsViewModel
 @Inject
 constructor(private val api: ApiService, private val session: SessionManager) : ViewModel() {
     data class State(
+        val queue: Boolean = false,
         val items: List<BookRequestItem> = emptyList(),
         val total: Int = 0,
         val page: Int = 1,
@@ -88,6 +89,35 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
         val user = session.currentUser ?: return null
         val server = session.serverUrl ?: return null
         return server to user.id
+    }
+
+    fun queue(enabled: Boolean) {
+        if (_ui.value.busy || (enabled && session.currentUser?.canManageRequests() != true)) return
+        _ui.update {
+            it.copy(
+                queue = enabled,
+                items = emptyList(),
+                total = 0,
+                page = 1,
+                view = RequestListView.ALL,
+            )
+        }
+        load()
+    }
+
+    fun decide(item: BookRequestItem, approve: Boolean, note: String) {
+        if (
+            !_ui.value.queue ||
+                _ui.value.busy ||
+                item.status != "pending" ||
+                session.currentUser?.canManageRequests() != true
+        )
+            return
+        mutate {
+            val body = DecideBookRequest(note.trim().take(2000).takeIf { it.isNotEmpty() })
+            if (approve) api.approveRequest(item.id, body) else api.rejectRequest(item.id, body)
+            null
+        }
     }
 
     fun query(value: String) {
@@ -169,7 +199,9 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
             viewModelScope.launch {
                 try {
                     val result =
-                        api.bookRequests(
+                        (if (filters.queue && session.currentUser?.canManageRequests() == true)
+                            api::requestQueue
+                        else api::bookRequests)(
                             page,
                             20,
                             query.takeIf { it.isNotEmpty() },

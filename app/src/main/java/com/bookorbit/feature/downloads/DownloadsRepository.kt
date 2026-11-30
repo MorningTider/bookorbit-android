@@ -43,6 +43,22 @@ constructor(
     private val session: SessionManager,
 ) {
     private val starts = Mutex()
+
+    fun pagedList() =
+        androidx.paging
+            .Pager(
+                androidx.paging.PagingConfig(
+                    pageSize = 32,
+                    initialLoadSize = 32,
+                    maxSize = 160,
+                    enablePlaceholders = false,
+                ),
+                pagingSourceFactory = { dao.pagedList() },
+            )
+            .flow
+
+    val storageSummary = dao.observeStorageSummary()
+
     val downloads: Flow<List<DownloadEntity>> = dao.observeAll()
 
     fun observe(bookId: Int): Flow<DownloadEntity?> = dao.observe(bookId)
@@ -169,6 +185,10 @@ constructor(
      * Cancels and removes every download, for the Settings screen's "clear all downloads" action.
      */
     suspend fun deleteAll() {
-        dao.observeAll().first().forEach { delete(it.bookId) }
+        while (true) {
+            val batch = dao.deletionBatch()
+            if (batch.isEmpty()) break
+            batch.forEach { delete(it) }
+        }
     }
 }

@@ -380,3 +380,13 @@ Four current-book layouts, three duration-summary layouts and three cover-captio
 Five native tests passed on the isolated API35 development emulator: home style selection and read/read-along identity, actual home resume flow, and custom navigation. Two style tests passed at 320dp and 1.3 font scale, including all ten style choices; display overrides were restored. A screenshot review found excessive carousel height under scrolling constraints; the fixed-height viewport and bounded cover were applied, rebuilt and the same tests rerun successfully. Screenshots are component fixtures, not evidence of whole-page official parity.
 
 Evidence: /tmp/bookorbit-home-styles-checks.log, /tmp/bookorbit-home-styles-fdroid.log, /tmp/bookorbit-home-styles-native.log, /tmp/bookorbit-home-styles-narrow.log. No server SPK or formal APK was published. Official visual details, remaining home content controls and comparative frame-time measurements remain open in OFFICIAL_ANDROID_GAPS.md.
+
+## 2026-11-30 download catalog paging development
+
+Download list now uses Room Paging with a display-only projection (no bookJson/filesJson), 32-row pages and 160-row retention. Settings storage totals use SQL aggregation; clear-all loads batches of 32 IDs. Existing full offline catalog consumers remain unchanged and require separate performance assessment. Offline removal requires confirmation. Loading and retry states are explicit.
+
+Full/F-Droid JVM tests, both Lint tasks and Full debug build passed in /tmp/bookorbit-download-paging-checks.log. After loading-state additions, Full app/test APK builds passed in /tmp/bookorbit-download-native-build.log. DownloadPagingTest passed on emulator-5556 using an isolated in-memory Room database with 100 records and large payloads; verifies ordering across pages, aggregate totals and bounded deletion IDs. Locale validation passed for 917 resources. No formal APK published; suggestions, filters and full visual acceptance remain open.
+
+## 2026-11-30 request queue development
+
+Added permission-gated admin Queue pagination and pending-request approve/reject confirmation with optional decision note, using ordinary admin/book-requests routes. Server remains authoritative. Full/F-Droid JVM and Lint plus test APK build passed (/tmp/bookorbit-queue-final-checks.log); new unit regression checks denied management access, bounded refresh and terminal-state refusal. Existing requests/details and download DAO integration regressions passed (three tests, /tmp/bookorbit-queue-native.log). Queue-specific native interaction and HTTP contract coverage remain pending; no production decision was made. This is not complete requests-page acceptance.
