@@ -17,13 +17,15 @@ internal fun SearchBrowseContent(
     onSelect: (SearchBrowseKind, Int) -> Unit,
     onReset: () -> Unit,
     onBook: (Int) -> Unit,
+    onGenre: (SearchGenre) -> Unit = {},
+    onPage: (Int) -> Unit = {},
 ) {
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        if (state.selected == null) {
+        if (state.selected == null && state.selectedGenre == null) {
             item {
                 Text(
                     stringResource(R.string.search_browse),
@@ -50,11 +52,28 @@ internal fun SearchBrowseContent(
                     }
                 }
             }
+            item {
+                Text(stringResource(R.string.genres), style = MaterialTheme.typography.titleLarge)
+            }
+            items(state.genres.chunked(2)) { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    row.forEach { genre ->
+                        SuggestionChip(
+                            onClick = { onGenre(genre) },
+                            label = { Text("${genre.name} · ${genre.bookCount}") },
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+            if (state.genresFailed)
+                item { TextButton(onClick = onReset) { Text(stringResource(R.string.retry)) } }
         } else {
             item { TextButton(onClick = onReset) { Text(stringResource(R.string.search_browse)) } }
             item {
                 Text(
-                    stringResource(browseLabel(state.selected)),
+                    state.selectedGenre?.name
+                        ?: stringResource(browseLabel(requireNotNull(state.selected))),
                     style = MaterialTheme.typography.titleLarge,
                 )
             }
@@ -70,14 +89,14 @@ internal fun SearchBrowseContent(
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     TextButton(
-                        onClick = { onSelect(state.selected, state.page - 1) },
+                        onClick = { onPage(state.page - 1) },
                         enabled = !state.loading && state.page > 1,
                     ) {
                         Text(stringResource(R.string.requests_previous))
                     }
                     Text(stringResource(R.string.requests_page, state.page, state.total))
                     TextButton(
-                        onClick = { onSelect(state.selected, state.page + 1) },
+                        onClick = { onPage(state.page + 1) },
                         enabled = !state.loading && state.page.toLong() * 30 < state.total,
                     ) {
                         Text(stringResource(R.string.requests_next))
@@ -92,7 +111,11 @@ internal fun SearchBrowseContent(
         )
             item {
                 TextButton(
-                    onClick = { state.selected?.let { onSelect(it, state.page) } ?: onReset() }
+                    onClick = {
+                        if (state.selected != null || state.selectedGenre != null)
+                            onPage(state.page)
+                        else onReset()
+                    }
                 ) {
                     Text(stringResource(R.string.retry))
                 }

@@ -36,6 +36,9 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
     data class State(
         val counts: Map<SearchBrowseKind, Int?> = emptyMap(),
         val selected: SearchBrowseKind? = null,
+        val genres: List<SearchGenre> = emptyList(),
+        val genresFailed: Boolean = false,
+        val selectedGenre: SearchGenre? = null,
         val items: List<BookCard> = emptyList(),
         val total: Int = 0,
         val page: Int = 1,
@@ -68,21 +71,57 @@ constructor(private val api: ApiService, private val session: SessionManager) : 
                             null
                         }
                     }
-                if (version == generation && account == owner()) _ui.value = State(counts = counts)
+                var genresFailed = false
+                val genres =
+                    try {
+                        api.searchBrowseGenres().items
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (_: Exception) {
+                        genresFailed = true
+                        emptyList()
+                    }
+                if (version == generation && account == owner())
+                    _ui.value = State(counts = counts, genres = genres, genresFailed = genresFailed)
             }
     }
 
-    fun select(kind: SearchBrowseKind, page: Int = 1) {
+    fun select(kind: SearchBrowseKind, page: Int = 1) = load(kind, null, page)
+
+    fun selectGenre(genre: SearchGenre, page: Int = 1) = load(null, genre, page)
+
+    fun page(page: Int) {
+        val state = _ui.value
+        if (state.selectedGenre != null) selectGenre(state.selectedGenre, page)
+        else state.selected?.let { select(it, page) }
+    }
+
+    private fun load(kind: SearchBrowseKind?, genre: SearchGenre?, page: Int) {
         if (page < 1) return
         val account = owner()
         if (account.first == null || account.second == null) return
         job?.cancel()
         val version = ++generation
-        _ui.update { it.copy(selected = kind, loading = true, failed = false) }
+        _ui.update {
+            it.copy(
+                selected = kind,
+                selectedGenre = genre,
+                items = emptyList(),
+                page = page,
+                loading = true,
+                failed = false,
+            )
+        }
         job =
             viewModelScope.launch {
                 try {
-                    val result = api.queryBooks(browseQuery(kind, page, 30))
+                    val result =
+                        if (genre != null)
+                            api.searchGenreBooks(
+                                genre.id,
+                                buildBookQuery(LibraryFilters(), LibrarySort(), page, 30),
+                            )
+                        else api.queryBooks(browseQuery(requireNotNull(kind), page, 30))
                     if (version == generation && account == owner())
                         _ui.update {
                             it.copy(

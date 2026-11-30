@@ -167,3 +167,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C61 | Search ISBN scanner, loading/error/retry states | Dual JVM/Lint passed; browse/count and native page acceptance remain open |
 
 | BA-C62 | Search reading/finished/audio/comic browse cards with server totals and bounded pages | Full/F-Droid JVM/Lint and Full build passed; native/visual and genres pending |
+
+| BA-C63 | Search genre chips with server book counts and ID-based book pages | Full/F-Droid checks and native HTTP interaction passed; full visual/all-genres acceptance pending |

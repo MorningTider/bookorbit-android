@@ -97,7 +97,14 @@ fun SearchScreen(
                     }
                 }
             state.showHint ->
-                SearchBrowseContent(catalog, browse::select, browse::open, onBookClick)
+                SearchBrowseContent(
+                    catalog,
+                    browse::select,
+                    browse::open,
+                    onBookClick,
+                    { browse.selectGenre(it) },
+                    browse::page,
+                )
             state.results.isEmpty() && !state.loading ->
                 CenteredHint(stringResource(R.string.search_no_results, query.trim()))
             else ->

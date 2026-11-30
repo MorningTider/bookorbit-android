@@ -225,3 +225,7 @@ SearchScreen reuses ISBN scanner, displays loading and explicit error/retry. Sea
 ### BA-C62 — bounded search browse categories
 
 SearchBrowseViewModel provides four server-filtered category totals with size=1 queries and replacement 30-book pages; SearchBrowseContent renders two-column category cards and paged book results. Existing search/source tabs retained. Category filters share library query DSL. Dedicated native page/visual acceptance pending; taxonomy genres to follow through /genres endpoint.
+
+### BA-C63 — counted genre browse in search
+
+SearchGenres DTOs and ApiService /genres plus genre-ID books/query routes. SearchBrowseViewModel reads top 30 genres by bookCount and pages selected genre books in bounded 30-row replacements; content renders server counts and retry. Preserve exact genre ID routing and query parameters. SearchBrowseIntegrationTest exercises real HTTP selection and page replacement. Official full visual and all-genres navigation remain pending.

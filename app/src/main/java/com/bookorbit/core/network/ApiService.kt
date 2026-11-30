@@ -70,6 +70,17 @@ import retrofit2.http.Streaming
  * Endpoints mirror the server's `/api/v1` REST surface one-to-one.
  */
 interface ApiService {
+    @GET("genres")
+    suspend fun searchBrowseGenres(
+        @Query("page") page: Int = 0,
+        @Query("size") size: Int = 30,
+        @Query("sort") sort: String = "bookCount",
+        @Query("order") order: String = "desc",
+    ): com.bookorbit.feature.search.SearchGenrePage
+
+    @POST("genres/{id}/books/query")
+    suspend fun searchGenreBooks(@Path("id") id: Int, @Body query: BookQuery): BooksPage
+
     @GET("metadata-fetch/providers")
     suspend fun requestMetadataProviders():
         List<com.bookorbit.feature.requests.RequestMetadataProvider>

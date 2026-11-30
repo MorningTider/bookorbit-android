@@ -430,3 +430,7 @@ Search reuses the ISBN camera entry and now distinguishes loading, network failu
 ## 2026-11-30 search category browse development
 
 Four categories use ordinary books/query totals (size 1) and 30-row replacement pages, sharing existing filter DSL. Full build/JVM passed (/tmp/bookorbit-search-browse-checks.log); Full/F-Droid JVM and both Lint passed (/tmp/bookorbit-search-browse-final.log). Two tests verify totals rather than loaded length, category query fields and page replacement. 940 resource checks passed. Native/visual category acceptance remains open. Read-only source audit found /genres supports bounded taxonomy pages including bookCount; no need for full-library client aggregation for genre chips.
+
+## 2026-11-30 search genre browse
+
+Uses /genres?page=0&size=30&sort=bookCount&order=desc and /genres/{id}/books/query. No per-book statistics or whole-library loading. Full build/JVM passed (/tmp/bookorbit-search-genres-checks.log), F-Droid JVM and both Lint passed (/tmp/bookorbit-search-genres-final.log). SearchBrowseIntegrationTest passed on emulator-5556: show fixture count 61, click genre, confirm ID 7 endpoint, then next page replaces old row (/tmp/bookorbit-search-genres-native.log). Only fixture interaction is accepted; official visuals, all-genres navigation and wide/large-type remain open.
