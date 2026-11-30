@@ -217,3 +217,7 @@ RequestBarcodeButton uses JourneyApps ZXing ScanContract (open source, both flav
 ### BA-C60 — bounded annotation hub and response isolation
 
 NotesViewModel replaces each 30-row page, sends sort direction to server, caps search at server's 200 characters, propagates cancellation and checks account/generation before publishing. NotesScreen exposes previous/next and newest/oldest. Preserve during upgrades. This annotation hub does not implement protected full Notebook APIs.
+
+### BA-C61 — search barcode and result states
+
+SearchScreen reuses ISBN scanner, displays loading and explicit error/retry. SearchViewModel retries current bounded query and propagates cancellation rather than converting failure to empty results. Preserve source-search tab. Regression: SearchViewModelTest. Official browse shortcut/count layout remains pending.

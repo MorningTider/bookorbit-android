@@ -930,4 +930,5 @@
     <string name="requests_scan_permission">扫描条码需要相机权限。</string>
     <string name="notes_newest">最新在前</string>
     <string name="notes_oldest">最早在前</string>
+    <string name="search_load_failed">无法加载搜索结果。</string>
 </resources>

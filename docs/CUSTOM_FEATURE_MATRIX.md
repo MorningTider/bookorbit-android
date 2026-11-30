@@ -163,3 +163,5 @@ BA-C52补充：我的请求支持服务端状态分组及介质筛选，单条�
 | BA-C59 | Request lookup ISBN camera scanner | Both JVM/Lint passed; generated EAN13 decode and real scanner Activity cancellation passed; physical capture pending |
 
 | BA-C60 | Bounded notes hub paging, sorting and cancelled/account response isolation | Both JVM/Lint passed; dedicated native UI acceptance pending; full Notebook API attestation constraint remains |
+
+| BA-C61 | Search ISBN scanner, loading/error/retry states | Dual JVM/Lint passed; browse/count and native page acceptance remain open |

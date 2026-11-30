@@ -420,3 +420,9 @@ RequestBarcodeIntegrationTest passed on emulator-5556: grant test camera permiss
 Full/F-Droid JVM and both Lint tasks passed (/tmp/bookorbit-notes-final.log), Full app build passed (/tmp/bookorbit-notes-checks.log); 936 locale checks passed. Two new regressions prove replacement paging/server-side sort and a non-cancellable late old response cannot overwrite newer note filtering. Notes page native interaction remains pending.
 
 Read-only source audit found notebook entries/overview/books/review/on-this-day routes all RequireAppAttest in server/src/modules/notebook/notebook.controller.ts. Existing annotation hub remains ordinary session authenticated. No protected Notebook call, official identity imitation or server policy change was added. Full Notebook remains incomplete independently of the bounded hub improvement.
+
+## 2026-11-30 notes page and search states
+
+NotesIntegrationTest passed on emulator-5556: real screen clicks next page (prior row disappears), oldest sort sends asc/page 1, note filter sends hasNote=true/pageSize=30 (/tmp/bookorbit-notes-native.log). Local HTTP fixture only.
+
+Search reuses the ISBN camera entry and now distinguishes loading, network failure/retry, and successful empty results. Cancellation propagates. Full/F-Droid JVM and both Lint tasks passed (/tmp/bookorbit-search-states-final.log); Full build passed (/tmp/bookorbit-search-states-checks.log); 937 locale checks passed. Two new search tests verify failure then same-query retry and scanned ISBN debounced lookup/input bound. Dedicated search native page acceptance and official browse/genre counts remain open.

@@ -931,4 +931,5 @@
     <string name="requests_scan_permission">Camera access is required to scan a barcode.</string>
     <string name="notes_newest">Newest first</string>
     <string name="notes_oldest">Oldest first</string>
+    <string name="search_load_failed">Could not load search results.</string>
 </resources>

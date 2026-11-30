@@ -71,7 +71,25 @@ fun SearchScreen(onBookClick: (Int) -> Unit, vm: SearchViewModel = hiltViewModel
             placeholder = { Text(stringResource(R.string.search_books)) },
         )
 
+        com.bookorbit.feature.requests.RequestBarcodeButton(
+            enabled = !state.loading,
+            onIsbn = vm::onQueryChange,
+        )
         when {
+            state.loading ->
+                Box(Modifier.fillMaxSize(), Alignment.Center) {
+                    androidx.compose.material3.CircularProgressIndicator()
+                }
+            state.failed ->
+                Column(Modifier.padding(24.dp)) {
+                    Text(
+                        stringResource(R.string.search_load_failed),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                    androidx.compose.material3.TextButton(onClick = vm::retry) {
+                        Text(stringResource(R.string.retry))
+                    }
+                }
             state.showHint -> CenteredHint(stringResource(R.string.search_hint))
             state.results.isEmpty() && !state.loading ->
                 CenteredHint(stringResource(R.string.search_no_results, query.trim()))
