@@ -3,11 +3,13 @@ package com.bookorbit.feature.dashboard
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -37,13 +39,19 @@ internal fun HomeLibrariesSheet(
                 LazyColumn(Modifier.heightIn(max = 360.dp)) {
                     items(state.libraries, key = { it.id }) { library ->
                         Row(
-                            Modifier.fillMaxWidth(),
+                            Modifier.fillMaxWidth()
+                                .toggleable(
+                                    value = library.id in state.selected,
+                                    enabled = !state.busy && !state.loading,
+                                    role = Role.Checkbox,
+                                    onValueChange = { vm.toggle(library.id) },
+                                ),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Text(library.name, Modifier.weight(1f))
                             Checkbox(
                                 library.id in state.selected,
-                                { vm.toggle(library.id) },
+                                null,
                                 enabled = !state.busy && !state.loading,
                             )
                         }
