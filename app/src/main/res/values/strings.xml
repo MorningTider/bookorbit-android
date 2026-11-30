@@ -921,4 +921,8 @@
     <string name="download_filter_books">Books</string>
     <string name="download_filter_audio">Audiobooks</string>
     <string name="download_filter_failed">Failed</string>
+    <string name="download_suggested">Currently reading</string>
+    <string name="download_all_suggested">Download all suggestions</string>
+    <string name="download_estimated_size">Estimated size: %1$s</string>
+    <string name="download_size_unknown">Size unavailable</string>
 </resources>

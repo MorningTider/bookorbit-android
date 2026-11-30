@@ -920,4 +920,8 @@
     <string name="download_filter_books">图书</string>
     <string name="download_filter_audio">有声书</string>
     <string name="download_filter_failed">失败</string>
+    <string name="download_suggested">正在阅读</string>
+    <string name="download_all_suggested">下载全部建议图书</string>
+    <string name="download_estimated_size">预计大小：%1$s</string>
+    <string name="download_size_unknown">大小未知</string>
 </resources>

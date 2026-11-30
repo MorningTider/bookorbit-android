@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -51,6 +52,8 @@ import com.bookorbit.core.storage.toUri
 @Composable
 fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltViewModel()) {
     val downloads = vm.downloads.collectAsLazyPagingItems()
+    val suggestions by vm.suggestions.collectAsStateWithLifecycle()
+    LaunchedEffect(vm) { vm.refreshSuggestions() }
     var pendingDelete by remember { mutableStateOf<DownloadListItem?>(null) }
     pendingDelete?.let { selected ->
         AlertDialog(
@@ -105,18 +108,80 @@ fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltVie
             }
         }
         if (downloads.itemCount == 0) {
-            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                when (downloads.loadState.refresh) {
-                    is LoadState.Loading -> CircularProgressIndicator()
-                    is LoadState.Error ->
-                        TextButton(onClick = { downloads.retry() }) {
-                            Text(stringResource(R.string.retry))
-                        }
-                    else ->
+            LazyColumn(Modifier.fillMaxSize().padding(horizontal = 16.dp)) {
+                item {
+                    when (downloads.loadState.refresh) {
+                        is LoadState.Loading -> CircularProgressIndicator()
+                        is LoadState.Error ->
+                            TextButton(onClick = { downloads.retry() }) {
+                                Text(stringResource(R.string.retry))
+                            }
+                        else ->
+                            Text(
+                                stringResource(R.string.no_downloads_yet),
+                                modifier = Modifier.padding(vertical = 24.dp),
+                            )
+                    }
+                }
+                if (filter == 0) {
+                    item {
                         Text(
-                            stringResource(R.string.no_downloads_yet),
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            stringResource(R.string.download_suggested),
+                            style = MaterialTheme.typography.titleMedium,
                         )
+                    }
+                    if (suggestions.loading)
+                        item { LinearProgressIndicator(Modifier.fillMaxWidth()) }
+                    if (suggestions.failed)
+                        item {
+                            TextButton(onClick = vm::refreshSuggestions) {
+                                Text(stringResource(R.string.retry))
+                            }
+                        }
+                    if (suggestions.books.isNotEmpty())
+                        item {
+                            TextButton(
+                                onClick = {
+                                    vm.downloadSuggestions(suggestions.books.map { it.id })
+                                },
+                                enabled = !suggestions.busy,
+                            ) {
+                                Text(stringResource(R.string.download_all_suggested))
+                            }
+                        }
+                    items(suggestions.books.size, key = { suggestions.books[it].id }) { index ->
+                        val book = suggestions.books[index]
+                        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp)) {
+                            Text(
+                                book.title ?: stringResource(R.string.fallback_untitled),
+                                style = MaterialTheme.typography.titleMedium,
+                            )
+                            Text(
+                                book.authors.joinToString(", "),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            val known =
+                                book.files.isNotEmpty() && book.files.all { it.sizeBytes != null }
+                            Text(
+                                if (known)
+                                    stringResource(
+                                        R.string.download_estimated_size,
+                                        android.text.format.Formatter.formatFileSize(
+                                            androidx.compose.ui.platform.LocalContext.current,
+                                            book.files.sumOf { it.sizeBytes?.coerceAtLeast(0) ?: 0 },
+                                        ),
+                                    )
+                                else stringResource(R.string.download_size_unknown),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            TextButton(
+                                onClick = { vm.downloadSuggestions(listOf(book.id)) },
+                                enabled = !suggestions.busy,
+                            ) {
+                                Text(stringResource(R.string.download))
+                            }
+                        }
+                    }
                 }
             }
         } else {
