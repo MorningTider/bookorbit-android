@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -36,6 +38,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.paging.LoadState
 import androidx.paging.compose.collectAsLazyPagingItems
 import androidx.paging.compose.itemKey
@@ -79,117 +82,142 @@ fun DownloadsScreen(onBookClick: (Int) -> Unit, vm: DownloadsViewModel = hiltVie
         )
     }
 
-    if (downloads.itemCount == 0) {
-        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            when (downloads.loadState.refresh) {
-                is LoadState.Loading -> CircularProgressIndicator()
-                is LoadState.Error ->
-                    TextButton(onClick = { downloads.retry() }) {
-                        Text(stringResource(R.string.retry))
-                    }
-                else ->
-                    Text(
-                        stringResource(R.string.no_downloads_yet),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+    val filter by vm.filter.collectAsStateWithLifecycle()
+    Column(Modifier.fillMaxSize()) {
+        LazyRow(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {
+            items(4) { index ->
+                FilterChip(
+                    selected = filter == index,
+                    onClick = { vm.filter(index) },
+                    label = {
+                        Text(
+                            stringResource(
+                                listOf(
+                                    R.string.download_filter_all,
+                                    R.string.download_filter_books,
+                                    R.string.download_filter_audio,
+                                    R.string.download_filter_failed,
+                                )[index]
+                            )
+                        )
+                    },
+                )
             }
         }
-        return
-    }
-
-    LazyColumn(modifier = Modifier.fillMaxSize()) {
-        items(count = downloads.itemCount, key = downloads.itemKey { it.bookId }) { index ->
-            val item = downloads[index] ?: return@items
-            Row(
-                modifier =
-                    Modifier.fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 6.dp)
-                        .clip(RoundedCornerShape(24.dp))
-                        .background(MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .75f))
-                        .clickable { onBookClick(item.bookId) }
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val coverModel = item.coverLocalPath?.let { LocalRef.parse(it).toUri() }
-                AsyncImage(
-                    model = coverModel,
-                    contentDescription = item.title,
-                    contentScale = ContentScale.Crop,
-                    modifier =
-                        Modifier.size(width = 48.dp, height = 72.dp)
-                            .clip(RoundedCornerShape(8.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                )
-                Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
-                    Text(
-                        item.title ?: stringResource(R.string.fallback_untitled),
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        item.authors.ifBlank { item.format?.uppercase() ?: "" },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    if (item.status == DownloadStatus.COMPLETE_FALLBACK.name) {
-                        Text(
-                            stringResource(R.string.saved_to_app_storage_chosen),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    if (item.status == DownloadStatus.DOWNLOADING.name) {
-                        LinearProgressIndicator(
-                            progress = { item.progress },
-                            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                        )
-                    }
-                    if (item.status == DownloadStatus.FAILED.name) {
-                        Text(
-                            item.lastError ?: stringResource(R.string.download_failed),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.error,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        androidx.compose.material3.TextButton(
-                            onClick = { vm.retry(item.bookId) },
-                            contentPadding = androidx.compose.foundation.layout.PaddingValues(0.dp),
-                        ) {
+        if (downloads.itemCount == 0) {
+            Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                when (downloads.loadState.refresh) {
+                    is LoadState.Loading -> CircularProgressIndicator()
+                    is LoadState.Error ->
+                        TextButton(onClick = { downloads.retry() }) {
                             Text(stringResource(R.string.retry))
                         }
-                    }
-                }
-                IconButton(onClick = { pendingDelete = item }) {
-                    Icon(
-                        Icons.Filled.Delete,
-                        contentDescription = stringResource(R.string.delete),
-                        tint = MaterialTheme.colorScheme.error,
-                    )
+                    else ->
+                        Text(
+                            stringResource(R.string.no_downloads_yet),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                 }
             }
-            HorizontalDivider()
-        }
-        item {
-            when (downloads.loadState.append) {
-                is LoadState.Loading ->
-                    Box(
-                        Modifier.fillMaxWidth().padding(16.dp),
-                        contentAlignment = Alignment.Center,
+        } else {
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                items(count = downloads.itemCount, key = downloads.itemKey { it.bookId }) { index ->
+                    val item = downloads[index] ?: return@items
+                    Row(
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 6.dp)
+                                .clip(RoundedCornerShape(24.dp))
+                                .background(
+                                    MaterialTheme.colorScheme.surfaceContainer.copy(alpha = .75f)
+                                )
+                                .clickable { onBookClick(item.bookId) }
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        CircularProgressIndicator()
+                        val coverModel = item.coverLocalPath?.let { LocalRef.parse(it).toUri() }
+                        AsyncImage(
+                            model = coverModel,
+                            contentDescription = item.title,
+                            contentScale = ContentScale.Crop,
+                            modifier =
+                                Modifier.size(width = 48.dp, height = 72.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(MaterialTheme.colorScheme.surfaceVariant),
+                        )
+                        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp)) {
+                            Text(
+                                item.title ?: stringResource(R.string.fallback_untitled),
+                                style = MaterialTheme.typography.bodyLarge,
+                                fontWeight = FontWeight.Medium,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            Text(
+                                item.authors.ifBlank { item.format?.uppercase() ?: "" },
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                            if (item.status == DownloadStatus.COMPLETE_FALLBACK.name) {
+                                Text(
+                                    stringResource(R.string.saved_to_app_storage_chosen),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
+                            if (item.status == DownloadStatus.DOWNLOADING.name) {
+                                LinearProgressIndicator(
+                                    progress = { item.progress },
+                                    modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                                )
+                            }
+                            if (item.status == DownloadStatus.FAILED.name) {
+                                Text(
+                                    item.lastError ?: stringResource(R.string.download_failed),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.error,
+                                    maxLines = 2,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                                androidx.compose.material3.TextButton(
+                                    onClick = { vm.retry(item.bookId) },
+                                    contentPadding =
+                                        androidx.compose.foundation.layout.PaddingValues(0.dp),
+                                ) {
+                                    Text(stringResource(R.string.retry))
+                                }
+                            }
+                        }
+                        IconButton(onClick = { pendingDelete = item }) {
+                            Icon(
+                                Icons.Filled.Delete,
+                                contentDescription = stringResource(R.string.delete),
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
-                is LoadState.Error ->
-                    TextButton(onClick = { downloads.retry() }) {
-                        Text(stringResource(R.string.couldn_t_load_more_retry))
+                    HorizontalDivider()
+                }
+                item {
+                    when (downloads.loadState.append) {
+                        is LoadState.Loading ->
+                            Box(
+                                Modifier.fillMaxWidth().padding(16.dp),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                CircularProgressIndicator()
+                            }
+                        is LoadState.Error ->
+                            TextButton(onClick = { downloads.retry() }) {
+                                Text(stringResource(R.string.couldn_t_load_more_retry))
+                            }
+                        else -> Unit
                     }
-                else -> Unit
+                }
             }
         }
     }

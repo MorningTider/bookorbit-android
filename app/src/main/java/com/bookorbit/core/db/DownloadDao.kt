@@ -22,9 +22,9 @@ data class DownloadListItem(
 @Dao
 interface DownloadDao {
     @Query(
-        "SELECT bookId, title, authors, format, coverLocalPath, status, progress, lastError FROM downloads ORDER BY downloadedAt DESC, bookId DESC"
+        "SELECT bookId, title, authors, format, coverLocalPath, status, progress, lastError FROM downloads WHERE (:kind = 0 OR (:kind = 1 AND isAudiobook = 0) OR (:kind = 2 AND isAudiobook = 1) OR (:kind = 3 AND status = 'FAILED')) ORDER BY downloadedAt DESC, bookId DESC"
     )
-    fun pagedList(): androidx.paging.PagingSource<Int, DownloadListItem>
+    fun pagedList(kind: Int = 0): androidx.paging.PagingSource<Int, DownloadListItem>
 
     @Query("SELECT COUNT(*) AS count, COALESCE(SUM(sizeBytes), 0) AS totalBytes FROM downloads")
     fun observeStorageSummary(): Flow<DownloadStorageSummary>

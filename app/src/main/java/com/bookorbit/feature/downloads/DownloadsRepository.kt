@@ -44,7 +44,7 @@ constructor(
 ) {
     private val starts = Mutex()
 
-    fun pagedList() =
+    fun pagedList(kind: Int = 0) =
         androidx.paging
             .Pager(
                 androidx.paging.PagingConfig(
@@ -53,7 +53,7 @@ constructor(
                     maxSize = 160,
                     enablePlaceholders = false,
                 ),
-                pagingSourceFactory = { dao.pagedList() },
+                pagingSourceFactory = { dao.pagedList(kind) },
             )
             .flow
 

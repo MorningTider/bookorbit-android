@@ -917,4 +917,8 @@
     <string name="requests_reject">Reject</string>
     <string name="home_move_up">Up</string>
     <string name="home_move_down">Down</string>
+    <string name="download_filter_all">All</string>
+    <string name="download_filter_books">Books</string>
+    <string name="download_filter_audio">Audiobooks</string>
+    <string name="download_filter_failed">Failed</string>
 </resources>
