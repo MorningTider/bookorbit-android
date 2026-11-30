@@ -30,6 +30,7 @@ fun BookCommentsSheet(
     val keyboard = LocalSoftwareKeyboardController.current
     var deleting by remember { mutableStateOf<BookComment?>(null) }
     LaunchedEffect(bookId, target) { vm.open(bookId, target) }
+    DisposableEffect(vm, bookId, target) { onDispose { vm.close() } }
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
@@ -53,6 +54,10 @@ fun BookCommentsSheet(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(vertical = 8.dp),
             )
+            Text(
+                stringResource(R.string.comments_new_local),
+                style = MaterialTheme.typography.labelSmall,
+            )
             target.quote?.let { Text(it, maxLines = 3, style = MaterialTheme.typography.bodySmall) }
             if (state.thread != null)
                 TextButton(onClick = { vm.thread(null) }, enabled = !state.sending) {
@@ -63,18 +68,19 @@ fun BookCommentsSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(vertical = 12.dp),
             ) {
-                if (state.error) item(key = "request-error") {
-                    Text(
-                        stringResource(
-                            if (state.unsupported) R.string.comments_upgrade
-                            else R.string.comments_error
-                        ),
-                        color = MaterialTheme.colorScheme.error,
-                    )
-                    TextButton(onClick = { vm.load() }, enabled = !state.loading) {
-                        Text(stringResource(R.string.retry))
+                if (state.error)
+                    item(key = "request-error") {
+                        Text(
+                            stringResource(
+                                if (state.unsupported) R.string.comments_upgrade
+                                else R.string.comments_error
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                        TextButton(onClick = { vm.load() }, enabled = !state.loading) {
+                            Text(stringResource(R.string.retry))
+                        }
                     }
-                }
                 state.thread?.let { root ->
                     item(key = "root") {
                         CommentRow(
@@ -87,6 +93,12 @@ fun BookCommentsSheet(
                     }
                 }
                 items(state.items, key = { it.id }) { row ->
+                    if (row.id in state.newIds)
+                        Text(
+                            stringResource(R.string.comments_new),
+                            color = MaterialTheme.colorScheme.primary,
+                            style = MaterialTheme.typography.labelSmall,
+                        )
                     CommentRow(
                         row,
                         state.sending,

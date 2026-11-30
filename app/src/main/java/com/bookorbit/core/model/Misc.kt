@@ -15,8 +15,7 @@ data class AppInfo(
 )
 
 /** Catalog typeahead rows (`GET /metadata/{authors,genres,tags,languages}`) return `{ name }`. */
-@Serializable
-data class NamedResult(val name: String? = null)
+@Serializable data class NamedResult(val name: String? = null)
 
 /** `GET /dashboard/widgets/reading-streak`. */
 @Serializable
@@ -73,8 +72,7 @@ data class UserDailyReading(
     val eventsCount: Int = 0,
 )
 
-@Serializable
-data class SourceSlice(val bucket: String, val readingSeconds: Long = 0)
+@Serializable data class SourceSlice(val bucket: String, val readingSeconds: Long = 0)
 
 /** `GET /user-statistics/reading-source-distribution`: where your reading time came from. */
 @Serializable
@@ -83,7 +81,10 @@ data class SourceDistribution(
     val slices: List<SourceSlice> = emptyList(),
 )
 
-/** An audiobook bookmark (`/audiobooks/{bookId}/bookmarks`). [positionMs] is the position in the whole book. */
+/**
+ * An audiobook bookmark (`/audiobooks/{bookId}/bookmarks`). [positionMs] is the position in the
+ * whole book.
+ */
 @Serializable
 data class AudiobookBookmark(
     val id: String,
@@ -95,8 +96,22 @@ data class AudiobookBookmark(
 )
 
 @Serializable
-data class CreateAudiobookBookmark(
-    val clientId: String,
-    val positionMs: Long,
-    val title: String,
+data class CreateAudiobookBookmark(val clientId: String, val positionMs: Long, val title: String)
+
+@kotlinx.serialization.Serializable
+data class CurrentlyReadingBook(
+    val bookId: Int,
+    val title: String? = null,
+    val authors: List<String> = emptyList(),
+    val progress: Double = 0.0,
+    val hasCover: Boolean = false,
+    val fileId: Int? = null,
+    val fileFormat: String? = null,
+    val readFileId: Int? = null,
+    val readFileFormat: String? = null,
+    val readAlongFileId: Int? = null,
+    val hasAudio: Boolean = false,
 )
+
+@kotlinx.serialization.Serializable
+data class CurrentlyReadingWidget(val books: List<CurrentlyReadingBook> = emptyList())

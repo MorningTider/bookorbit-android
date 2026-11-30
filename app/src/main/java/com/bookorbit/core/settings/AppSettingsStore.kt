@@ -40,11 +40,24 @@ class AppSettingsStore @Inject constructor(@ApplicationContext private val conte
     val appFinish =
         context.appSettingsDataStore.data.map { p ->
             p[finishKey]?.let { runCatching { AppFinish.valueOf(it) }.getOrNull() }
-                ?: AppFinish.ORBIT
+                ?: AppFinish.BRASS
         }
 
     suspend fun setAppFinish(finish: AppFinish) {
         context.appSettingsDataStore.edit { it[finishKey] = finish.name }
+    }
+
+    private val homeShortcutsKey = booleanPreferencesKey("home_shortcuts")
+    private val homeFiguresKey = booleanPreferencesKey("home_figures")
+    val homeShortcuts = context.appSettingsDataStore.data.map { it[homeShortcutsKey] ?: false }
+    val homeFigures = context.appSettingsDataStore.data.map { it[homeFiguresKey] ?: true }
+
+    suspend fun setHomeShortcuts(value: Boolean) {
+        context.appSettingsDataStore.edit { it[homeShortcutsKey] = value }
+    }
+
+    suspend fun setHomeFigures(value: Boolean) {
+        context.appSettingsDataStore.edit { it[homeFiguresKey] = value }
     }
 
     private val themeModeKey = stringPreferencesKey("theme_mode")

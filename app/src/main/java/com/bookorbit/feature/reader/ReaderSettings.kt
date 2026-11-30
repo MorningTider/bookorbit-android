@@ -33,6 +33,7 @@ data class ReaderSettings(
     val pageCurl: Boolean = false,
     val pageTurnEffect: String? = null,
     val backgroundStyle: String = "plain",
+    val backgroundImageId: String? = null,
     val volumeKeyPaging: Boolean = false,
     val showReadingStatus: Boolean = true,
     val autoPageIntervalSeconds: Int = 15,

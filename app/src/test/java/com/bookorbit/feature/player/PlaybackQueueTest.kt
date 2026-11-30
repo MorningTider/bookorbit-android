@@ -9,12 +9,33 @@ import org.junit.Test
 
 /** Covers the playback queue math in [PlaybackQueue]. */
 class PlaybackQueueTest {
+    @Test
+    fun `partial offline resume starts with a cached file and never copies another file offset`() {
+        val files =
+            listOf(
+                BookFileRef(1, "mp3", "primary", durationSeconds = 100.0),
+                BookFileRef(2, "mp3", "supplementary", durationSeconds = 100.0),
+            )
+        val progress =
+            com.bookorbit.core.model.AudioProgress(
+                currentFileId = 1,
+                positionSeconds = 75.0,
+                percentage = 37.5,
+            )
+        assertEquals(FileLocation(1, 0.0), PlaybackQueue.resumeLocation(files, progress, setOf(2)))
+        assertEquals(FileLocation(0, 75.0), PlaybackQueue.resumeLocation(files, progress))
+        assertEquals(
+            FileLocation(0, 0.0),
+            PlaybackQueue.resumeLocation(files, progress.copy(currentFileId = 99)),
+        )
+    }
 
-    private val files = listOf(
-        BookFileRef(id = 1, format = "mp3", role = "primary", durationSeconds = 100.0),
-        BookFileRef(id = 2, format = "mp3", role = "supplementary", durationSeconds = 200.0),
-        BookFileRef(id = 3, format = "mp3", role = "supplementary", durationSeconds = 50.0),
-    )
+    private val files =
+        listOf(
+            BookFileRef(id = 1, format = "mp3", role = "primary", durationSeconds = 100.0),
+            BookFileRef(id = 2, format = "mp3", role = "supplementary", durationSeconds = 200.0),
+            BookFileRef(id = 3, format = "mp3", role = "supplementary", durationSeconds = 50.0),
+        )
 
     @Test
     fun `totalDuration sums file durations`() {
@@ -46,16 +67,23 @@ class PlaybackQueueTest {
 
     @Test
     fun `currentChapterIndex returns the last chapter at or before the offset`() {
-        val book = BookDetail(
-            id = 1, libraryId = 1, libraryName = "L", status = "unread", addedAt = "now",
-            audioMetadata = AudioMetadata(
-                chapters = listOf(
-                    AudiobookChapter("One", 0),
-                    AudiobookChapter("Two", 60_000),
-                    AudiobookChapter("Three", 120_000),
-                ),
-            ),
-        )
+        val book =
+            BookDetail(
+                id = 1,
+                libraryId = 1,
+                libraryName = "L",
+                status = "unread",
+                addedAt = "now",
+                audioMetadata =
+                    AudioMetadata(
+                        chapters =
+                            listOf(
+                                AudiobookChapter("One", 0),
+                                AudiobookChapter("Two", 60_000),
+                                AudiobookChapter("Three", 120_000),
+                            )
+                    ),
+            )
         val chapters = PlaybackQueue.resolveChapters(book, 300.0)
         assertEquals(1, PlaybackQueue.currentChapterIndex(chapters, 90.0))
         assertEquals(2, PlaybackQueue.currentChapterIndex(chapters, 120.0))
@@ -66,13 +94,21 @@ class PlaybackQueueTest {
 
     @Test
     fun `normalizeChapters sorts and collapses duplicate starts`() {
-        val out = PlaybackQueue.normalizeChapters(listOf(ch("B", 60.0), ch("A", 0.0), ch("A2", 0.0), ch("C", 120.0)), 300.0)
+        val out =
+            PlaybackQueue.normalizeChapters(
+                listOf(ch("B", 60.0), ch("A", 0.0), ch("A2", 0.0), ch("C", 120.0)),
+                300.0,
+            )
         assertEquals(listOf("A", "B", "C"), out.map { it.title })
     }
 
     @Test
     fun `normalizeChapters drops chapters at or past the end`() {
-        val out = PlaybackQueue.normalizeChapters(listOf(ch("A", 0.0), ch("B", 60.0), ch("X", 300.0), ch("Y", 400.0)), 300.0)
+        val out =
+            PlaybackQueue.normalizeChapters(
+                listOf(ch("A", 0.0), ch("B", 60.0), ch("X", 300.0), ch("Y", 400.0)),
+                300.0,
+            )
         assertEquals(listOf("A", "B"), out.map { it.title })
     }
 
@@ -92,8 +128,14 @@ class PlaybackQueueTest {
 
     @Test
     fun `normalizeChapters returns empty when fewer than two remain`() {
-        assertEquals(emptyList<ResolvedChapter>(), PlaybackQueue.normalizeChapters(listOf(ch("Only", 0.0)), 300.0))
-        assertEquals(emptyList<ResolvedChapter>(), PlaybackQueue.normalizeChapters(listOf(ch("A", 0.0), ch("B", 500.0)), 300.0))
+        assertEquals(
+            emptyList<ResolvedChapter>(),
+            PlaybackQueue.normalizeChapters(listOf(ch("Only", 0.0)), 300.0),
+        )
+        assertEquals(
+            emptyList<ResolvedChapter>(),
+            PlaybackQueue.normalizeChapters(listOf(ch("A", 0.0), ch("B", 500.0)), 300.0),
+        )
     }
 
     private val threeChapters = listOf(ch("One", 0.0), ch("Two", 60.0), ch("Three", 120.0))
@@ -101,7 +143,10 @@ class PlaybackQueueTest {
     @Test
     fun `chapterRanges end at the next start and the last ends at total`() {
         val r = PlaybackQueue.chapterRanges(threeChapters, 300.0)
-        assertEquals(listOf(0.0 to 60.0, 60.0 to 120.0, 120.0 to 300.0), r.map { it.startSec to it.endSec })
+        assertEquals(
+            listOf(0.0 to 60.0, 60.0 to 120.0, 120.0 to 300.0),
+            r.map { it.startSec to it.endSec },
+        )
         assertEquals(listOf(0, 1, 2), r.map { it.index })
     }
 

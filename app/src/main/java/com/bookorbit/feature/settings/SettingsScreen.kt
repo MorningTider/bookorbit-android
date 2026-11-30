@@ -75,7 +75,7 @@ import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
+fun SettingsScreen(onAppearance: () -> Unit, vm: SettingsViewModel = hiltViewModel()) {
     val readerInterface by vm.readerInterface.collectAsStateWithLifecycle()
     val readingFullscreen by vm.readingFullscreen.collectAsStateWithLifecycle()
     val themeMode by vm.themeMode.collectAsStateWithLifecycle()
@@ -118,7 +118,7 @@ fun SettingsScreen(vm: SettingsViewModel = hiltViewModel()) {
     ) { padding ->
         LazyColumn(modifier = Modifier.fillMaxWidth().padding(padding)) {
             item { SectionHeader(stringResource(R.string.appearance)) }
-            item { AppearanceOptions(vm) }
+            item { AppearanceOptions(vm, onAppearance) }
             item {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)) {
                     SingleChoiceSegmentedButtonRow(

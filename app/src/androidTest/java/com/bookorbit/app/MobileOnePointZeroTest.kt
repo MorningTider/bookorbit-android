@@ -84,7 +84,8 @@ class MobileOnePointZeroTest {
                                     path == "/achievements" ->
                                         """{"totalEarned":1,"totalAvailable":1,"categories":[{"key":"reading","label":"阅读","earnedCount":1,"totalCount":1,"achievements":[{"key":"first","name":"第一本书","description":"读完一本书","earned":true}]}]}"""
                                     path == "/app-info" -> """{"version":"3.10.0"}"""
-                                    path == "/dashboard/widgets" -> """{"items":[]}"""
+                                    path == "/dashboard/widgets/batch" ->
+                                        """{"items":[{"type":"reading-streak","failed":false,"data":{"currentStreak":3,"longestStreak":7,"lastSevenDays":[true,false,true,true,false,true,true]}},{"type":"reading-goal","failed":false,"data":{"goalBooks":12,"completedBooks":2,"year":2026}},{"type":"currently-reading","failed":false,"data":{"books":[{"bookId":91001,"title":"山海书简","authors":["林间"],"progress":38.5,"hasCover":true,"fileId":91002,"fileFormat":"epub","readFileId":91002,"readFileFormat":"epub","readAlongFileId":null,"hasAudio":false}]}}]}"""
                                     path.startsWith("/dashboard/scrollers/") ->
                                         """{"books":[$card],"total":1}"""
                                     path == "/libraries" ->
@@ -125,7 +126,7 @@ class MobileOnePointZeroTest {
             }
         try {
             settings.setNavItems(NavConfig.serialize(NavConfig.DEFAULT))
-            settings.setAppFinish(com.bookorbit.core.settings.AppFinish.ORBIT)
+            settings.setAppFinish(com.bookorbit.core.settings.AppFinish.BRASS)
             settings.setDynamicColor(false)
             settings.setThemeMode(ThemeMode.LIGHT)
             val testUrl = server.url("/").toString()
@@ -136,6 +137,7 @@ class MobileOnePointZeroTest {
             compose.waitUntil(15000) {
                 compose.onAllNodesWithText("山海书简").fetchSemanticsNodes().isNotEmpty()
             }
+            compose.onNodeWithText(context.getString(R.string.home_goal_of, 12)).assertIsDisplayed()
             screenshot("home-light")
             tab(NavItem.LIBRARY)
             compose.waitUntil(10000) { requests.contains("/libraries/1/books") }
@@ -156,6 +158,10 @@ class MobileOnePointZeroTest {
                 .performClick()
             compose.onNodeWithText(context.getString(R.string.appearance)).assertExists()
             screenshot("settings-light")
+            compose.onNodeWithTag("appearance-settings-entry").performScrollTo().performClick()
+            compose.onNodeWithTag("appearance-finish-grid").assertExists()
+            screenshot("appearance-finishes")
+            Espresso.pressBack()
             for (finish in com.bookorbit.core.settings.AppFinish.entries) {
                 settings.setAppFinish(finish)
                 screenshot("finish-${finish.name.lowercase()}-light")
@@ -163,7 +169,7 @@ class MobileOnePointZeroTest {
                 screenshot("finish-${finish.name.lowercase()}-dark")
                 settings.setThemeMode(ThemeMode.LIGHT)
             }
-            settings.setAppFinish(com.bookorbit.core.settings.AppFinish.ORBIT)
+            settings.setAppFinish(com.bookorbit.core.settings.AppFinish.BRASS)
             Espresso.pressBack()
             compose
                 .onNodeWithText(context.getString(R.string.sources_navigation))

@@ -78,7 +78,7 @@ fun BookOrbitTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     /** Use the wallpaper-derived Material You palette instead of BookOrbit's (Android 12+ only). */
     dynamicColor: Boolean = false,
-    finish: com.bookorbit.core.settings.AppFinish = com.bookorbit.core.settings.AppFinish.ORBIT,
+    finish: com.bookorbit.core.settings.AppFinish = com.bookorbit.core.settings.AppFinish.BRASS,
     content: @Composable () -> Unit,
 ) {
     val colorScheme =

@@ -85,6 +85,7 @@ constructor(
          */
         val playerError: UiText? = null,
         val progressBarMode: ProgressBarMode = ProgressBarMode.BOOK,
+        val partialOffline: Boolean = false,
     )
 
     private val scope = CoroutineScope(Dispatchers.Main.immediate + SupervisorJob())
@@ -336,11 +337,9 @@ constructor(
     ) {
         val speed = resolveSpeed(settings.speed, bookSpeed)
         val totalDurationSec = PlaybackQueue.totalDurationSec(data.files)
-        val index =
-            resume?.let { r ->
-                data.files.indexOfFirst { it.id == r.currentFileId }.coerceAtLeast(0)
-            } ?: 0
-        val positionMs = ((resume?.positionSeconds ?: 0.0) * 1000).toLong()
+        val location = PlaybackQueue.resumeLocation(data.files, resume, data.localOnlyFileIds)
+        val index = location.index
+        val positionMs = (location.offsetSec * 1000).toLong()
         val loaded =
             c.sendCustomCommand(
                 BookQueueCommand.command,
@@ -368,6 +367,7 @@ constructor(
         _state.update {
             it.copy(
                 currentBook = data.book,
+                partialOffline = data.localOnlyFileIds != null,
                 files = data.files,
                 chapters = PlaybackQueue.resolveChapters(data.book, totalDurationSec),
                 totalDurationSec = totalDurationSec,

@@ -66,6 +66,10 @@ fun ReaderChrome(
     onChapterComment: () -> Unit = {},
     chapterAvailable: Boolean = true,
     onSpeech: () -> Unit = {},
+    chapterUnits: Int? = null,
+    commentBookId: Int? = null,
+    commentFileId: Int? = null,
+    commentChapterHref: String? = null,
 ) {
     var seeking by remember { mutableStateOf<Float?>(null) }
     val fraction = seeking ?: (precisePercentage / 100).toFloat()
@@ -112,15 +116,41 @@ fun ReaderChrome(
                     Modifier.navigationBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp)
                 ) {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
-                        TextButton(onClick = onReview) {
-                            Text(stringResource(R.string.comments_reviews))
+                        if (commentBookId != null) {
+                            com.bookorbit.feature.comments.CommentEntry(
+                                bookId = commentBookId,
+                                onClick = onReview,
+                            )
+                            com.bookorbit.feature.comments.CommentEntry(
+                                bookId = commentBookId,
+                                target =
+                                    com.bookorbit.feature.comments.CommentTarget(
+                                        "chapter",
+                                        commentFileId,
+                                        commentChapterHref,
+                                    ),
+                                enabled = loaded && chapterAvailable,
+                                onClick = onChapterComment,
+                            )
+                        } else {
+                            TextButton(onClick = onReview) {
+                                Text(stringResource(R.string.comments_reviews))
+                            }
+                            TextButton(
+                                onClick = onChapterComment,
+                                enabled = loaded && chapterAvailable,
+                            ) {
+                                Text(stringResource(R.string.comments_chapter))
+                            }
                         }
-                        TextButton(
-                            onClick = onChapterComment,
-                            enabled = loaded && chapterAvailable,
-                        ) {
-                            Text(stringResource(R.string.comments_chapter))
-                        }
+                    }
+                    chapterUnits?.let {
+                        Text(
+                            stringResource(R.string.reader_chapter_units, it),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.testTag("reader-chapter-units"),
+                        )
                     }
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                         Text(

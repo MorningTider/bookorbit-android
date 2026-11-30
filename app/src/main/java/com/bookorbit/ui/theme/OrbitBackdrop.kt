@@ -16,6 +16,32 @@ internal fun OrbitBackdrop(
 ) {
     val accent = MaterialTheme.colorScheme.primary
     Canvas(Modifier.fillMaxSize()) {
+        if (finish.isReferenceFinish) {
+            val center = Offset(size.width * 1.04f, size.height * .18f)
+            drawCircle(
+                accent.copy(alpha = .045f),
+                size.width * .68f,
+                center,
+                style = Stroke(.6.dp.toPx()),
+            )
+            drawCircle(
+                accent.copy(alpha = .025f),
+                size.width * .9f,
+                center,
+                style = Stroke(.6.dp.toPx()),
+            )
+            drawRect(
+                Brush.radialGradient(
+                    listOf(
+                        accent.copy(alpha = .025f),
+                        androidx.compose.ui.graphics.Color.Transparent,
+                    ),
+                    center,
+                    size.width,
+                )
+            )
+            return@Canvas
+        }
         when (finish) {
             com.bookorbit.core.settings.AppFinish.PAPER -> {
                 val line = accent.copy(alpha = .045f)

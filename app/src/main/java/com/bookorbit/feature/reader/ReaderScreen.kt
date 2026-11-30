@@ -32,6 +32,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,6 +69,7 @@ fun ReaderScreen(
     val speech = speechVm.player
     val speechState by speech.state.collectAsStateWithLifecycle()
     var speechVisible by remember { mutableStateOf(false) }
+    var readAlongAutoStarted by rememberSaveable(vm.bookId) { mutableStateOf(false) }
     var readAlong by remember { mutableStateOf(ReaderEvent.ReadAlong(false, false, 1.0)) }
     androidx.lifecycle.compose.LifecycleEventEffect(Lifecycle.Event.ON_STOP) {
         controller.readAlong("pause")
@@ -87,6 +89,12 @@ fun ReaderScreen(
     var rendererFailed by remember { mutableStateOf(false) }
     var chromeVisible by remember { mutableStateOf(true) }
     var tocVisible by remember { mutableStateOf(false) }
+    val backgroundPicker =
+        androidx.activity.compose.rememberLauncherForActivityResult(
+            androidx.activity.result.contract.ActivityResultContracts.GetContent()
+        ) { uri ->
+            if (uri != null) vm.importBackground(uri)
+        }
     var settingsVisible by remember { mutableStateOf(false) }
     var highlightsVisible by remember { mutableStateOf(false) }
     var searchVisible by remember { mutableStateOf(false) }
@@ -223,7 +231,13 @@ fun ReaderScreen(
                         )
                     }
                 }
-                is ReaderEvent.ReadAlong -> readAlong = event
+                is ReaderEvent.ReadAlong -> {
+                    readAlong = event
+                    if (vm.startReadAlong && event.available && !readAlongAutoStarted) {
+                        readAlongAutoStarted = true
+                        if (!event.playing) controller.readAlong("toggle")
+                    }
+                }
                 is ReaderEvent.Ready -> ready = true
                 is ReaderEvent.Loaded -> vm.onLoaded(event.toc, event.title)
                 is ReaderEvent.Pages -> vm.onPages(event.current, event.total, event.wholeBook)
@@ -234,6 +248,7 @@ fun ReaderScreen(
                             event.fraction,
                             event.chapterTitle,
                             event.chapterHref,
+                            event.chapterUnits,
                         )
                 ReaderEvent.AutoReadStopped -> autoReading = false
                 ReaderEvent.PageTurnRequested,
@@ -316,6 +331,7 @@ fun ReaderScreen(
                     ReaderWebView(
                         controller = controller,
                         fontRepository = vm.fontRepository,
+                        backgrounds = vm.backgrounds,
                         modifier = Modifier.fillMaxSize(),
                         onRendererGone = {
                             speech.stop()
@@ -369,6 +385,10 @@ fun ReaderScreen(
             ReaderChrome(
                 title = ui.title.orEmpty(),
                 chapterTitle = ui.chapterTitle,
+                chapterUnits = ui.chapterUnits,
+                commentBookId = vm.bookId,
+                commentFileId = ui.resolved?.fileId,
+                commentChapterHref = ui.chapterHref,
                 percentage = ui.percentage,
                 precisePercentage = ui.precisePercentage,
                 elapsedSeconds = ui.elapsedSeconds,
@@ -645,6 +665,9 @@ fun ReaderScreen(
     if (settingsVisible) {
         ReaderSettingsSheet(
             settings = ui.settings,
+            onPickBackground = { backgroundPicker.launch("image/*") },
+            importingBackground = ui.importingBackground,
+            backgroundImportFailed = ui.backgroundImportFailed,
             showProfiles = ui.resolved?.format?.lowercase() != "cbz",
             perBook = ui.perBookSettings,
             sync = ui.syncSettings,

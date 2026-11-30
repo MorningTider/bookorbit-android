@@ -36,12 +36,15 @@ constructor(
     private val settingsStore: ReaderSettingsStore,
     private val preferenceSync: ReaderPreferenceSync,
     val fontRepository: ReaderFontRepository,
+    val backgrounds: ReaderBackgroundRepository,
     private val sessions: ReadingSessionTracker,
     private val annotationRepo: ReaderAnnotationRepository,
     private val bookmarkRepo: ReaderBookmarkRepository,
 ) : ViewModel() {
 
     val bookId: Int = savedStateHandle.get<Int>("id") ?: 0
+    private val requestedFileId = savedStateHandle.get<Int>("fileId")?.takeIf { it > 0 }
+    val startReadAlong = savedStateHandle.get<Boolean>("readAlong") == true
 
     data class ResolvedOpen(
         val ref: LocalRef,
@@ -79,9 +82,12 @@ constructor(
         val fontFaces: List<ReaderFontFace> = emptyList(),
         val fontsLoading: Boolean = false,
         val downloadingFont: String? = null,
+        val importingBackground: Boolean = false,
+        val backgroundImportFailed: Boolean = false,
         val toc: List<TocItem> = emptyList(),
         val chapterTitle: String? = null,
         val chapterHref: String? = null,
+        val chapterUnits: Int? = null,
         val percentage: Int = 0,
         val precisePercentage: Double = 0.0,
         val currentPage: Int? = null,
@@ -173,7 +179,7 @@ constructor(
                     runCatching { bookRepo.readingLog(bookId, 1).stats }
                         .getOrDefault(historicalStats)
                 }
-                val resolved = source.resolve(book)
+                val resolved = source.resolve(book, requestedFileId)
                 val profile =
                     preferenceSync.load(
                         resolved.fileId,
@@ -332,11 +338,17 @@ constructor(
         fraction: Double?,
         chapterTitle: String?,
         chapterHref: String? = null,
+        chapterUnits: Int? = null,
     ) {
         _ui.update {
             it.copy(
                 chapterTitle = chapterTitle ?: it.chapterTitle,
                 chapterHref = chapterHref ?: it.chapterHref,
+                chapterUnits =
+                    chapterUnits
+                        ?: it.chapterUnits.takeIf { _ ->
+                            chapterHref == null || chapterHref == it.chapterHref
+                        },
                 percentage = fraction?.let { f -> (f * 100).roundToInt() } ?: it.percentage,
                 precisePercentage =
                     fraction?.let { f -> (f * 100).coerceIn(0.0, 100.0) } ?: it.precisePercentage,
@@ -543,6 +555,23 @@ constructor(
                 else -> null
             }
         _ui.update { it.copy(error = resource?.let { id -> UiText.of(id) } ?: UiText.raw(message)) }
+    }
+
+    fun importBackground(uri: android.net.Uri) {
+        if (_ui.value.importingBackground) return
+        _ui.update { it.copy(importingBackground = true, backgroundImportFailed = false) }
+        viewModelScope.launch {
+            try {
+                val id = backgrounds.importImage(uri)
+                updateSettings(_ui.value.settings.copy(backgroundImageId = id))
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _ui.update { it.copy(backgroundImportFailed = true) }
+            } finally {
+                _ui.update { it.copy(importingBackground = false) }
+            }
+        }
     }
 
     fun updateSettings(settings: ReaderSettings) {

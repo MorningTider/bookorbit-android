@@ -21,6 +21,7 @@ fun HorizontalBookScroller(
     books: List<BookCard>,
     onBookClick: (Int) -> Unit,
     modifier: Modifier = Modifier,
+    compact: Boolean = false,
 ) {
     Column(modifier = modifier.padding(top = 12.dp)) {
         Text(
@@ -33,10 +34,10 @@ fun HorizontalBookScroller(
             items(books, key = { it.id }) { book ->
                 BookCard(
                     book = book,
+                    compact = compact,
                     onClick = { onBookClick(book.id) },
-                    modifier = Modifier
-                        .width(120.dp)
-                        .padding(horizontal = 4.dp),
+                    modifier =
+                        Modifier.width(if (compact) 108.dp else 120.dp).padding(horizontal = 4.dp),
                 )
             }
         }

@@ -40,6 +40,7 @@ constructor(
 ) : ViewModel() {
 
     val bookId: Int = savedStateHandle.get<Int>("id") ?: 0
+    private val requestedFileId = savedStateHandle.get<Int>("fileId")?.takeIf { it > 0 }
 
     data class UiState(
         val loading: Boolean = true,
@@ -70,7 +71,14 @@ constructor(
         viewModelScope.launch {
             val book =
                 runCatching { bookRepo.detail(bookId) }.getOrNull() ?: downloads.cachedBook(bookId)
-            val file = book?.let(BookFiles::comicFile)
+            val file =
+                book?.let { b ->
+                    if (requestedFileId != null)
+                        b.files.firstOrNull {
+                            it.id == requestedFileId && BookFiles.isComicServerPaged(it.format)
+                        }
+                    else BookFiles.comicFile(b)
+                }
             if (book == null || file == null) {
                 _ui.update { it.copy(loading = false, error = UiText.of(R.string.comic_err_load)) }
                 return@launch

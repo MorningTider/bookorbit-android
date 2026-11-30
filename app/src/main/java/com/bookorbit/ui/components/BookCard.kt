@@ -44,7 +44,12 @@ private val FORMAT_COLORS: Map<String, Color> =
 
 /** Cover card used in grids and scrollers. */
 @Composable
-fun BookCard(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun BookCard(
+    book: BookCard,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    compact: Boolean = false,
+) {
     val imageUrls = LocalImageUrls.current
     val primaryFormat = BookFiles.badgeFormat(book.files)
     val progress = book.readingProgress
@@ -101,7 +106,7 @@ fun BookCard(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier)
                     )
                 }
             }
-            if (primaryFormat != null) {
+            if (!compact && primaryFormat != null) {
                 Text(
                     primaryFormat.uppercase(),
                     style = MaterialTheme.typography.labelSmall,
@@ -117,7 +122,7 @@ fun BookCard(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier)
             }
         }
 
-        if (progress != null && progress > 0) {
+        if (!compact && progress != null && progress > 0) {
             Box(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.outline)) {
                 Box(
                     modifier =
@@ -130,14 +135,17 @@ fun BookCard(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier)
             }
         }
 
-        Column(modifier = Modifier.padding(6.dp)) {
-            Text(
-                book.title ?: stringResource(R.string.card_unknown_title),
-                style = MaterialTheme.typography.labelMedium,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+        Column(
+            modifier = Modifier.padding(vertical = 6.dp, horizontal = if (compact) 0.dp else 6.dp)
+        ) {
+            if (!compact)
+                Text(
+                    book.title ?: stringResource(R.string.card_unknown_title),
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             if (progress != null) {
                 Text(
                     stringResource(
@@ -148,7 +156,7 @@ fun BookCard(book: BookCard, onClick: () -> Unit, modifier: Modifier = Modifier)
                     color = MaterialTheme.colorScheme.primary,
                 )
             }
-            if (book.authors.isNotEmpty()) {
+            if (!compact && book.authors.isNotEmpty()) {
                 Text(
                     book.authors.joinToString(", "),
                     style = MaterialTheme.typography.labelSmall,

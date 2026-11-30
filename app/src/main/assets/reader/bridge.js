@@ -13,6 +13,9 @@
  */
 import "./foliate/view.js";
 import { createReaderIdleGate } from "./reader-idle.js";
+import { readerBackgroundImage } from "./reader-background.js";
+import { createChapterCounter } from "./reader-chapter-count.js";
+const chapterUnits = createChapterCounter();
 import { createReadAlong } from "./reader-readalong.js";
 import { createReaderSpeech } from "./reader-speech.js";
 const paginationIdle = createReaderIdleGate();
@@ -203,7 +206,8 @@ function generateCSS(s) {
   const theme = themeFor(s.themeName);
   const mode = s.isDark ? theme.dark : theme.light;
   const dark = s.isDark;
-  const forceBg = dark || theme.light.bg !== '#ffffff' || (s.backgroundStyle && s.backgroundStyle !== 'plain');
+  const customBackground = readerBackgroundImage(s);
+  const forceBg = !!customBackground || dark || theme.light.bg !== '#ffffff' || (s.backgroundStyle && s.backgroundStyle !== 'plain');
   const background = paperBackground(s.backgroundStyle, mode.bg);
   const fontFamilyRule = s.fontFamily
     ? `body { font-family: ${s.fontFamily} !important; } body * { font-family: inherit !important; }`
@@ -226,7 +230,7 @@ function generateCSS(s) {
     pre { white-space: pre-wrap !important; tab-size: 2; }
     ${
       forceBg
-        ? `html, body { color: ${mode.fg} !important; background: ${mode.bg} !important; background-image: ${background.image} !important; }
+        ? `html, body { color: ${mode.fg} !important; background: ${customBackground ? "transparent" : mode.bg} !important; background-image: ${customBackground ? "none" : background.image} !important; }
            body * { color: inherit !important; border-color: currentColor !important; background-color: transparent !important; }
            a:any-link { color: ${mode.link} !important; }
            svg, img { background-color: transparent !important; ${!dark ? 'mix-blend-mode: multiply;' : ''} }`
@@ -255,7 +259,11 @@ async function applyStyles(settings) {
   document.documentElement.style.backgroundColor = paper;
   container.style.backgroundColor = paper;
   view.style.backgroundColor = paper;
-  view.style.backgroundImage = background.image;
+  const customBackground = readerBackgroundImage(s);
+  view.style.backgroundImage = customBackground ?? background.image;
+  view.style.backgroundSize = customBackground ? "cover" : "auto";
+  view.style.backgroundPosition = "center";
+  view.style.backgroundRepeat = customBackground ? "no-repeat" : "repeat";
   const r = view.renderer;
   if (!r) return;
   const selectedFaces = fontFaces.filter((face) => face.family === s.fontFamily);
@@ -628,6 +636,7 @@ function createView() {
       fraction: typeof d.fraction === "number" ? d.fraction : null,
       chapterTitle: d.tocItem?.label ?? null,
       chapterHref: d.tocItem?.href ?? null,
+      chapterUnits: chapterUnits(d.range?.startContainer?.ownerDocument ?? view.renderer?.getContents?.()[0]?.doc),
       atStart: view.renderer?.atStart === true,
       atEnd: view.renderer?.atEnd === true,
       location: d.location ?? null,

@@ -116,12 +116,16 @@ class ReaderChapterFontTest {
         }
         val family = "__serverfont_chapter_test"
         val face = ReaderFontFace(family, fontFile.name, "ttf", 400, null, null, "normal")
+        val chapterUnits = AtomicInteger(-1)
         val times = mutableListOf<Long>()
         controller.listener = { event ->
             when (event) {
                 ReaderEvent.Ready -> ready.set(true)
                 is ReaderEvent.Loaded -> loaded.set(true)
-                is ReaderEvent.Relocate -> chapter.set(event.chapterHref)
+                is ReaderEvent.Relocate -> {
+                    chapter.set(event.chapterHref)
+                    chapterUnits.set(event.chapterUnits ?: -1)
+                }
                 is ReaderEvent.Error -> failure.set(event.message)
                 else -> Unit
             }
@@ -170,6 +174,10 @@ class ReaderChapterFontTest {
                 context,
             )
             waitFor("Chinese font first page", failure) { loaded.get() && chapter.get() != null }
+            assertTrue(
+                "Actual EPUB/TXT chapter must report a positive body count",
+                chapterUnits.get() > 100,
+            )
             if (selectAfterOpen) {
                 assertEquals(0, reads.get())
                 controller.setFonts(listOf(face))

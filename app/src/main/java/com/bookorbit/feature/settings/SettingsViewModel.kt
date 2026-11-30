@@ -59,7 +59,7 @@ constructor(
         appSettings.appFinish.stateIn(
             viewModelScope,
             SharingStarted.WhileSubscribed(5000),
-            com.bookorbit.core.settings.AppFinish.ORBIT,
+            com.bookorbit.core.settings.AppFinish.BRASS,
         )
     val selectedIcon =
         MutableStateFlow(com.bookorbit.core.settings.LauncherIcons(context).current())

@@ -11,19 +11,44 @@ const val INTRO_TITLE = "Intro"
 data class ResolvedChapter(val title: String, val startSec: Double)
 
 /** A chapter's `[startSec, endSec)` span in book time. */
-data class ChapterRange(val index: Int, val title: String, val startSec: Double, val endSec: Double) {
-    val lengthSec: Double get() = endSec - startSec
+data class ChapterRange(
+    val index: Int,
+    val title: String,
+    val startSec: Double,
+    val endSec: Double,
+) {
+    val lengthSec: Double
+        get() = endSec - startSec
 }
 
 /** Whole-book offset located within a specific file: (file index, in-file offset). */
 data class FileLocation(val index: Int, val offsetSec: Double)
 
 /**
- * Playback math for the audiobook queue. ExoPlayer owns the queue natively (one MediaItem per
- * audio file); these helpers convert between whole-book offsets and (file, offset).
+ * Playback math for the audiobook queue. ExoPlayer owns the queue natively (one MediaItem per audio
+ * file); these helpers convert between whole-book offsets and (file, offset).
  */
 object PlaybackQueue {
     fun audioFiles(book: BookDetail): List<BookFileRef> = BookFiles.audioFiles(book)
+
+    fun resumeLocation(
+        files: List<BookFileRef>,
+        progress: com.bookorbit.core.model.AudioProgress?,
+        allowedFileIds: Set<Int>? = null,
+    ): FileLocation {
+        val match = files.indexOfFirst { it.id == progress?.currentFileId }
+        val canResume = match >= 0 && (allowedFileIds == null || files[match].id in allowedFileIds)
+        val index =
+            if (canResume) match
+            else
+                files
+                    .indexOfFirst { allowedFileIds == null || it.id in allowedFileIds }
+                    .coerceAtLeast(0)
+        val offset =
+            if (canResume) progress?.positionSeconds?.takeIf { it.isFinite() && it >= 0 } ?: 0.0
+            else 0.0
+        return FileLocation(index, offset)
+    }
 
     fun performerLabel(book: BookDetail): String {
         val narrators = book.audioMetadata?.narrators ?: emptyList()
@@ -31,7 +56,8 @@ object PlaybackQueue {
         else book.authors.joinToString(", ") { it.name }
     }
 
-    fun totalDurationSec(files: List<BookFileRef>): Double = sumDurationsSec(files.map { it.durationSeconds ?: 0.0 })
+    fun totalDurationSec(files: List<BookFileRef>): Double =
+        sumDurationsSec(files.map { it.durationSeconds ?: 0.0 })
 
     fun toAbsoluteSec(files: List<BookFileRef>, index: Int, offsetSec: Double): Double =
         absoluteSecFrom(files.map { it.durationSeconds ?: 0.0 }, index, offsetSec)
@@ -39,10 +65,12 @@ object PlaybackQueue {
     fun locateAbsolute(files: List<BookFileRef>, absoluteSec: Double): FileLocation =
         locateWithinDurations(files.map { it.durationSeconds ?: 0.0 }, absoluteSec)
 
-    /** Duration-only variants so callers that only have raw durations (e.g. [BookAggregatingPlayer],
+    /**
+     * Duration-only variants so callers that only have raw durations (e.g. [BookAggregatingPlayer],
      * which reads them from [androidx.media3.common.MediaItem] metadata rather than [BookFileRef]s)
      * can share this exact math instead of duplicating it. Named distinctly from the [BookFileRef]
-     * overloads above since `List<BookFileRef>` and `List<Double>` erase to the same JVM signature. */
+     * overloads above since `List<BookFileRef>` and `List<Double>` erase to the same JVM signature.
+     */
     fun sumDurationsSec(durationsSec: List<Double>): Double = durationsSec.sum()
 
     fun absoluteSecFrom(durationsSec: List<Double>, index: Int, offsetSec: Double): Double {
@@ -73,7 +101,10 @@ object PlaybackQueue {
     /** The book's chapters, normalized (see [normalizeChapters]) against [totalSec]. */
     fun resolveChapters(book: BookDetail, totalSec: Double): List<ResolvedChapter> {
         val chapters = book.audioMetadata?.chapters ?: return emptyList()
-        return normalizeChapters(chapters.map { ResolvedChapter(it.title, it.startMs / 1000.0) }, totalSec)
+        return normalizeChapters(
+            chapters.map { ResolvedChapter(it.title, it.startMs / 1000.0) },
+            totalSec,
+        )
     }
 
     /**
@@ -82,16 +113,18 @@ object PlaybackQueue {
      * book position maps to exactly one range. Fewer than two chapters means "chapterless": empty.
      */
     fun normalizeChapters(raw: List<ResolvedChapter>, totalSec: Double): List<ResolvedChapter> {
-        val sorted = raw.sortedBy { it.startSec }
-            .distinctBy { it.startSec }
-            .filter { totalSec <= 0 || it.startSec < totalSec }
+        val sorted =
+            raw.sortedBy { it.startSec }
+                .distinctBy { it.startSec }
+                .filter { totalSec <= 0 || it.startSec < totalSec }
         if (sorted.isEmpty()) return emptyList()
         val first = sorted.first()
-        val anchored = if (first.startSec < INTRO_SNAP_SEC) {
-            listOf(first.copy(startSec = 0.0)) + sorted.drop(1)
-        } else {
-            listOf(ResolvedChapter(INTRO_TITLE, 0.0)) + sorted
-        }
+        val anchored =
+            if (first.startSec < INTRO_SNAP_SEC) {
+                listOf(first.copy(startSec = 0.0)) + sorted.drop(1)
+            } else {
+                listOf(ResolvedChapter(INTRO_TITLE, 0.0)) + sorted
+            }
         return if (anchored.size < 2) emptyList() else anchored
     }
 
@@ -103,7 +136,11 @@ object PlaybackQueue {
         }
     }
 
-    fun chapterRange(chapters: List<ResolvedChapter>, totalSec: Double, posSec: Double): ChapterRange? {
+    fun chapterRange(
+        chapters: List<ResolvedChapter>,
+        totalSec: Double,
+        posSec: Double,
+    ): ChapterRange? {
         val ranges = chapterRanges(chapters, totalSec)
         if (ranges.isEmpty()) return null
         val pos = posSec.coerceIn(0.0, totalSec)
@@ -115,7 +152,10 @@ object PlaybackQueue {
 
     /** Clamped to `[start, end - 1 ms]` so seeking to a chapter's end stays in that chapter. */
     fun toBookTime(range: ChapterRange, chapterSec: Double): Double =
-        (range.startSec + chapterSec).coerceIn(range.startSec, maxOf(range.startSec, range.endSec - 0.001))
+        (range.startSec + chapterSec).coerceIn(
+            range.startSec,
+            maxOf(range.startSec, range.endSec - 0.001),
+        )
 
     fun currentChapterIndex(chapters: List<ResolvedChapter>, absoluteSec: Double): Int {
         var found = -1

@@ -1,5 +1,8 @@
 # iOS Premium 功能对齐基准
 
+2026-11-30 当前状态：官方 iOS 1.12.0 全面对齐仍在实施，原 1.1.0 为历史正式包。新旧功能的实施与验收状态以 [当前验收清单](IOS_112_ACCEPTANCE.md) 为准；以下历史记录不代表新目标已全部完成。
+
+
 2026-11-28：用户指定以官方 iOS Premium 作为 Android 定制客户端后续功能对齐基准。不再因 Android 的付费清单不完整而搁置差距评估。iOS 与 Android 的计费划分不作相同假设，按实际能力验收。
 
 来源：[App Store 官方说明](https://apps.apple.com/us/app/bookorbit-the-official-app/id6811807346)、[官方 iOS 更新记录](https://github.com/bookorbit/bookorbit-ios-support/blob/main/RELEASES.md)。App Store 明列无限下载、Apple Watch听书、全部外观风格、高级朗读和高级活动洞察。替换图标由官方发布记录单独补充，不把所有iOS新增功能都当作Premium。

@@ -70,6 +70,24 @@ import retrofit2.http.Streaming
  * Endpoints mirror the server's `/api/v1` REST surface one-to-one.
  */
 interface ApiService {
+    @GET("book-requests")
+    suspend fun bookRequests(
+        @Query("page") page: Int,
+        @Query("limit") limit: Int,
+        @Query("q") query: String? = null,
+    ): com.bookorbit.feature.requests.BookRequestPage
+
+    @POST("book-requests")
+    suspend fun submitBookRequest(
+        @Body body: com.bookorbit.feature.requests.SubmitBookRequest
+    ): com.bookorbit.feature.requests.BookRequestResult
+
+    @POST("book-requests/{id}/cancel")
+    suspend fun cancelBookRequest(
+        @Path("id") id: Int,
+        @Body body: com.bookorbit.feature.requests.CancelBookRequest,
+    ): com.bookorbit.feature.requests.BookRequestItem
+
     @GET("tts/voices") suspend fun speechVoices(): List<com.bookorbit.core.model.ServerVoice>
 
     @Streaming

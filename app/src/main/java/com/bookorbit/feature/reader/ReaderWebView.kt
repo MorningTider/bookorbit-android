@@ -530,6 +530,7 @@ fun ReaderWebView(
     controller: ReaderController,
     fontRepository: ReaderFontRepository,
     modifier: Modifier = Modifier,
+    backgrounds: ReaderBackgroundRepository? = null,
     onRendererGone: () -> Unit,
 ) {
     val destroyedViews = androidx.compose.runtime.remember { mutableSetOf<WebView>() }
@@ -564,6 +565,20 @@ fun ReaderWebView(
                                     ),
                                     input,
                                 )
+                        },
+                    )
+                    .addPathHandler(
+                        "/reader-backgrounds/",
+                        WebViewAssetLoader.PathHandler { path ->
+                            val input = backgrounds?.open(path)
+                            WebResourceResponse(
+                                if (input == null) "text/plain" else "image/jpeg",
+                                null,
+                                if (input == null) 404 else 200,
+                                if (input == null) "Not Found" else "OK",
+                                mapOf("Cache-Control" to "no-store"),
+                                input,
+                            )
                         },
                     )
                     .build()

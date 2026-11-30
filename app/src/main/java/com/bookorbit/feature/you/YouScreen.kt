@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Logout
+import androidx.compose.material.icons.outlined.BookmarkAdd
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.HorizontalDivider
@@ -36,6 +37,7 @@ import com.bookorbit.core.model.AuthUser
 import com.bookorbit.feature.main.NavItem
 import com.bookorbit.feature.main.icon
 import com.bookorbit.feature.main.labelRes
+import com.bookorbit.feature.requests.canUseRequests
 
 /** The You tab: who's signed in, every screen that isn't in the bottom bar, and sign out. */
 @Composable
@@ -48,6 +50,7 @@ fun YouScreen(
     unpinned: List<NavItem>,
     onOpen: (NavItem) -> Unit,
     onSignOut: () -> Unit,
+    onRequests: () -> Unit = {},
 ) {
     Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState())) {
         Row(
@@ -79,6 +82,12 @@ fun YouScreen(
             }
         }
         Spacer(Modifier.height(12.dp))
+        if (user.canUseRequests())
+            Row2(
+                stringResource(R.string.requests_navigation),
+                Icons.Outlined.BookmarkAdd,
+                onRequests,
+            )
         // Everything that isn't in the bottom bar is reached from here.
         unpinned.forEach { item ->
             if (item == NavItem.SETTINGS) {

@@ -11,16 +11,18 @@ import com.bookorbit.core.network.TokenRefresher
 import com.bookorbit.core.settings.AppSettingsStore
 import com.bookorbit.core.settings.ReaderInterface
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
-import javax.inject.Inject
 
 data class ReadingPreferences(val readerInterface: ReaderInterface, val fullscreen: Boolean)
 
 @HiltViewModel
-class ReaderHostViewModel @Inject constructor(
+class ReaderHostViewModel
+@Inject
+constructor(
     savedStateHandle: SavedStateHandle,
     settings: AppSettingsStore,
     private val api: ApiService,
@@ -31,18 +33,35 @@ class ReaderHostViewModel @Inject constructor(
 ) : ViewModel() {
     private val bookId = checkNotNull(savedStateHandle.get<Int>("id"))
     private val accountId = session.currentUser?.id
-    val preferences = combine(settings.readerInterface, settings.readingFullscreen) { mode, fullscreen ->
-        ReadingPreferences(mode, fullscreen)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    private val requestedFileId = savedStateHandle.get<Int>("fileId")?.takeIf { it > 0 }
+    val readAlongRequested = savedStateHandle.get<Boolean>("readAlong") == true
+    val preferences =
+        combine(settings.readerInterface, settings.readingFullscreen) { mode, fullscreen ->
+                ReadingPreferences(mode, fullscreen)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     suspend fun prepare(kind: ReaderKind): ServerReaderPolicy {
         // Intentionally require a live server. Native downloads belong to App mode.
         val book = api.getBookDetail(bookId)
-        val file = checkNotNull(when (kind) {
-            ReaderKind.EBOOK -> BookFiles.readableFile(book)
-            ReaderKind.PDF -> BookFiles.pdfFile(book)
-            ReaderKind.COMIC -> BookFiles.comicFile(book)
-        })
+        val candidate = requestedFileId?.let { id -> book.files.firstOrNull { it.id == id } }
+        val file =
+            checkNotNull(
+                if (requestedFileId != null)
+                    candidate?.takeIf {
+                        when (kind) {
+                            ReaderKind.EBOOK -> BookFiles.isReadableEbook(it.format)
+                            ReaderKind.PDF -> BookFiles.isPdfFormat(it.format)
+                            ReaderKind.COMIC -> BookFiles.isComicServerPaged(it.format)
+                        }
+                    }
+                else
+                    when (kind) {
+                        ReaderKind.EBOOK -> BookFiles.readableFile(book)
+                        ReaderKind.PDF -> BookFiles.pdfFile(book)
+                        ReaderKind.COMIC -> BookFiles.comicFile(book)
+                    }
+            )
         progress.syncBeforeWeb(file.id)
         return ServerReaderPolicy(checkNotNull(session.serverUrl), bookId, file.id)
     }

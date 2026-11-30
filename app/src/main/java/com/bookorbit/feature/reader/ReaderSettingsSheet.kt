@@ -95,6 +95,9 @@ fun ReaderSettingsSheet(
     pendingSync: Boolean = false,
     onScope: (Boolean) -> Unit = {},
     onSync: (Boolean) -> Unit = {},
+    onPickBackground: () -> Unit = {},
+    importingBackground: Boolean = false,
+    backgroundImportFailed: Boolean = false,
 ) {
     var page by rememberSaveable { mutableStateOf(ReaderSettingsPage.QUICK) }
     val maxHeight = LocalConfiguration.current.screenHeightDp.dp * 0.84f
@@ -160,11 +163,46 @@ fun ReaderSettingsSheet(
                                 onAutoRead = onStartAutoRead,
                             )
                         ReaderSettingsPage.SPACING -> SpacingSettings(settings, onChange)
-                        ReaderSettingsPage.THEMES -> ThemePicker(settings, onChange)
+                        ReaderSettingsPage.THEMES -> {
+                            ThemePicker(settings, onChange)
+                            TextButton(onClick = onPickBackground, enabled = !importingBackground) {
+                                Text(
+                                    stringResource(
+                                        if (importingBackground)
+                                            R.string.reader_background_importing
+                                        else R.string.reader_background_pick
+                                    )
+                                )
+                            }
+                            Text(
+                                stringResource(R.string.reader_background_local),
+                                style = MaterialTheme.typography.bodySmall,
+                            )
+                            if (settings.backgroundImageId != null)
+                                TextButton(
+                                    onClick = { onChange(settings.copy(backgroundImageId = null)) },
+                                    enabled = !importingBackground,
+                                ) {
+                                    Text(stringResource(R.string.reader_background_remove))
+                                }
+                            if (backgroundImportFailed)
+                                Text(
+                                    stringResource(R.string.reader_background_failed),
+                                    color = MaterialTheme.colorScheme.error,
+                                )
+                        }
                         ReaderSettingsPage.MORE -> {
                             if (showProfiles) {
-                                SettingToggle(stringResource(R.string.rs_settings_sync), sync, onSync)
-                                SettingToggle(stringResource(R.string.rs_settings_book), perBook, onScope)
+                                SettingToggle(
+                                    stringResource(R.string.rs_settings_sync),
+                                    sync,
+                                    onSync,
+                                )
+                                SettingToggle(
+                                    stringResource(R.string.rs_settings_book),
+                                    perBook,
+                                    onScope,
+                                )
                             }
                             if (pendingSync) Text(stringResource(R.string.rs_settings_pending))
                             MoreSettings(settings, onChange)

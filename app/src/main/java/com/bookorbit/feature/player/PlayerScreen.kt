@@ -278,6 +278,12 @@ fun PlayerScreen(onBack: () -> Unit, vm: PlayerViewModel = hiltViewModel()) {
                         modifier = Modifier.clickable { showChapters = true }.padding(top = 8.dp),
                     )
                 }
+                if (state.partialOffline)
+                    Text(
+                        stringResource(R.string.player_partial_offline),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                 state.playerError?.let {
                     Text(
                         it.asString(),

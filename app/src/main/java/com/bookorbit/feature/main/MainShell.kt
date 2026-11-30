@@ -16,8 +16,6 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.NavigationBar
-import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationRail
 import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.Scaffold
@@ -51,6 +49,7 @@ import com.bookorbit.feature.dashboard.HomeShortcut
 import com.bookorbit.feature.downloads.DownloadsScreen
 import com.bookorbit.feature.notes.NotesScreen
 import com.bookorbit.feature.player.MiniPlayer
+import com.bookorbit.feature.requests.canUseRequests
 import com.bookorbit.feature.search.SearchScreen
 import com.bookorbit.feature.series.SeriesBooksScreen
 import com.bookorbit.feature.settings.SettingsScreen
@@ -64,6 +63,8 @@ internal object SubRoute {
     const val DOWNLOADS = "downloads"
     const val BOOK_DROP = "bookdrop"
     const val SETTINGS = "settings"
+    const val APPEARANCE = "appearance"
+    const val REQUESTS = "requests"
     const val BOOK_DETAIL = "book/{id}"
     const val AUTHOR = "author/{id}?name={name}"
     const val SERIES = "series/{id}?name={name}"
@@ -96,6 +97,7 @@ fun MainShell(
     onOpenComic: (Int) -> Unit,
     onListen: (Int) -> Unit,
     onOpenPlayer: () -> Unit,
+    onHomeResume: (com.bookorbit.feature.dashboard.HomeResume) -> Unit,
     requestedBookId: Int? = null,
     onBookRequestConsumed: () -> Unit = {},
     vm: MainShellViewModel = hiltViewModel(),
@@ -183,7 +185,8 @@ fun MainShell(
     val selectedRoute =
         when {
             currentRoute in barRoutes -> currentRoute
-            openedFromYou -> NavItem.YOU.route
+            openedFromYou || currentRoute in setOf(SubRoute.APPEARANCE, SubRoute.REQUESTS) ->
+                NavItem.YOU.route
             else -> currentRoute
         }
 
@@ -199,6 +202,8 @@ fun MainShell(
             SubRoute.DOWNLOADS -> stringResource(R.string.title_downloads)
             SubRoute.BOOK_DROP -> stringResource(R.string.title_book_drop)
             SubRoute.SETTINGS -> stringResource(R.string.title_settings)
+            SubRoute.APPEARANCE -> stringResource(R.string.appearance)
+            SubRoute.REQUESTS -> stringResource(R.string.requests_navigation)
             SubRoute.AUTHOR,
             SubRoute.SERIES -> backStackEntry?.arguments?.getString("name").orEmpty()
             else -> stringResource(R.string.app_name)
@@ -219,6 +224,8 @@ fun MainShell(
                 navigationIcon = {
                     if (
                         openedFromYou ||
+                            currentRoute == SubRoute.APPEARANCE ||
+                            currentRoute == SubRoute.REQUESTS ||
                             currentRoute == SubRoute.AUTHOR ||
                             currentRoute == SubRoute.SERIES
                     ) {
@@ -241,30 +248,11 @@ fun MainShell(
                 MiniPlayer(onOpenPlayer = onOpenPlayer)
                 // On wide windows the tabs move to a rail on the left instead.
                 if (!wide) {
-                    NavigationBar(
-                        containerColor =
-                            androidx.compose.material3.MaterialTheme.colorScheme.surfaceContainerLow
-                    ) {
-                        bar.forEach { tab ->
-                            NavigationBarItem(
-                                selected = selectedRoute == tab.route,
-                                onClick = { navigateTab(tab.route) },
-                                icon = {
-                                    Icon(
-                                        tab.icon(),
-                                        contentDescription = stringResource(tab.labelRes()),
-                                    )
-                                },
-                                label = {
-                                    Text(
-                                        stringResource(tab.labelRes()),
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis,
-                                    )
-                                },
-                            )
-                        }
-                    }
+                    OrbitNavigationBar(
+                        items = bar,
+                        selectedRoute = selectedRoute,
+                        onNavigate = ::navigateTab,
+                    )
                 }
             }
         },
@@ -341,6 +329,7 @@ fun MainShell(
                                     }
                                 },
                                 onBookClick = onBookClick,
+                                onResume = onHomeResume,
                             )
                         }
                     }
@@ -399,6 +388,7 @@ fun MainShell(
                                 unpinned = unpinned,
                                 onOpen = { item -> tabNav.navigate(item.route) },
                                 onSignOut = onSignOut,
+                                onRequests = { tabNav.navigate(SubRoute.REQUESTS) },
                             )
                         }
                     }
@@ -413,7 +403,23 @@ fun MainShell(
                         DownloadsScreen(onBookClick = onListBookClick)
                     }
                     composable(SubRoute.BOOK_DROP) { BookDropScreen() }
-                    composable(SubRoute.SETTINGS) { CenteredContent { SettingsScreen() } }
+                    composable(SubRoute.SETTINGS) {
+                        CenteredContent {
+                            SettingsScreen(onAppearance = { tabNav.navigate(SubRoute.APPEARANCE) })
+                        }
+                    }
+                    composable(SubRoute.REQUESTS) {
+                        if (user.canUseRequests())
+                            CenteredContent {
+                                com.bookorbit.feature.requests.BookRequestsScreen(
+                                    user,
+                                    onListBookClick,
+                                )
+                            }
+                    }
+                    composable(SubRoute.APPEARANCE) {
+                        CenteredContent { com.bookorbit.feature.settings.AppearanceScreen() }
+                    }
                     composable(
                         route = SubRoute.BOOK_DETAIL,
                         arguments = listOf(navArgument("id") { type = NavType.IntType }),

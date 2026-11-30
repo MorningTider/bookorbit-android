@@ -23,7 +23,11 @@ import com.bookorbit.core.settings.ReaderInterface
 import com.bookorbit.feature.reader.comic.ComicReaderScreen
 import com.bookorbit.feature.reader.pdf.PdfReaderScreen
 
-enum class ReaderKind { EBOOK, PDF, COMIC }
+enum class ReaderKind {
+    EBOOK,
+    PDF,
+    COMIC,
+}
 
 /**
  * Select before creating a native reader VM, so web reading has only one progress/session writer.
@@ -39,7 +43,7 @@ fun ReaderDestination(
     var useApp by rememberSaveable { mutableStateOf(false) }
     val prefs = preferences ?: return
     ImmersiveReaderEffect(prefs.fullscreen)
-    if (prefs.readerInterface == ReaderInterface.SERVER_WEB && !useApp) {
+    if (prefs.readerInterface == ReaderInterface.SERVER_WEB && !useApp && !vm.readAlongRequested) {
         ServerReaderScreen(kind, vm, onBack = onBack, onOpenApp = { useApp = true })
     } else {
         when (kind) {
@@ -63,12 +67,16 @@ private fun ImmersiveReaderEffect(enabled: Boolean) {
         val oldBehavior = controller?.systemBarsBehavior
         fun hide() {
             if (enabled) {
-                controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+                controller?.systemBarsBehavior =
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
                 controller?.hide(WindowInsetsCompat.Type.systemBars())
             }
         }
-        val focusListener = android.view.ViewTreeObserver.OnWindowFocusChangeListener { if (it) hide() }
-        val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_RESUME) hide() }
+        val focusListener =
+            android.view.ViewTreeObserver.OnWindowFocusChangeListener { if (it) hide() }
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) hide()
+        }
         if (enabled) {
             hide()
             view.viewTreeObserver.addOnWindowFocusChangeListener(focusListener)
@@ -77,7 +85,8 @@ private fun ImmersiveReaderEffect(enabled: Boolean) {
         onDispose {
             if (enabled) {
                 owner.lifecycle.removeObserver(observer)
-                if (view.viewTreeObserver.isAlive) view.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener)
+                if (view.viewTreeObserver.isAlive)
+                    view.viewTreeObserver.removeOnWindowFocusChangeListener(focusListener)
                 if (statusVisible) controller?.show(WindowInsetsCompat.Type.statusBars())
                 if (navigationVisible) controller?.show(WindowInsetsCompat.Type.navigationBars())
                 oldBehavior?.let { controller?.systemBarsBehavior = it }
@@ -86,8 +95,9 @@ private fun ImmersiveReaderEffect(enabled: Boolean) {
     }
 }
 
-internal tailrec fun Context.findActivity(): Activity? = when (this) {
-    is Activity -> this
-    is ContextWrapper -> baseContext.findActivity()
-    else -> null
-}
+internal tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }

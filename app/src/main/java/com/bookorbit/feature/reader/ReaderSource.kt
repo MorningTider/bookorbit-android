@@ -59,17 +59,26 @@ constructor(
         }
 
     /** Resolve the foliate-readable file for a book to a local file. */
-    suspend fun resolve(book: BookDetail): ResolvedFile {
+    suspend fun resolve(book: BookDetail, requestedFileId: Int? = null): ResolvedFile {
         val ref =
-            BookFiles.readableFile(book)
+            (if (requestedFileId != null)
+                book.files.firstOrNull {
+                    it.id == requestedFileId && BookFiles.isReadableEbook(it.format)
+                }
+            else BookFiles.readableFile(book))
                 ?: throw IllegalStateException("This book has no readable file.")
         return resolveFile(book, ref)
     }
 
     /** Resolve the PDF file for a book to a local file (native PDF reader). */
-    suspend fun resolvePdf(book: BookDetail): ResolvedFile {
+    suspend fun resolvePdf(book: BookDetail, requestedFileId: Int? = null): ResolvedFile {
         val ref =
-            BookFiles.pdfFile(book) ?: throw IllegalStateException("This book has no PDF file.")
+            (if (requestedFileId != null)
+                book.files.firstOrNull {
+                    it.id == requestedFileId && BookFiles.isPdfFormat(it.format)
+                }
+            else BookFiles.pdfFile(book))
+                ?: throw IllegalStateException("This book has no PDF file.")
         return resolveFile(book, ref)
     }
 

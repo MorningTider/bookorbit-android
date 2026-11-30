@@ -27,6 +27,7 @@ import dagger.assisted.AssistedInject
 import java.io.File
 import java.io.FileOutputStream
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
 import kotlinx.serialization.builtins.ListSerializer
 import kotlinx.serialization.json.Json
@@ -122,7 +123,20 @@ constructor(
         notificationTitle = book.title ?: notificationTitle
         goForeground(entity.progress.takeIf { it > 0f })
 
-        val files = BookFiles.downloadableFiles(book)
+        val selection =
+            try {
+                DownloadSelection.read(applicationContext, session.dataScope, bookId, json)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                dao.updateFailure(
+                    bookId,
+                    DownloadStatus.FAILED.name,
+                    applicationContext.getString(R.string.download_selection_invalid),
+                )
+                return Result.failure()
+            }
+        val files = DownloadSelection.files(book, selection)
         if (files.isEmpty()) {
             dao.updateFailure(
                 bookId,
@@ -152,7 +166,17 @@ constructor(
         // failed) - fall back silently for this run rather than failing the whole download.
         val fellBack = configuredTreeUri != null && bookFolder == null
 
-        val downloaded = mutableListOf<DownloadedFile>()
+        val downloaded =
+            runCatching {
+                    json.decodeFromString(
+                        ListSerializer(DownloadedFile.serializer()),
+                        entity.filesJson,
+                    )
+                }
+                .getOrDefault(emptyList())
+                .filter { LocalRef.parse(it.localPath).length(applicationContext) > 0 }
+                .associateBy { it.id }
+                .toMutableMap()
         val knownSizes = files.map { it.sizeBytes?.takeIf { size -> size > 0 } }
         val useByteWeights = knownSizes.all { it != null }
         val weights = if (useByteWeights) knownSizes.map { it!!.toDouble() } else files.map { 1.0 }
@@ -169,14 +193,30 @@ constructor(
                 else audiobookAssets.resolve(bookId, audioFiles)
             files.forEachIndexed { index, ref ->
                 activeFileId = ref.id
+                if (!BookFiles.isComicServerPaged(ref.format) && downloaded.containsKey(ref.id)) {
+                    completedWeight += weights[index]
+                    dao.updateProgress(
+                        bookId,
+                        (completedWeight / totalWeight).toFloat().coerceIn(0f, 1f),
+                    )
+                    return@forEachIndexed
+                }
                 val name = DownloadFileNaming.fileName(ref, index, book)
+                val fileDirectory =
+                    File(internalDir, "files/${ref.id}").apply { check(mkdirs() || isDirectory) }
+                val fileFolder =
+                    bookFolder?.let { folder ->
+                        folder.findFile("file-${ref.id}")?.takeIf { it.isDirectory }
+                            ?: folder.createDirectory("file-${ref.id}")
+                            ?: error("Unable to create the audio or book file folder")
+                    }
                 activeStage = "request_or_transfer"
                 val transferWeight =
                     weights[index] * if (BookFiles.isComicServerPaged(ref.format)) .7 else 1.0
                 val localPath =
-                    if (bookFolder != null) {
+                    if (fileFolder != null) {
                         downloadToSaf(
-                            bookFolder,
+                            fileFolder,
                             name,
                             ref,
                             bookId,
@@ -187,7 +227,7 @@ constructor(
                         )
                     } else {
                         downloadToInternal(
-                            internalDir,
+                            fileDirectory,
                             name,
                             ref,
                             bookId,
@@ -209,9 +249,8 @@ constructor(
                         notifyProgress(progress)
                     }
                 }
-                downloaded.add(
+                downloaded[ref.id] =
                     DownloadedFile(ref.id, localPath, ref.filename, ref.format, ref.durationSeconds)
-                )
                 completedWeight += weights[index]
                 val progress = (completedWeight / totalWeight).toFloat().coerceIn(0f, 1f)
                 dao.updateProgress(bookId, progress)
@@ -248,15 +287,23 @@ constructor(
         }
 
         // Cover is best-effort, and always internal (see class doc).
+        val coverFile = File(internalDir, "cover.jpg")
+        val pendingCover = File(internalDir, "cover.pending")
         val coverPath =
-            runCatching {
-                    val coverFile = File(internalDir, "cover.jpg")
-                    api.serveCover(bookId).byteStream().use { input ->
-                        coverFile.outputStream().use { output -> input.copyTo(output) }
-                    }
-                    Uri.fromFile(coverFile).toString()
+            try {
+                api.serveCover(bookId).byteStream().use { input ->
+                    pendingCover.outputStream().use { output -> input.copyTo(output) }
                 }
-                .getOrNull()
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                check(pendingCover.renameTo(coverFile))
+                Uri.fromFile(coverFile).toString()
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                entity.coverLocalPath
+            } finally {
+                pendingCover.delete()
+            }
 
         val finalStatus =
             if (fellBack) DownloadStatus.COMPLETE_FALLBACK else DownloadStatus.COMPLETE
@@ -267,12 +314,20 @@ constructor(
                 lastError = null,
                 coverLocalPath = coverPath,
                 sizeBytes =
-                    downloaded.sumOf { LocalRef.parse(it.localPath).length(applicationContext) } +
-                        files
-                            .filter { BookFiles.isComicServerPaged(it.format) }
+                    downloaded.values.sumOf {
+                        LocalRef.parse(it.localPath).length(applicationContext)
+                    } +
+                        book.files
+                            .filter { ref ->
+                                downloaded.containsKey(ref.id) &&
+                                    BookFiles.isComicServerPaged(ref.format)
+                            }
                             .sumOf { comicOffline?.sizeBytes(bookId, it.id) ?: 0L },
                 filesJson =
-                    json.encodeToString(ListSerializer(DownloadedFile.serializer()), downloaded),
+                    json.encodeToString(
+                        ListSerializer(DownloadedFile.serializer()),
+                        downloaded.values.toList(),
+                    ),
             )
         )
         return Result.success()

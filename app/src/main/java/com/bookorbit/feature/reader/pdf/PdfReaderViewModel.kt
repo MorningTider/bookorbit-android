@@ -42,6 +42,7 @@ constructor(
 ) : ViewModel() {
 
     val bookId: Int = savedStateHandle.get<Int>("id") ?: 0
+    private val requestedFileId = savedStateHandle.get<Int>("fileId")?.takeIf { it > 0 }
 
     /** A single search match: which page it is on, and its bounds in page-point space. */
     data class SearchHit(val page: Int, val rect: RectF)
@@ -103,7 +104,7 @@ constructor(
             _ui.update { it.copy(title = book.title) }
 
             try {
-                val resolved = source.resolvePdf(book)
+                val resolved = source.resolvePdf(book, requestedFileId)
                 fileId = resolved.fileId
                 val core = PdfRenderCore.open(context, resolved.ref)
                 val initial = progress.resolveInitial(resolved.fileId)

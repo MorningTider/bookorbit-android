@@ -13,7 +13,8 @@ class FinishColorsTest {
         for (dark in listOf(false, true)) {
             val base = if (dark) darkColorScheme() else lightColorScheme()
             val schemes = AppFinish.entries.map { finishColors(base, it, dark, false) }
-            assertEquals(4, schemes.map { it.background }.toSet().size)
+            assertTrue(schemes.map { it.background }.toSet().size >= 4)
+            assertEquals(19, AppFinish.entries.count { it.isReferenceFinish })
             schemes.forEach { colors ->
                 val a = colors.primary.luminance()
                 val b = colors.onPrimary.luminance()

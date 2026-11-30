@@ -147,3 +147,23 @@
 - BA-C50：星轨、纸韵、森境、深蓝四套全局风格和预览，兼容浅深色及动态配色；经典/银色/森境/深蓝四种桌面图标，保持主Activity可访问和唯一启动项。
 
 具体对齐边界见[Premium清单](IOS_PREMIUM_PARITY.md)，测试结果和设备验收范围见VALIDATION.md。新功能不自动把历史其他定制待办标为完成。
+
+
+## BA-C51 与 BA-C35/BA-C37 补齐（实施中）
+
+- OrbitNavigationBar、MainShell：悬浮胶囊、独立搜索、外观路由及既有自定义入口；宽屏导航轨与播放器保留。
+- DashboardScreen/HomeHero/HomeFigures、ReadingWidgetsRepository：普通批量接口的 currently-reading 模式信息；本周有界统计、快捷入口/概览选项和取消刷新。明确文件 ID 贯穿 AppRoutes、ReaderSource、ReaderHostViewModel 和各引擎；Read Along 仅明确选择时自动开始。
+- AppFinish/FinishColors/AppearanceScreen：公开目录 19 种重建配色和四套既有定制；不能当作官方原始资源或全部未公开外观的证明。
+- DownloadSelection/DownloadOptionsSheet/DownloadsRepository/DownloadWorker：选择范围、万章节线性映射、持久计划、旧文件保留、按 ID 分目录及原子封面；部分离线音频用完整书籍时间轴恢复到可用文件，不能把另一文件的保存秒数复制过来。
+- ReaderBackgroundRepository/reader-background.js：32MiB 输入上限、2048 边长、私有 JPEG 与账号归属、严格文件名及可读遮罩；不进入服务端排版字段。ReaderBackgroundEngineTest 检查实际页面像素和移除恢复。
+- reader-chapter-count.js/ReaderBridge/ReaderChrome：只计算当前加载的正文文档，弱引用缓存；中日韩按字，其余按词，注音和隐藏属性不重复计。
+- CommentReadStore/CommentEntry/BookCommentsViewModel：账号和目标隔离的原子水位、单页查询、新消息与回复分别记录、关闭/换目标取消旧请求。每次升级核对账号、章节、段落、讨论边界及迟到响应。
+- 当前完整目标尚未交付；验证记录与剩余差异见 IOS_112_ACCEPTANCE.md。
+
+
+## BA-C52：原生图书请求
+
+- feature/requests/BookRequestModels、BookRequestsViewModel、BookRequestsScreen：权限、真实状态、20条分页、手动申请、订阅提示与取消确认。取消不请求删除远程文件，对强制删除下载客户端先告知。
+- ApiService 的 bookRequests/submitBookRequest/cancelBookRequest：与服务端 ListBookRequestsDto、CreateBookRequestDto、RemoveDownloadDto 及响应同步核对，不发送管理权限字段或伪造官方客户端身份。
+- MainShell/YouScreen：依照请求权限显示独立入口，不替换现有书源下载。
+- BookRequestsTest/BookRequestsIntegrationTest：接口路径和白名单、ISBN校验、权限和终态、分页内存边界、迟到响应、重复点击、主界面入口及二次确认。

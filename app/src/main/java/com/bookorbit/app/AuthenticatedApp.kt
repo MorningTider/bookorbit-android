@@ -20,13 +20,13 @@ import com.bookorbit.feature.reader.ReaderKind
 
 /**
  * App-level navigation host for the signed-in area. Holds full-screen destinations that sit OUTSIDE
- * the bottom-bar shell: book detail, the reader, and the audiobook player. The bottom-bar tabs are a
- * nested host inside [MainShell].
+ * the bottom-bar shell: book detail, the reader, and the audiobook player. The bottom-bar tabs are
+ * a nested host inside [MainShell].
  *
  * Full-screen destinations pop themselves via [dropUnlessResumed]: while a popped screen is still
- * fading out it keeps receiving taps, and a second back (e.g. tapping the shell's menu button, which
- * sits where the player's minimize button was) would otherwise pop [AppRoutes.MAIN] too, leaving an
- * empty back stack and a blank screen.
+ * fading out it keeps receiving taps, and a second back (e.g. tapping the shell's menu button,
+ * which sits where the player's minimize button was) would otherwise pop [AppRoutes.MAIN] too,
+ * leaving an empty back stack and a blank screen.
  */
 @Composable
 fun AuthenticatedApp(user: AuthUser, onSignOut: () -> Unit) {
@@ -59,11 +59,38 @@ fun AuthenticatedApp(user: AuthUser, onSignOut: () -> Unit) {
                     navController.navigate(AppRoutes.PLAYER)
                 },
                 onOpenPlayer = { navController.navigate(AppRoutes.PLAYER) },
+                onHomeResume = { target ->
+                    if (target.listen) {
+                        playerVm.loadAndPlay(target.bookId)
+                        navController.navigate(AppRoutes.PLAYER)
+                    } else {
+                        val route =
+                            when (target.format?.lowercase()) {
+                                "pdf" -> AppRoutes.pdf(target.bookId, target.fileId)
+                                "cbr",
+                                "cb7" -> AppRoutes.comic(target.bookId, target.fileId)
+                                else ->
+                                    AppRoutes.reader(target.bookId, target.fileId, target.readAlong)
+                            }
+                        navController.navigate(route)
+                    }
+                },
             )
         }
         composable(
             route = AppRoutes.READER,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            arguments =
+                listOf(
+                    navArgument("id") { type = NavType.IntType },
+                    navArgument("fileId") {
+                        type = NavType.IntType
+                        defaultValue = -1
+                    },
+                    navArgument("readAlong") {
+                        type = NavType.BoolType
+                        defaultValue = false
+                    },
+                ),
         ) {
             ReaderDestination(
                 ReaderKind.EBOOK,
@@ -82,15 +109,35 @@ fun AuthenticatedApp(user: AuthUser, onSignOut: () -> Unit) {
         }
         composable(
             route = AppRoutes.PDF,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            arguments =
+                listOf(
+                    navArgument("id") { type = NavType.IntType },
+                    navArgument("fileId") {
+                        type = NavType.IntType
+                        defaultValue = -1
+                    },
+                ),
         ) {
-            ReaderDestination(ReaderKind.PDF, onBack = dropUnlessResumed { navController.popBackStack() })
+            ReaderDestination(
+                ReaderKind.PDF,
+                onBack = dropUnlessResumed { navController.popBackStack() },
+            )
         }
         composable(
             route = AppRoutes.COMIC,
-            arguments = listOf(navArgument("id") { type = NavType.IntType }),
+            arguments =
+                listOf(
+                    navArgument("id") { type = NavType.IntType },
+                    navArgument("fileId") {
+                        type = NavType.IntType
+                        defaultValue = -1
+                    },
+                ),
         ) {
-            ReaderDestination(ReaderKind.COMIC, onBack = dropUnlessResumed { navController.popBackStack() })
+            ReaderDestination(
+                ReaderKind.COMIC,
+                onBack = dropUnlessResumed { navController.popBackStack() },
+            )
         }
         composable(AppRoutes.PLAYER) {
             PlayerScreen(onBack = dropUnlessResumed { navController.popBackStack() })
@@ -100,11 +147,18 @@ fun AuthenticatedApp(user: AuthUser, onSignOut: () -> Unit) {
 
 object AppRoutes {
     const val MAIN = "main"
-    const val READER = "reader/{id}"
-    const val PDF = "pdf/{id}"
-    const val COMIC = "comic/{id}"
+    const val READER = "reader/{id}?fileId={fileId}&readAlong={readAlong}"
+    const val PDF = "pdf/{id}?fileId={fileId}"
+    const val COMIC = "comic/{id}?fileId={fileId}"
     const val PLAYER = "player"
-    fun reader(id: Int) = "reader/$id"
-    fun pdf(id: Int) = "pdf/$id"
-    fun comic(id: Int) = "comic/$id"
+
+    fun reader(id: Int, fileId: Int? = null, readAlong: Boolean = false) =
+        if (fileId == null && !readAlong) "reader/$id"
+        else "reader/$id?fileId=${fileId?:-1}&readAlong=$readAlong"
+
+    fun pdf(id: Int, fileId: Int? = null) =
+        if (fileId == null) "pdf/$id" else "pdf/$id?fileId=$fileId"
+
+    fun comic(id: Int, fileId: Int? = null) =
+        if (fileId == null) "comic/$id" else "comic/$id?fileId=$fileId"
 }

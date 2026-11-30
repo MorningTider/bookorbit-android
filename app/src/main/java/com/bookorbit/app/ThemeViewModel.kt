@@ -20,7 +20,7 @@ class ThemeViewModel @Inject constructor(settings: AppSettingsStore) : ViewModel
         settings.appFinish.stateIn(
             viewModelScope,
             SharingStarted.Eagerly,
-            com.bookorbit.core.settings.AppFinish.ORBIT,
+            com.bookorbit.core.settings.AppFinish.BRASS,
         )
 
     val themeMode: StateFlow<ThemeMode> =

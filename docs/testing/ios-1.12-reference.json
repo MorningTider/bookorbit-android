@@ -1,0 +1,61 @@
+{
+  "checkedAt": "2026-11-30",
+  "referencePlatform": "iPhone",
+  "officialVersion": "1.12.0",
+  "officialBuild": 37,
+  "customBaselineCommit": "71c4bb9",
+  "appStore": "https://apps.apple.com/us/app/bookorbit-the-official-app/id6811807346",
+  "releaseNotes": "https://github.com/bookorbit/bookorbit-ios-support/blob/main/RELEASES.md",
+  "screenshots": [
+    {
+      "id": "ios-01",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/4e/df/89/4edf8928-1c6d-c968-678c-35bb30416f4b/01-home.png/780x1688bb.jpg",
+      "sha256": "1c46753010802ac07413ec852eea40ce5fc0f14ab8233d42252b2d7e4453d55f"
+    },
+    {
+      "id": "ios-02",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/a0/07/8c/a0078c2f-e140-2daf-3c4d-66c7eb892e38/02-audiobook-player.png/780x1688bb.jpg",
+      "sha256": "0ddecf7c76a78cf88c0c282daacdffb2f71fbe6924db5bd038d5c48dcc07354a"
+    },
+    {
+      "id": "ios-03",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/e1/ed/4a/e1ed4a0e-ba45-f8c1-522a-9623a45be7aa/03-read-along.png/780x1688bb.jpg",
+      "sha256": "a173e9d57d02489ceaf612dd61a21d0546a88ba291e76c790c633b2bf792d8a3"
+    },
+    {
+      "id": "ios-04",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/cc/36/7c/cc367c2e-fd2b-05ef-cc1f-e9985b2369b2/Screenshot_iPhone_17_Pro_07-11-2026_at_12.41.19_U202fPM.png/780x1688bb.jpg",
+      "sha256": "80028a648948f1202234518da66c460e73e5ddcac801c1be6578a0423866eefb"
+    },
+    {
+      "id": "ios-05",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/da/78/2b/da782b97-7735-e82b-adca-2e4b0c8d414a/Screenshot_iPhone_17_Pro_07-11-2026_at_12.35.21_U202fPM.png/780x1688bb.jpg",
+      "sha256": "0e6b2ffbe8700a7f8d45e1301a02e664d3b2c0756a62ca578a225ae18239e9fb"
+    },
+    {
+      "id": "ios-06",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/77/2d/79/772d7973-fa14-6f34-33ee-a2cc5e15e1d6/07-book-requests.png/780x1688bb.jpg",
+      "sha256": "536faef2d60029df3cd9d9f8535e6f1972e9c4495acc1cc66a5bd059fe657ca7"
+    },
+    {
+      "id": "ios-07",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/71/5d/27/715d273b-c728-d7dc-e3e7-7860e727b35d/08-appearance.png/780x1688bb.jpg",
+      "sha256": "0b3b186df766b20616204075f22aed106c4c8ff1ac0ccbac45e57c8eb74fd28d"
+    },
+    {
+      "id": "ios-08",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/df/6b/b5/df6bb580-f6ea-38ef-cdc4-05572fb4f791/Screenshot_iPhone_17_Pro_07-11-2026_at_12.43.11_U202fPM.png/780x1688bb.jpg",
+      "sha256": "e64e29dc06aa2ad814dadaab8ccb6cdf5552dce7b77f3db812a073bdc26b69f1"
+    },
+    {
+      "id": "ios-09",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource211/v4/6b/16/c3/6b16c355-b9db-a48b-031a-c50deb67b132/04-series-library.png/780x1688bb.jpg",
+      "sha256": "18aa6c5514e73dabc714ea475898bc71f9a79599965b475d77b918b7d1729459"
+    },
+    {
+      "id": "ios-10",
+      "url": "https://is1-ssl.mzstatic.com/image/thumb/PurpleSource221/v4/59/0e/f6/590ef640-6710-1d16-70c8-82f78a976203/05-offline-downloads.png/780x1688bb.jpg",
+      "sha256": "7f16f470d3e3412526a46aa79d66732a90e90feb98ff72327a60f8c4a76deb40"
+    }
+  ]
+}

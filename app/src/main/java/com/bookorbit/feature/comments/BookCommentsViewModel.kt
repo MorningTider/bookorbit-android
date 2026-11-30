@@ -26,7 +26,10 @@ data class CommentTarget(
 )
 
 @HiltViewModel
-class BookCommentsViewModel @Inject constructor(private val api: ApiService) : ViewModel() {
+class BookCommentsViewModel
+@Inject
+constructor(private val api: ApiService, private val reads: CommentReadStore? = null) :
+    ViewModel() {
     data class State(
         val items: List<BookComment> = emptyList(),
         val loading: Boolean = false,
@@ -37,6 +40,7 @@ class BookCommentsViewModel @Inject constructor(private val api: ApiService) : V
         val thread: BookComment? = null,
         val reply: BookComment? = null,
         val draft: String = "",
+        val newIds: Set<Int> = emptySet(),
     )
 
     private val _ui = MutableStateFlow(State())
@@ -57,6 +61,12 @@ class BookCommentsViewModel @Inject constructor(private val api: ApiService) : V
         _ui.value = State()
         request = null
         load()
+    }
+
+    fun close() {
+        targetGeneration++
+        loadJob?.cancel()
+        writeJob?.cancel()
     }
 
     fun draft(value: String) {
@@ -81,6 +91,7 @@ class BookCommentsViewModel @Inject constructor(private val api: ApiService) : V
                 reply = comment,
                 cursor = null,
                 draft = "",
+                newIds = emptySet(),
             )
         }
         request = null
@@ -95,6 +106,8 @@ class BookCommentsViewModel @Inject constructor(private val api: ApiService) : V
         loadJob =
             viewModelScope.launch {
                 try {
+                    val readSnapshot = reads?.snapshot(bookId, target, _ui.value.thread?.id)
+                    val watermark = readSnapshot?.let { reads?.watermark(it) } ?: 0
                     val result =
                         api.getBookComments(
                             bookId,
@@ -105,14 +118,32 @@ class BookCommentsViewModel @Inject constructor(private val api: ApiService) : V
                             _ui.value.thread?.id,
                             cursor,
                         )
-                    if (generation != targetGeneration) return@launch
+                    if (
+                        generation != targetGeneration ||
+                            (readSnapshot != null && reads?.isCurrent(readSnapshot) != true)
+                    )
+                        return@launch
+                    val newIds =
+                        readSnapshot
+                            ?.let { newCommentIds(result.items, watermark, it.userId) }
+                            .orEmpty()
                     _ui.update {
                         it.copy(
+                            newIds = if (more) it.newIds + newIds else newIds,
                             items =
                                 if (more) (it.items + result.items).distinctBy { row -> row.id }
                                 else result.items,
                             cursor = result.nextCursor,
                         )
+                    }
+                    if (!more && readSnapshot != null) {
+                        try {
+                            reads?.markViewed(readSnapshot, result.items.maxOfOrNull { it.id } ?: 0)
+                        } catch (error: CancellationException) {
+                            throw error
+                        } catch (_: Exception) {
+                            /* Read markers must not hide successfully loaded comments. */
+                        }
                     }
                 } catch (e: CancellationException) {
                     throw e

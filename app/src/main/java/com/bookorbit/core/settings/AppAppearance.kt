@@ -5,11 +5,33 @@ import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
 
-enum class AppFinish {
-    ORBIT,
-    PAPER,
-    FOREST,
-    MIDNIGHT,
+enum class AppFinish(val titleResource: Int) {
+    ORBIT(com.bookorbit.R.string.finish_orbit),
+    PAPER(com.bookorbit.R.string.finish_paper),
+    FOREST(com.bookorbit.R.string.finish_forest),
+    MIDNIGHT(com.bookorbit.R.string.finish_midnight),
+    BRASS(com.bookorbit.R.string.finish_brass),
+    GOLD(com.bookorbit.R.string.finish_gold),
+    VELLUM(com.bookorbit.R.string.finish_vellum),
+    ELECTRUM(com.bookorbit.R.string.finish_electrum),
+    COPPER(com.bookorbit.R.string.finish_copper),
+    ROSE_GOLD(com.bookorbit.R.string.finish_rose_gold),
+    GARNET(com.bookorbit.R.string.finish_garnet),
+    VERDIGRIS(com.bookorbit.R.string.finish_verdigris),
+    MALACHITE(com.bookorbit.R.string.finish_malachite),
+    STEEL_BLUE(com.bookorbit.R.string.finish_steel_blue),
+    LAPIS(com.bookorbit.R.string.finish_lapis),
+    TITANIUM(com.bookorbit.R.string.finish_titanium),
+    AMETHYST(com.bookorbit.R.string.finish_amethyst),
+    SILVER(com.bookorbit.R.string.finish_silver),
+    PEWTER(com.bookorbit.R.string.finish_pewter),
+    GUNMETAL(com.bookorbit.R.string.finish_gunmetal),
+    NIELLO(com.bookorbit.R.string.finish_niello),
+    IRON_GALL(com.bookorbit.R.string.finish_iron_gall),
+    OBSIDIAN(com.bookorbit.R.string.finish_obsidian);
+
+    val isReferenceFinish: Boolean
+        get() = this !in setOf(ORBIT, PAPER, FOREST, MIDNIGHT)
 }
 
 enum class AppIcon {

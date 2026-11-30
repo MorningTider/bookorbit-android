@@ -58,6 +58,7 @@ constructor(
         val serializationBadge: com.bookorbit.core.model.SerializationBadge? = null,
         val followBusy: Boolean = false,
         val followError: Boolean = false,
+        val downloadError: Boolean = false,
     )
 
     data class CollectionsState(
@@ -306,9 +307,18 @@ constructor(
         }
     }
 
-    fun startDownload() {
+    fun startDownload(selectedIds: List<Int>? = null) {
         val book = _ui.value.book ?: return
-        viewModelScope.launch { downloads.startDownload(book) }
+        _ui.update { it.copy(downloadError = false) }
+        viewModelScope.launch {
+            try {
+                downloads.startDownload(book, selectedIds)
+            } catch (error: kotlinx.coroutines.CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                _ui.update { it.copy(downloadError = true) }
+            }
+        }
     }
 
     fun removeDownload() {

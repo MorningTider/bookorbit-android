@@ -63,6 +63,7 @@ sealed interface ReaderEvent {
         val chapterHref: String? = null,
         val atStart: Boolean = false,
         val atEnd: Boolean = false,
+        val chapterUnits: Int? = null,
     ) : ReaderEvent
 
     data class Pages(val current: Int?, val total: Int?, val wholeBook: Boolean) : ReaderEvent
@@ -174,6 +175,8 @@ object ReaderBridge {
                             chapterHref = obj["chapterHref"]?.jsonPrimitive?.contentOrNull,
                             atStart = obj["atStart"]?.jsonPrimitive?.booleanOrNull ?: false,
                             atEnd = obj["atEnd"]?.jsonPrimitive?.booleanOrNull ?: false,
+                            chapterUnits =
+                                obj["chapterUnits"]?.jsonPrimitive?.intOrNull?.takeIf { it >= 0 },
                         )
                     "pages" ->
                         ReaderEvent.Pages(

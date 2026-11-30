@@ -1,74 +1,114 @@
 package com.bookorbit.feature.dashboard
 
-import android.util.Log
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.bookorbit.core.model.BookCard
-import com.bookorbit.core.model.ReadingGoalWidget
-import com.bookorbit.core.model.ReadingStreakWidget
-import com.bookorbit.core.model.ScrollerType
-import com.bookorbit.feature.browse.BrowseRepository
+import com.bookorbit.core.model.*
+import com.bookorbit.core.network.ApiService
 import com.bookorbit.core.network.ReadingWidgetsRepository
+import com.bookorbit.core.settings.AppSettingsStore
+import com.bookorbit.feature.browse.BrowseRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
-import kotlinx.coroutines.async
-import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.launch
+import java.time.LocalDate
 import javax.inject.Inject
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.flow.*
+import kotlinx.coroutines.launch
+
+internal fun homeWeekSeconds(rows: List<UserDailyReading>, today: LocalDate): Long {
+    val start = today.minusDays(today.dayOfWeek.value.toLong() - 1)
+    return rows
+        .mapNotNull { row ->
+            val date =
+                runCatching { LocalDate.parse(row.day.take(10)) }.getOrNull()
+                    ?: return@mapNotNull null
+            row.readingSeconds.coerceAtLeast(0).takeIf { date >= start && date <= today }
+        }
+        .fold(0L) { sum, next -> sum + next.coerceAtMost(Long.MAX_VALUE - sum) }
+}
+
+data class HomeOptions(val shortcuts: Boolean = false, val figures: Boolean = true)
 
 @HiltViewModel
-class DashboardViewModel @Inject constructor(
+class DashboardViewModel
+@Inject
+constructor(
     private val repo: BrowseRepository,
     private val widgets: ReadingWidgetsRepository,
+    private val api: ApiService,
+    private val settings: AppSettingsStore,
 ) : ViewModel() {
-
     data class UiState(
         val continueReading: List<BookCard> = emptyList(),
         val continueListening: List<BookCard> = emptyList(),
         val recentlyAdded: List<BookCard> = emptyList(),
         val loading: Boolean = true,
-        /** True when every scroller request failed — distinct from a genuinely empty library. */
         val error: Boolean = false,
-        /** Null when the server predates the widget endpoints (or the call failed): the strip is simply hidden. */
         val streak: ReadingStreakWidget? = null,
         val goal: ReadingGoalWidget? = null,
+        val current: List<CurrentlyReadingBook> = emptyList(),
+        val weekSeconds: Long? = null,
     )
 
+    val options =
+        combine(settings.homeShortcuts, settings.homeFigures) { shortcuts, figures ->
+                HomeOptions(shortcuts, figures)
+            }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), HomeOptions())
     private val _ui = MutableStateFlow(UiState())
     val ui = _ui.asStateFlow()
+    private var refreshJob: Job? = null
 
     init {
         refresh()
     }
 
-    fun refresh() {
-        _ui.value = _ui.value.copy(loading = true)
-        viewModelScope.launch {
-            var failures = 0
-            suspend fun load(type: String): List<BookCard> =
-                runCatching { repo.scroller(type) }
-                    .onFailure {
-                        failures++
-                        Log.w("Dashboard", "scroller $type failed", it)
-                    }
-                    .getOrDefault(emptyList())
+    fun setShortcuts(value: Boolean) {
+        viewModelScope.launch { settings.setHomeShortcuts(value) }
+    }
 
-            val readingWidgets = async { runCatching { widgets.load() }.getOrNull() }
-            val continueReading = async { load(ScrollerType.CONTINUE_READING) }
-            val continueListening = async { load(ScrollerType.CONTINUE_LISTENING) }
-            val recentlyAdded = async { load(ScrollerType.RECENTLY_ADDED) }
-            val reading = continueReading.await()
-            val listening = continueListening.await()
-            val recent = recentlyAdded.await()
-            _ui.value = UiState(
-                reading,
-                listening,
-                recent,
-                loading = false,
-                error = failures == 3,
-                streak = readingWidgets.await()?.streak,
-                goal = readingWidgets.await()?.goal,
-            )
+    fun setFigures(value: Boolean) {
+        viewModelScope.launch { settings.setHomeFigures(value) }
+    }
+
+    private suspend fun <T> optional(load: suspend () -> T): T? =
+        try {
+            load()
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            null
         }
+
+    fun refresh() {
+        refreshJob?.cancel()
+        _ui.update { it.copy(loading = true) }
+        refreshJob =
+            viewModelScope.launch {
+                val readingWidgets = async { optional { widgets.load(includeCurrent = true) } }
+                val reading = async { optional { repo.scroller(ScrollerType.CONTINUE_READING) } }
+                val listening = async {
+                    optional { repo.scroller(ScrollerType.CONTINUE_LISTENING) }
+                }
+                val recent = async { optional { repo.scroller(ScrollerType.RECENTLY_ADDED) } }
+                val weekly = async { optional { api.getDailyReading(7) } }
+                val r = reading.await()
+                val l = listening.await()
+                val a = recent.await()
+                val w = readingWidgets.await()
+                _ui.value =
+                    UiState(
+                        r.orEmpty(),
+                        l.orEmpty(),
+                        a.orEmpty(),
+                        false,
+                        r == null && l == null && a == null && w?.current.isNullOrEmpty(),
+                        w?.streak,
+                        w?.goal,
+                        w?.current.orEmpty(),
+                        weekly.await()?.let { homeWeekSeconds(it, LocalDate.now()) },
+                    )
+            }
     }
 }

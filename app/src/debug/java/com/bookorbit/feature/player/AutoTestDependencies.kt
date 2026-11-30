@@ -16,6 +16,8 @@ interface AutoTestDependencies {
 
     fun settings(): com.bookorbit.core.settings.AppSettingsStore
 
+    fun downloads(): com.bookorbit.feature.downloads.DownloadsRepository
+
     fun database(): BookOrbitDatabase
 
     fun playerManager(): PlayerManager

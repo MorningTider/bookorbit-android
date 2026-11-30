@@ -108,11 +108,15 @@ fun BookDetailScreen(
     var statusSheet by remember { mutableStateOf(false) }
     var collectionSheet by remember { mutableStateOf(false) }
     val context = LocalContext.current
+    var downloadOptions by rememberSaveable { mutableStateOf(false) }
+    var pendingDownloadFiles by rememberSaveable { mutableStateOf<List<Int>>(emptyList()) }
     val notificationPermissionLauncher =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            vm.startDownload()
+            vm.startDownload(pendingDownloadFiles)
         }
-    val startDownload = {
+    val startSelectedDownload: (List<Int>) -> Unit = { ids ->
+        pendingDownloadFiles = ids
+        downloadOptions = false
         if (
             Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
                 ContextCompat.checkSelfPermission(
@@ -122,9 +126,18 @@ fun BookDetailScreen(
         ) {
             notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
         } else {
-            vm.startDownload()
+            vm.startDownload(ids)
         }
     }
+    val startDownload = { downloadOptions = true }
+    if (downloadOptions)
+        ui.book?.let { book ->
+            com.bookorbit.feature.downloads.DownloadOptionsSheet(
+                book,
+                startSelectedDownload,
+                { downloadOptions = false },
+            )
+        }
 
     Scaffold(
         containerColor = androidx.compose.ui.graphics.Color.Transparent,
@@ -279,7 +292,7 @@ private fun BookDetailContent(
                     Icons.Filled.Download,
                     stringResource(R.string.download),
                     onStartDownload,
-                    download?.status !in listOf("COMPLETE", "COMPLETE_FALLBACK", "DOWNLOADING"),
+                    download?.status != "DOWNLOADING",
                 )
                 DetailActionTile(
                     Modifier.weight(1f),
@@ -288,6 +301,11 @@ private fun BookDetailContent(
                     onOpenCollectionSheet,
                 )
             }
+            if (ui.downloadError)
+                Text(
+                    stringResource(R.string.download_start_failed),
+                    color = MaterialTheme.colorScheme.error,
+                )
             if (download != null) DownloadControl(download, onStartDownload, vm::removeDownload)
             if (BookFiles.comicFile(book) != null)
                 Text(
@@ -331,12 +349,11 @@ private fun BookDetailContent(
             }
         }
         FormatChips(book, ui.fileProgress)
-        androidx.compose.material3.TextButton(
+        com.bookorbit.feature.comments.CommentEntry(
+            bookId = book.id,
             onClick = { reviews = true },
             modifier = Modifier.padding(horizontal = 12.dp),
-        ) {
-            Text(stringResource(R.string.comments_reviews))
-        }
+        )
 
         val showFollow = ui.follow?.followVisible == true
         if (!showFollow && tab == 4) tab = 0
