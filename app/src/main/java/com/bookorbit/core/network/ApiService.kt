@@ -81,6 +81,9 @@ interface ApiService {
     @POST("genres/{id}/books/query")
     suspend fun searchGenreBooks(@Path("id") id: Int, @Body query: BookQuery): BooksPage
 
+    @HTTP(method = "DELETE", path = "books", hasBody = true)
+    suspend fun deleteLibraryBooks(@Body body: com.bookorbit.core.model.CollectionBookIds)
+
     @GET("email/recipients")
     suspend fun bookEmailRecipients(): List<com.bookorbit.feature.bookdetail.BookEmailRecipient>
 

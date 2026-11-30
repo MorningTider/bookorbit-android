@@ -968,4 +968,7 @@
     <string name="email_book_no_recipients">No recipients are configured on the server.</string>
     <string name="email_book_auto_file">Use recipient format preference</string>
     <string name="email_book_send">Confirm send</string>
+    <string name="detail_delete_book">Delete from server</string>
+    <string name="detail_delete_book_confirm">Permanently delete “%1$s” and its files from the server library? Reading records will also be removed. This cannot be undone.</string>
+    <string name="detail_delete_book_failed">Deletion failed. Some server files may already have been removed. Check the server before retrying.</string>
 </resources>

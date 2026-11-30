@@ -39,6 +39,9 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     data class UiState(
+        val deleting: Boolean = false,
+        val deleteError: Boolean = false,
+        val deleted: Boolean = false,
         val metadataRefreshing: Boolean = false,
         val metadataError: Boolean = false,
         val metadataSaved: Boolean = false,
@@ -76,6 +79,10 @@ constructor(
     private val _collections = MutableStateFlow(CollectionsState())
     val collections = _collections.asStateFlow()
 
+    val canDelete: Boolean =
+        session.currentUser?.let { it.isSuperuser || "library_delete_books" in it.permissions } ==
+            true
+
     val canEmail: Boolean = session.currentUser?.canEmailBooks() == true
 
     val canRate: Boolean =
@@ -104,6 +111,33 @@ constructor(
         load()
     }
 
+    fun deleteLibraryBook() {
+        val user = session.currentUser ?: return
+        if (
+            !(user.isSuperuser || "library_delete_books" in user.permissions) ||
+                _ui.value.deleting ||
+                _ui.value.deleted ||
+                _ui.value.metadataRefreshing ||
+                _ui.value.deleting ||
+                _ui.value.deleted
+        )
+            return
+        val owner = session.serverUrl to user.id
+        _ui.update { it.copy(deleting = true, deleteError = false) }
+        viewModelScope.launch {
+            try {
+                repo.deleteBook(bookId)
+                if (owner == (session.serverUrl to session.currentUser?.id))
+                    _ui.update { it.copy(deleting = false, deleted = true) }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                if (owner == (session.serverUrl to session.currentUser?.id))
+                    _ui.update { it.copy(deleting = false, deleteError = true) }
+            }
+        }
+    }
+
     fun beginMetadataEdit() {
         _ui.update { it.copy(metadataSaved = false, metadataError = false) }
     }
@@ -113,6 +147,8 @@ constructor(
         if (
             !(user.isSuperuser || EDIT_METADATA_PERMISSION in user.permissions) ||
                 _ui.value.metadataRefreshing ||
+                _ui.value.deleting ||
+                _ui.value.deleted ||
                 body.isEmpty()
         )
             return
@@ -140,7 +176,9 @@ constructor(
         val user = session.currentUser ?: return
         if (
             !(user.isSuperuser || EDIT_METADATA_PERMISSION in user.permissions) ||
-                _ui.value.metadataRefreshing
+                _ui.value.metadataRefreshing ||
+                _ui.value.deleting ||
+                _ui.value.deleted
         )
             return
         val owner = session.serverUrl to user.id

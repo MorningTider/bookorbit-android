@@ -34,6 +34,9 @@ constructor(
     private val syncScheduler: SyncScheduler,
     private val progressDao: ReaderProgressDao,
 ) {
+    suspend fun deleteBook(id: Int) =
+        api.deleteLibraryBooks(com.bookorbit.core.model.CollectionBookIds(listOf(id)))
+
     suspend fun serialization(id: Int) =
         api.serializationBadges(com.bookorbit.core.model.SerializationQuery(listOf(id)))
             .firstOrNull()

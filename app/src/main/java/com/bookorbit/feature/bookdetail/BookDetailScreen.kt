@@ -107,6 +107,8 @@ fun BookDetailScreen(
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refreshReadingState()
     }
+    var deletingBook by remember { mutableStateOf(false) }
+    androidx.compose.runtime.LaunchedEffect(ui.deleted) { if (ui.deleted) onBack() }
     var emailingBook by remember { mutableStateOf(false) }
     var editingMetadata by remember { mutableStateOf(false) }
     androidx.compose.runtime.LaunchedEffect(ui.metadataSaved) {
@@ -148,6 +150,47 @@ fun BookDetailScreen(
             )
         }
 
+    if (deletingBook)
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { if (!ui.deleting) deletingBook = false },
+            title = { Text(stringResource(R.string.detail_delete_book)) },
+            text = {
+                Column {
+                    Text(
+                        stringResource(
+                            R.string.detail_delete_book_confirm,
+                            ui.book?.title.orEmpty(),
+                        )
+                    )
+                    if (ui.deleting) androidx.compose.material3.LinearProgressIndicator()
+                    if (ui.deleteError)
+                        Text(
+                            stringResource(R.string.detail_delete_book_failed),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                }
+            },
+            confirmButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = vm::deleteLibraryBook,
+                    enabled = !ui.deleting,
+                ) {
+                    Text(
+                        stringResource(R.string.detail_delete_book),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                androidx.compose.material3.TextButton(
+                    onClick = { deletingBook = false },
+                    enabled = !ui.deleting,
+                ) {
+                    Text(stringResource(R.string.cancel))
+                }
+            },
+        )
+
     if (emailingBook) ui.book?.let { BookEmailSheet(it, { emailingBook = false }) }
     if (editingMetadata)
         ui.book?.let {
@@ -170,7 +213,7 @@ fun BookDetailScreen(
                         refreshConfirmation = false
                         vm.refreshMetadata()
                     },
-                    enabled = !ui.metadataRefreshing,
+                    enabled = !ui.metadataRefreshing && !ui.deleting,
                 ) {
                     Text(stringResource(R.string.detail_refresh_metadata))
                 }
@@ -242,7 +285,7 @@ fun BookDetailScreen(
                                             vm.beginMetadataEdit()
                                             editingMetadata = true
                                         },
-                                        enabled = !ui.metadataRefreshing,
+                                        enabled = !ui.metadataRefreshing && !ui.deleting,
                                     )
                                 if (vm.canRate)
                                     androidx.compose.material3.DropdownMenuItem(
@@ -253,7 +296,7 @@ fun BookDetailScreen(
                                             menu = false
                                             refreshConfirmation = true
                                         },
-                                        enabled = !ui.metadataRefreshing,
+                                        enabled = !ui.metadataRefreshing && !ui.deleting,
                                     )
                                 if (vm.canEmail && emailBookFiles(book).isNotEmpty())
                                     androidx.compose.material3.DropdownMenuItem(
@@ -261,6 +304,20 @@ fun BookDetailScreen(
                                         onClick = {
                                             menu = false
                                             emailingBook = true
+                                        },
+                                    )
+                                if (vm.canDelete)
+                                    androidx.compose.material3.DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                stringResource(R.string.detail_delete_book),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        },
+                                        enabled = !ui.deleting && !ui.metadataRefreshing,
+                                        onClick = {
+                                            menu = false
+                                            deletingBook = true
                                         },
                                     )
                                 if (url != null) {

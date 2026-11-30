@@ -261,3 +261,7 @@ BookMetadataEditor edits title/subtitle/authors/description/publisher/language/y
 ### BA-C69 — explicit native email book submission
 
 BookEmailViewModel/Sheet load visible existing recipients, require explicit selection and permission, select an eligible ebook file or recipient-format preference, and POST email/send. Preserve owner/generation/in-flight guards, retained selections on failure and queued-count receipt. Server acceptance is not delivery confirmation. No real messages sent by validation. Groups/providers/templates/logs and recipient management remain separate work.
+
+### BA-C70 — confirmed server library deletion
+
+Detail overflow requires library_delete_books/superuser, explicit title/file/reading-record irreversible confirmation, blocks repeated submission, retains dialog on failure and navigates back only after successful DELETE books with one explicit bookIds ID. Metadata writes and deletion are mutually guarded. Server remains authoritative for library access and file cleanup. Offline local removal remains its existing separate action. No production delete performed.
