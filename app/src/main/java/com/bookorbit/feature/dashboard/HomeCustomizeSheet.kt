@@ -25,6 +25,7 @@ internal fun HomeCustomizeSheet(
     onAccount: () -> Unit,
     onShelfVisible: (HomeShelf, Boolean) -> Unit = { _, _ -> },
     onMoveShelf: (HomeShelf, Int) -> Unit = { _, _ -> },
+    onLibraries: () -> Unit = {},
 ) {
     var styles by remember { mutableStateOf(false) }
     ModalBottomSheet(onDismissRequest = onDismiss) {
@@ -52,6 +53,11 @@ internal fun HomeCustomizeSheet(
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 if (!styles) {
+                    item {
+                        TextButton(onClick = onLibraries) {
+                            Text(stringResource(R.string.home_libraries))
+                        }
+                    }
                     item {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Text(stringResource(R.string.home_show_figures), Modifier.weight(1f))

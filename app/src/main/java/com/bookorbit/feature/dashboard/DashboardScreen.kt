@@ -34,6 +34,7 @@ fun DashboardScreen(
 ) {
     val ui by vm.ui.collectAsStateWithLifecycle()
     val options by vm.options.collectAsStateWithLifecycle()
+    var libraries by remember { mutableStateOf(false) }
     var customize by remember { mutableStateOf(false) }
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         if (!ui.loading) vm.refresh()
@@ -144,6 +145,14 @@ fun DashboardScreen(
             Spacer(Modifier.height(24.dp))
         }
     }
+    if (libraries)
+        HomeLibrariesSheet(
+            onDismiss = { libraries = false },
+            onSaved = {
+                libraries = false
+                vm.refresh()
+            },
+        )
     if (customize)
         HomeCustomizeSheet(
             options = options,
@@ -155,6 +164,10 @@ fun DashboardScreen(
             onCaption = vm::setCaptionStyle,
             onShelfVisible = vm::setShelfVisible,
             onMoveShelf = vm::moveShelf,
+            onLibraries = {
+                customize = false
+                libraries = true
+            },
             onAccount = {
                 customize = false
                 onOpenProfile()

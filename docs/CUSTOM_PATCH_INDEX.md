@@ -231,3 +231,7 @@ SearchBrowseViewModel provides four server-filtered category totals with size=1 
 SearchGenres DTOs and ApiService /genres plus genre-ID books/query routes. SearchBrowseViewModel reads top 30 genres by bookCount and pages selected genre books in bounded 30-row replacements; content renders server counts and retry. Preserve exact genre ID routing and query parameters. SearchBrowseIntegrationTest exercises real HTTP selection and page replacement. Official full visual and all-genres navigation remain pending.
 
 BA-C63 follow-up: genre index replacement pagination and zero-based server page translation, retry and total. Preserve separately from one-based book pages. Native regression covers both levels at normal and narrow large type.
+
+### BA-C64 — server-backed home library selection
+
+AuthSettings retains raw dashboardConfig; ApiService users/me/settings PATCH; HomeLibrariesViewModel loads accessible libraries, merges only libraryIds into fresh config and guards owner/generation. HomeLibrariesSheet is reached from HomeCustomizeSheet and DashboardScreen refreshes after save. Empty selection means all accessible libraries per server scope contract. Preserve unknown dashboard keys/reading goal/widgets. Native save/refresh acceptance pending; no production setting was changed by development checks.

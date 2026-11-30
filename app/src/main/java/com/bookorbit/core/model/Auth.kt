@@ -18,18 +18,14 @@ data class AuthUser(
     val settings: AuthSettings = AuthSettings(),
 )
 
-@Serializable
-data class LoginRequest(val username: String, val password: String)
+@Serializable data class LoginRequest(val username: String, val password: String)
 
-@Serializable
-data class LoginResponse(val accessToken: String, val user: AuthUser)
+@Serializable data class LoginResponse(val accessToken: String, val user: AuthUser)
 
 /** `POST /auth/refresh` response. The refresh token itself rides as an HTTP-only cookie. */
-@Serializable
-data class RefreshResponse(val accessToken: String)
+@Serializable data class RefreshResponse(val accessToken: String)
 
-@Serializable
-data class SetupStatus(val needsSetup: Boolean)
+@Serializable data class SetupStatus(val needsSetup: Boolean)
 
 @Serializable
 data class OidcProviderPublic(
@@ -41,11 +37,7 @@ data class OidcProviderPublic(
     val scopes: String,
 )
 
-@Serializable
-data class OidcStateResponse(
-    val state: String,
-    val authorizationEndpoint: String,
-)
+@Serializable data class OidcStateResponse(val state: String, val authorizationEndpoint: String)
 
 @Serializable
 data class OidcCallbackRequest(
@@ -64,4 +56,7 @@ data class OidcCallbackResponse(
 )
 
 @Serializable
-data class AuthSettings(val syncReaderPreferences: Boolean = false)
+data class AuthSettings(
+    val syncReaderPreferences: Boolean = false,
+    val dashboardConfig: kotlinx.serialization.json.JsonObject? = null,
+)

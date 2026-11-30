@@ -284,6 +284,9 @@ interface ApiService {
 
     @GET("auth/me") suspend fun getMe(): AuthUser
 
+    @PATCH("users/me/settings")
+    suspend fun updateHomeSettings(@Body body: kotlinx.serialization.json.JsonObject): AuthUser
+
     @GET("auth/setup-status") suspend fun getSetupStatus(): com.bookorbit.core.model.SetupStatus
 
     @GET("app-settings/oidc/providers/public")

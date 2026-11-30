@@ -935,4 +935,6 @@
     <string name="search_browse">Browse</string>
     <string name="search_result_count">%1$d results</string>
     <string name="search_comics">Comics</string>
+    <string name="home_libraries">Home libraries</string>
+    <string name="home_libraries_description">Select libraries for your home shelves. Leave all unchecked to include every accessible library.</string>
 </resources>
