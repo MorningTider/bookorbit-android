@@ -279,3 +279,7 @@ Per-library StoredFilterPrefs now includes backward-compatible display defaults:
 ### BA-C73 - server-paged series grouping
 
 Library display persists groupSeries. BookQuery sends collapseSeries=true only when enabled; server total/paging remains authoritative. CollapsedSeriesInfo/seriesId retained, grouped cards show series name/count and route to series callback when present. No local page-only grouping. Display changes unrelated to grouping do not rebuild pager; resume generation remains part of query identity. Native series destination acceptance pending.
+
+### BA-C74 - 3.11 readonly deletion and explicit detail return refresh
+
+BookDetail.libraryReadOnly selects record-only deletion explanation; original files remain for readonly libraries. Ordinary deletion text defers related history retention to server policy. Native deletion permissions/cancel/failure/retry still enforced. MainShell returns a saved-state refresh notification for normal/two-pane detail closure; LibraryHub consumes it and LibrariesScreen recreates pager. Native series destination/back and combined narrow regression passed. Keep navigation result and lifecycle refresh paths when upgrading.

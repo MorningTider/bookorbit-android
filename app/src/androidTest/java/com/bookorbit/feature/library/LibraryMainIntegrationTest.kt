@@ -30,6 +30,8 @@ class LibraryMainIntegrationTest {
                             val path = request.requestUrl!!.encodedPath.removePrefix("/api/v1")
                             val body =
                                 when {
+                                    path == "/series/7/books" ->
+                                        """{"items":[{"id":94820,"title":"Series volume fixture","addedAt":"now"}],"total":1,"page":0,"size":50}"""
                                     path == "/libraries" ->
                                         """[{"id":94781,"name":"Fixture library","bookCount":12,"createdAt":"now","updatedAt":"now"}]"""
                                     path == "/libraries/94781/books" -> {
@@ -106,6 +108,17 @@ class LibraryMainIntegrationTest {
                 compose.onAllNodesWithText("Grouped fixture").fetchSemanticsNodes().isNotEmpty()
             }
             assertTrue(queries.any { it["collapseSeries"]?.jsonPrimitive?.booleanOrNull == true })
+            compose.onNodeWithText("Grouped fixture").performClick()
+            compose.waitUntil(10000) {
+                compose
+                    .onAllNodesWithText("Series volume fixture")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            }
+            compose.onNodeWithContentDescription(context.getString(R.string.back)).performClick()
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithText("Grouped fixture").fetchSemanticsNodes().isNotEmpty()
+            }
             viewMenu()
             compose.onNodeWithText(context.getString(R.string.library_group_series)).performClick()
             compose.waitUntil(10000) {

@@ -28,7 +28,9 @@ class BookDeleteIntegrationTest {
 
     @Test fun cancelAndFailedDeletionRetainDetailUntilConfirmedSuccess() = runDelete(true)
 
-    private fun runDelete(allowed: Boolean) {
+    @Test fun readonlyLibraryExplainsRecordOnlyDeletion() = runDelete(true, true)
+
+    private fun runDelete(allowed: Boolean, readOnly: Boolean = false) {
         val context = compose.activity
         val deps = EntryPointAccessors.fromApplication(context, AutoTestDependencies::class.java)
         val deletes = CopyOnWriteArrayList<String>()
@@ -48,7 +50,7 @@ class BookDeleteIntegrationTest {
                             val body =
                                 when (path) {
                                     "/books/94795" ->
-                                        """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Delete fixture","files":[]}"""
+                                        """{"id":94795,"libraryId":1,"libraryName":"Fixture","status":"active","addedAt":"now","title":"Delete fixture","libraryReadOnly":$readOnly,"files":[]}"""
                                     else -> "[]"
                                 }
                             return MockResponse()
@@ -120,7 +122,11 @@ class BookDeleteIntegrationTest {
             compose.onNodeWithText(context.getString(R.string.detail_delete_book)).performClick()
             compose
                 .onNodeWithText(
-                    context.getString(R.string.detail_delete_book_confirm, "Delete fixture")
+                    context.getString(
+                        if (readOnly) R.string.detail_delete_readonly_confirm
+                        else R.string.detail_delete_book_confirm,
+                        "Delete fixture",
+                    )
                 )
                 .assertIsDisplayed()
             compose.onNodeWithText(context.getString(R.string.cancel)).performClick()

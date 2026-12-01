@@ -969,7 +969,7 @@
     <string name="email_book_auto_file">Use recipient format preference</string>
     <string name="email_book_send">Confirm send</string>
     <string name="detail_delete_book">Delete from server</string>
-    <string name="detail_delete_book_confirm">Permanently delete “%1$s” and its files from the server library? Reading records will also be removed. This cannot be undone.</string>
+    <string name="detail_delete_book_confirm">Permanently delete “%1$s” and its files from the server library? Related records follow the server retention policy. This cannot be undone.</string>
     <string name="detail_delete_book_failed">Deletion failed. Some server files may already have been removed. Check the server before retrying.</string>
     <string name="detail_tap_to_rate">Tap to rate</string>
     <string name="detail_more_genres">+%1$d more</string>
@@ -978,4 +978,5 @@
     <string name="library_show_titles">Show titles</string>
     <string name="library_show_authors">Show authors</string>
     <string name="library_group_series">Group series</string>
+    <string name="detail_delete_readonly_confirm">Remove “%1$s” from this read-only server library? Original files will remain on the server. Reading history follows the server retention policy.</string>
 </resources>

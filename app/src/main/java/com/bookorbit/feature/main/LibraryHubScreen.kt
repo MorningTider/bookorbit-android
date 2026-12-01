@@ -16,6 +16,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookorbit.R
 import com.bookorbit.feature.authors.AuthorsScreen
 import com.bookorbit.feature.collections.CollectionsScreen
@@ -40,6 +41,15 @@ fun LibraryHubScreen(
     onSeriesClick: (id: Int, name: String) -> Unit,
     onSearch: () -> Unit = {},
 ) {
+    val entry =
+        androidx.lifecycle.viewmodel.compose.LocalViewModelStoreOwner.current
+            as? androidx.navigation.NavBackStackEntry
+    val refreshFlow =
+        androidx.compose.runtime.remember(entry) {
+            entry?.savedStateHandle?.getStateFlow("libraryRefresh", 0L)
+                ?: kotlinx.coroutines.flow.MutableStateFlow(0L)
+        }
+    val refreshToken by refreshFlow.collectAsStateWithLifecycle()
     var section by rememberSaveable { mutableIntStateOf(0) }
     Column(Modifier.fillMaxSize()) {
         var expanded by
@@ -90,7 +100,12 @@ fun LibraryHubScreen(
         }
         Box(Modifier.weight(1f).fillMaxSize().padding(0.dp)) {
             when (section) {
-                0 -> LibrariesScreen(onBookClick = onBookClick, onSeriesClick = onSeriesClick)
+                0 ->
+                    LibrariesScreen(
+                        onBookClick = onBookClick,
+                        onSeriesClick = onSeriesClick,
+                        refreshToken = refreshToken,
+                    )
                 1 -> SeriesScreen(onSeriesClick = onSeriesClick)
                 2 -> AuthorsScreen(onAuthorClick = onAuthorClick)
                 3 -> CollectionsScreen(onBookClick = onBookClick)

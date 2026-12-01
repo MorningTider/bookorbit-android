@@ -44,7 +44,11 @@ fun LibrariesScreen(
     onBookClick: (Int) -> Unit,
     vm: LibrariesViewModel = hiltViewModel(),
     onSeriesClick: ((Int, String) -> Unit)? = null,
+    refreshToken: Long = 0L,
 ) {
+    androidx.compose.runtime.LaunchedEffect(refreshToken) {
+        if (refreshToken != 0L) vm.refreshBooks()
+    }
     val display by vm.display.collectAsStateWithLifecycle()
     val libraries by vm.libraries.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()

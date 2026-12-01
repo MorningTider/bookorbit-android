@@ -158,7 +158,9 @@ fun BookDetailScreen(
                 Column {
                     Text(
                         stringResource(
-                            R.string.detail_delete_book_confirm,
+                            if (ui.book?.libraryReadOnly == true)
+                                R.string.detail_delete_readonly_confirm
+                            else R.string.detail_delete_book_confirm,
                             ui.book?.title.orEmpty(),
                         )
                     )

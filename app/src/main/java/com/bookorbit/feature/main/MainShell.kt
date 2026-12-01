@@ -270,7 +270,12 @@ fun MainShell(
                     arguments = listOf(navArgument("id") { type = NavType.IntType }),
                 ) {
                     BookDetailScreen(
-                        onBack = { detailNav.popBackStack() },
+                        onBack = {
+                            tabNav.currentBackStackEntry
+                                ?.savedStateHandle
+                                ?.set("libraryRefresh", System.nanoTime())
+                            detailNav.popBackStack()
+                        },
                         onRead = onOpenReader,
                         onReadPdf = onOpenPdf,
                         onReadComic = onOpenComic,
@@ -428,7 +433,12 @@ fun MainShell(
                     ) {
                         CenteredContent {
                             BookDetailScreen(
-                                onBack = { tabNav.popBackStack() },
+                                onBack = {
+                                    tabNav.previousBackStackEntry
+                                        ?.savedStateHandle
+                                        ?.set("libraryRefresh", System.nanoTime())
+                                    tabNav.popBackStack()
+                                },
                                 onRead = onOpenReader,
                                 onReadPdf = onOpenPdf,
                                 onReadComic = onOpenComic,

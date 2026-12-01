@@ -82,6 +82,7 @@ data class BookDetail(
     val libraryName: String,
     val status: String,
     val addedAt: String,
+    val libraryReadOnly: Boolean? = null,
     val title: String? = null,
     val subtitle: String? = null,
     val description: String? = null,

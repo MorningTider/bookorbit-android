@@ -544,3 +544,11 @@ Full/F-Droid JVM, dual Lint, APK/test builds passed (/tmp/bookorbit-library-capt
 ## 2026-12-01 server series grouping
 
 Full/F-Droid JVM, dual Lint and APK/test builds passed (/tmp/bookorbit-library-group-final.log),983 resources passed. Native MainActivity fixture passed (/tmp/bookorbit-group-native.log): group toggle sends collapseSeries, renders grouped name from server representative, ungroup restores12 ordinary books, then existing display/sort/detail-return/search flow. Initial missing route parameter compile error corrected before successful full build. Group destination, multi-page grouping, stacked covers and narrow acceptance remain pending.
+
+## 2026-12-01 readonly libraries and return regression
+
+Readonly field/confirmation Full build/JVM and F-Droid JVM/dual Lint passed (/tmp/bookorbit-readonly-checks.log,/tmp/bookorbit-readonly-final.log). Three BookDeleteIntegrationTest cases passed within combined run /tmp/bookorbit-series-readonly-native.log; library flow failed after successful series navigation at later detail-return refresh. Failure reproduced without parallel Gradle, so build contention alone is not an explanation. Explicit saved-state return notification added for normal/two-pane detail, Full build/JVM passed (/tmp/bookorbit-explicit-return-checks.log); native rerun is still pending at /tmp/bookorbit-explicit-return-native.log. Do not mark return regression fixed until rerun succeeds.
+
+Explicit return notification native rerun passed (/tmp/bookorbit-explicit-return-native.log). Combined library plus three deletion cases passed320dp/font1.3 (/tmp/bookorbit-series-readonly-narrow.log); display restored. This verifies grouped series destination/back, later book-detail return query refresh, readonly/ordinary delete confirmation and unauthorized guard. Earlier failure is retained above. Final retention wording revised to server policy rather than promising history removal; final source dual-variant checks pending /tmp/bookorbit-return-readonly-final.log.
+
+Final source Full/F-Droid JVM,dual Lint and APK passed (/tmp/bookorbit-return-readonly-final.log).984 resources passed. Both readonly and ordinary retention wording reflects server policy.
