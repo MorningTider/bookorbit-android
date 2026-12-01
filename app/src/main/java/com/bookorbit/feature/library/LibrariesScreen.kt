@@ -40,7 +40,11 @@ import com.bookorbit.ui.components.BookGrid
 import kotlinx.coroutines.launch
 
 @Composable
-fun LibrariesScreen(onBookClick: (Int) -> Unit, vm: LibrariesViewModel = hiltViewModel()) {
+fun LibrariesScreen(
+    onBookClick: (Int) -> Unit,
+    vm: LibrariesViewModel = hiltViewModel(),
+    onSeriesClick: ((Int, String) -> Unit)? = null,
+) {
     val display by vm.display.collectAsStateWithLifecycle()
     val libraries by vm.libraries.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
@@ -187,6 +191,7 @@ fun LibrariesScreen(onBookClick: (Int) -> Unit, vm: LibrariesViewModel = hiltVie
                 BookGrid(
                     items = books,
                     display = display,
+                    onSeriesClick = onSeriesClick,
                     onBookClick = onBookClick,
                     emptyText = stringResource(R.string.no_books_in_this_library),
                     modifier = Modifier.fillMaxSize(),

@@ -12,8 +12,7 @@ data class BookFileRef(
     val filename: String? = null,
 )
 
-@Serializable
-data class AudiobookChapter(val title: String, val startMs: Long)
+@Serializable data class AudiobookChapter(val title: String, val startMs: Long)
 
 @Serializable
 data class NarratorRef(
@@ -31,12 +30,7 @@ data class AudioMetadata(
     val chapters: List<AudiobookChapter>? = null,
 )
 
-@Serializable
-data class BookAuthorRef(
-    val id: Int,
-    val name: String,
-    val sortName: String? = null,
-)
+@Serializable data class BookAuthorRef(val id: Int, val name: String, val sortName: String? = null)
 
 /** Read-status enum values accepted by the server (kept as String on the wire). */
 @Serializable
@@ -48,10 +42,16 @@ data class UserBookStatus(
     val updatedAt: String,
 )
 
-@Serializable
-data class CollectionRef(val id: Int, val name: String)
+@Serializable data class CollectionRef(val id: Int, val name: String)
 
 /** Lean card shape returned by list/grid endpoints. */
+@Serializable
+data class CollapsedSeriesInfo(
+    val bookCount: Int,
+    val readCount: Int = 0,
+    val coverBookIds: List<Int> = emptyList(),
+)
+
 @Serializable
 data class BookCard(
     val id: Int,
@@ -70,6 +70,8 @@ data class BookCard(
     val tags: List<String> = emptyList(),
     val narrators: List<String> = emptyList(),
     val serializationBadge: SerializationBadge? = null,
+    val seriesId: Int? = null,
+    val collapsedSeries: CollapsedSeriesInfo? = null,
 )
 
 /** Populated subset of the server BookDetailDto that the detail screen renders. */
@@ -165,16 +167,13 @@ data class SaveFileProgress(
 )
 
 /** `GET /cbz/files/{fileId}/pages`. */
-@Serializable
-data class ComicPages(val pageCount: Int = 0)
+@Serializable data class ComicPages(val pageCount: Int = 0)
 
 // --- Mutation request bodies ---
 
-@Serializable
-data class SetReadStatusRequest(val status: String)
+@Serializable data class SetReadStatusRequest(val status: String)
 
-@Serializable
-data class SetRatingRequest(val bookIds: List<Int>, val rating: Int?)
+@Serializable data class SetRatingRequest(val bookIds: List<Int>, val rating: Int?)
 
 @Serializable
 data class LinkedBookSummary(
@@ -189,11 +188,13 @@ data class LinkedBookSummary(
     val originalPublishedYear: Int? = null,
     val narrators: List<String> = emptyList(),
 ) {
-    fun label(): String = listOfNotNull(
-        editionName?.takeIf { it.isNotBlank() },
-        publisher?.takeIf { it.isNotBlank() },
-        publishedYear?.toString(),
-        formats.takeIf { it.isNotEmpty() }?.joinToString("/"),
-        libraryName,
-    ).joinToString(" · ")
+    fun label(): String =
+        listOfNotNull(
+                editionName?.takeIf { it.isNotBlank() },
+                publisher?.takeIf { it.isNotBlank() },
+                publishedYear?.toString(),
+                formats.takeIf { it.isNotEmpty() }?.joinToString("/"),
+                libraryName,
+            )
+            .joinToString(" · ")
 }

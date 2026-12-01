@@ -37,6 +37,15 @@ class LibraryMainIntegrationTest {
                                             Json.parseToJsonElement(request.body.readUtf8())
                                                 .jsonObject
                                         queries.add(query)
+                                        if (
+                                            query["collapseSeries"]?.jsonPrimitive?.booleanOrNull ==
+                                                true
+                                        )
+                                            return MockResponse()
+                                                .setHeader("Content-Type", "application/json")
+                                                .setBody(
+                                                    """{"items":[{"id":94801,"title":"Representative","seriesId":7,"seriesName":"Grouped fixture","collapsedSeries":{"bookCount":12,"readCount":2,"coverBookIds":[94801]},"addedAt":"now"}],"total":1,"page":1,"size":50}"""
+                                                )
                                         val sort = query["sort"]!!.jsonArray.first().jsonObject
                                         val prefix =
                                             if (sort["field"]!!.jsonPrimitive.content == "addedAt")
@@ -90,6 +99,17 @@ class LibraryMainIntegrationTest {
                 compose
                     .onNodeWithContentDescription(context.getString(R.string.library_view_options))
                     .performClick()
+            }
+            viewMenu()
+            compose.onNodeWithText(context.getString(R.string.library_group_series)).performClick()
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithText("Grouped fixture").fetchSemanticsNodes().isNotEmpty()
+            }
+            assertTrue(queries.any { it["collapseSeries"]?.jsonPrimitive?.booleanOrNull == true })
+            viewMenu()
+            compose.onNodeWithText(context.getString(R.string.library_group_series)).performClick()
+            compose.waitUntil(10000) {
+                compose.onAllNodesWithText("Title fixture 1").fetchSemanticsNodes().isNotEmpty()
             }
             viewMenu()
             compose.onNodeWithText(context.getString(R.string.list_view)).performClick()

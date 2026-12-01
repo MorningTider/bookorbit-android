@@ -24,6 +24,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
@@ -74,11 +75,18 @@ constructor(
 
     @OptIn(ExperimentalCoroutinesApi::class)
     val books: Flow<PagingData<BookCard>> =
-        combine(_selectedId, _filters, _sort, refreshGeneration) { id, filters, sort, _ ->
-                Triple(id, filters, sort)
+        combine(_selectedId, _filters, _sort, refreshGeneration, _display) {
+                id,
+                filters,
+                sort,
+                generation,
+                display ->
+                Triple(id, filters, sort) to (display.groupSeries to generation)
             }
-            .flatMapLatest { (id, filters, sort) ->
-                if (id == null) emptyFlow() else pagerFor(id, filters, sort)
+            .distinctUntilChanged()
+            .flatMapLatest { (selection, grouping) ->
+                val (id, filters, sort) = selection
+                if (id == null) emptyFlow() else pagerFor(id, filters, sort, grouping.first)
             }
             .cachedIn(viewModelScope)
 
@@ -142,6 +150,7 @@ constructor(
         libraryId: Int,
         filters: LibraryFilters,
         sort: LibrarySort,
+        grouped: Boolean,
     ): Flow<PagingData<BookCard>> =
         Pager(
                 config =
@@ -152,7 +161,9 @@ constructor(
                     )
             ) {
                 BookPagingSource(DEFAULT_PAGE_SIZE) { page, size ->
-                    val query = buildBookQuery(filters, sort, page, size)
+                    val query =
+                        buildBookQuery(filters, sort, page, size)
+                            .copy(collapseSeries = if (grouped) true else null)
                     val result = repo.libraryBooks(libraryId, query)
                     Triple(result.items, result.total, result.size)
                 }

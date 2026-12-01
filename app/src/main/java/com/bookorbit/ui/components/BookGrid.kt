@@ -40,6 +40,7 @@ fun BookGrid(
     emptyText: String,
     modifier: Modifier = Modifier,
     display: com.bookorbit.feature.library.filters.LibraryDisplay? = null,
+    onSeriesClick: ((Int, String) -> Unit)? = null,
 ) {
     val refreshing = items.loadState.refresh is LoadState.Loading
     PullToRefreshBox(
@@ -60,15 +61,29 @@ fun BookGrid(
             modifier = Modifier.fillMaxSize(),
         ) {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
-                items[index]?.let { book ->
+                items[index]?.let { original ->
+                    val book =
+                        if (original.collapsedSeries != null)
+                            original.copy(
+                                title = original.seriesName ?: original.title,
+                                seriesIndex = null,
+                            )
+                        else original
+                    val open = {
+                        if (
+                            original.collapsedSeries != null &&
+                                original.seriesId != null &&
+                                onSeriesClick != null
+                        )
+                            onSeriesClick(original.seriesId, original.seriesName.orEmpty())
+                        else onBookClick(original.id)
+                    }
                     if (display?.mode == com.bookorbit.feature.library.filters.LibraryViewMode.LIST)
-                        LibraryBookRow(book, display.showTitles, display.showAuthors) {
-                            onBookClick(book.id)
-                        }
+                        LibraryBookRow(book, display.showTitles, display.showAuthors) { open() }
                     else
                         BookCard(
                             book = book,
-                            onClick = { onBookClick(book.id) },
+                            onClick = { open() },
                             libraryStyle = true,
                             showTitle = display?.showTitles != false,
                             showAuthor = display?.showAuthors != false,

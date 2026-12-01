@@ -540,3 +540,7 @@ Full/F-Droid JVM and APK/test build passed (/tmp/bookorbit-library-views-resume.
 ## 2026-12-01 caption visibility and narrow library
 
 Full/F-Droid JVM, dual Lint, APK/test builds passed (/tmp/bookorbit-library-caption-final.log). Actual MainActivity fixture flow passed normal (/tmp/bookorbit-library-caption-native.log) and320dp/font1.3 (/tmp/bookorbit-library-caption-narrow.log): list/grid,2columns persisted, title/author captions hidden and restored, sort direction, detail return refresh and search. Display restored.982 resources passed. This closes those isolated interactions only; series grouping, bulk actions and complete visual comparison remain open.
+
+## 2026-12-01 server series grouping
+
+Full/F-Droid JVM, dual Lint and APK/test builds passed (/tmp/bookorbit-library-group-final.log),983 resources passed. Native MainActivity fixture passed (/tmp/bookorbit-group-native.log): group toggle sends collapseSeries, renders grouped name from server representative, ungroup restores12 ordinary books, then existing display/sort/detail-return/search flow. Initial missing route parameter compile error corrected before successful full build. Group destination, multi-page grouping, stacked covers and narrow acceptance remain pending.

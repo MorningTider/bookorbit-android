@@ -976,4 +976,5 @@
     <string name="library_columns">%1$d 列</string>
     <string name="library_show_titles">显示书名</string>
     <string name="library_show_authors">显示作者</string>
+    <string name="library_group_series">合并显示系列</string>
 </resources>

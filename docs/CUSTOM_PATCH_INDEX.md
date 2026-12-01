@@ -275,3 +275,7 @@ BookGrid opts into libraryStyle BookCard: original cover fit/bottom alignment, s
 ### BA-C72 - persistent library display controls
 
 Per-library StoredFilterPrefs now includes backward-compatible display defaults: grid/list,2/3columns,title/author visibility. LibraryDisplayMenu shares LibrariesViewModel with list; paged list rows retain cover/update markers. Resume requests regenerate pager in ViewModel. Preserve old filter/sort values on display save. Grouping/bulk actions remain open.
+
+### BA-C73 - server-paged series grouping
+
+Library display persists groupSeries. BookQuery sends collapseSeries=true only when enabled; server total/paging remains authoritative. CollapsedSeriesInfo/seriesId retained, grouped cards show series name/count and route to series callback when present. No local page-only grouping. Display changes unrelated to grouping do not rebuild pager; resume generation remains part of query identity. Native series destination acceptance pending.

@@ -40,6 +40,7 @@ data class LibraryDisplay(
     val columns: Int = 3,
     val showTitles: Boolean = true,
     val showAuthors: Boolean = true,
+    val groupSeries: Boolean = false,
 )
 
 @Serializable

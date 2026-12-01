@@ -18,6 +18,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -181,6 +182,16 @@ fun BookCard(
                     maxLines = if (libraryStyle) 1 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
+            book.collapsedSeries?.let { group ->
+                Text(
+                    pluralStringResource(
+                        R.plurals.lib_book_count,
+                        group.bookCount,
+                        group.bookCount,
+                    ),
+                    style = MaterialTheme.typography.labelSmall,
+                )
+            }
             if (progress != null) {
                 Text(
                     stringResource(

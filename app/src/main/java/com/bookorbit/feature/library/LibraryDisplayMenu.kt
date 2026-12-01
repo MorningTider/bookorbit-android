@@ -48,6 +48,14 @@ internal fun LibraryDisplayMenu(vm: LibrariesViewModel = hiltViewModel()) {
                         },
                     )
                 }
+            DropdownMenuItem(
+                text = { Text(stringResource(R.string.library_group_series)) },
+                trailingIcon = { Checkbox(display.groupSeries, null) },
+                onClick = {
+                    vm.applyDisplay(display.copy(groupSeries = !display.groupSeries))
+                    expanded = false
+                },
+            )
             HorizontalDivider()
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.library_show_titles)) },

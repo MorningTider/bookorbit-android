@@ -90,7 +90,7 @@ fun LibraryHubScreen(
         }
         Box(Modifier.weight(1f).fillMaxSize().padding(0.dp)) {
             when (section) {
-                0 -> LibrariesScreen(onBookClick = onBookClick)
+                0 -> LibrariesScreen(onBookClick = onBookClick, onSeriesClick = onSeriesClick)
                 1 -> SeriesScreen(onSeriesClick = onSeriesClick)
                 2 -> AuthorsScreen(onAuthorClick = onAuthorClick)
                 3 -> CollectionsScreen(onBookClick = onBookClick)
