@@ -27,7 +27,7 @@ class PersonalRatingRepositoryTest {
                 every { serverUrl } returns "https://fixture.invalid"
                 every { currentUser } answers { user }
             }
-        val repo = PersonalRatingRepository(api, dao, session, scheduler)
+        val repo = PersonalRatingRepository(api, dao, session, scheduler, mockk(relaxed = true))
         val saved = slot<PendingPersonalRating>()
         coEvery { dao.upsert(capture(saved)) } just Runs
         coEvery { api.setPersonalRating(any(), any()) } throws java.io.IOException("offline")
@@ -67,7 +67,8 @@ class PersonalRatingRepositoryTest {
                     retrofit2.Response.error<BookDetail>(code, "rejected".toResponseBody())
                 )
             val outcome = runCatching {
-                PersonalRatingRepository(api, dao, session, scheduler).save(7, 3.5, true)
+                PersonalRatingRepository(api, dao, session, scheduler, mockk(relaxed = true))
+                    .save(7, 3.5, true)
             }
             if (code == 401) {
                 assertTrue(outcome.isSuccess)
@@ -79,5 +80,36 @@ class PersonalRatingRepositoryTest {
                 verify(exactly = 0) { scheduler.schedule() }
             }
         }
+    }
+
+    @Test
+    fun offlineCapabilitiesStayWithinOriginalAccountAndFreshResponseReplacesThem() = runTest {
+        val api = mockk<ApiService>()
+        val store = mockk<RatingCapabilitiesStore>(relaxed = true)
+        var user = AuthUser(3, "fixture")
+        val session =
+            mockk<SessionManager> {
+                every { serverUrl } returns "https://fixture.invalid"
+                every { currentUser } answers { user }
+            }
+        val repo =
+            PersonalRatingRepository(
+                api,
+                mockk(relaxed = true),
+                session,
+                mockk(relaxed = true),
+                store,
+            )
+        val cached =
+            AppInfo("3.11.0", features = listOf("personal-book-rating", "half-star-ratings"))
+        every { store.load("https://fixture.invalid" to 3) } returns cached
+        coEvery { api.getAppInfo() } throws java.io.IOException("offline")
+        assertTrue(repo.capabilities().supportsHalfStarRatings())
+        user = AuthUser(4, "other")
+        every { store.load("https://fixture.invalid" to 4) } returns null
+        assertTrue(runCatching { repo.capabilities() }.isFailure)
+        coEvery { api.getAppInfo() } returns AppInfo("3.10.0")
+        assertFalse(repo.capabilities().supportsPersonalRatings())
+        verify { store.save("https://fixture.invalid" to 4, AppInfo("3.10.0")) }
     }
 }

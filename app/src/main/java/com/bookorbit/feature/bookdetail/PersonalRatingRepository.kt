@@ -21,6 +21,7 @@ constructor(
     private val dao: PendingPersonalRatingDao,
     private val session: SessionManager,
     private val scheduler: SyncScheduler,
+    private val capabilitiesStore: RatingCapabilitiesStore,
 ) {
     private val writes = Mutex()
     private val clock = AtomicLong()
@@ -31,12 +32,39 @@ constructor(
         return server to user.id
     }
 
-    suspend fun capabilities() = api.getAppInfo()
+    suspend fun capabilities(): AppInfo {
+        val current = owner() ?: throw IllegalStateException("No signed-in account")
+        return try {
+            val info = api.getAppInfo()
+            if (owner() != current) throw CancellationException("Account changed")
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                capabilitiesStore.save(current, info)
+            }
+            info
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            if (owner() != current) throw CancellationException("Account changed")
+            val offline =
+                e is java.io.IOException || e is retrofit2.HttpException && e.code() >= 500
+            if (offline)
+                capabilitiesStore.load(current)?.let {
+                    return it
+                }
+            throw e
+        }
+    }
 
-    suspend fun save(bookId: Int, rating: Double?, halfStars: Boolean) =
+    suspend fun save(
+        bookId: Int,
+        rating: Double?,
+        halfStars: Boolean,
+        expectedOwner: Pair<String, Int>? = owner(),
+    ) =
         writes.withLock {
             require(validPersonalRating(rating, halfStars))
             val current = owner() ?: return@withLock
+            if (current != expectedOwner) throw CancellationException("Account changed")
             val entry =
                 PendingPersonalRating(
                     current.first,
