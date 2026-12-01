@@ -116,6 +116,7 @@ class DetailOverflowIntegrationTest {
                     deps.detailRepository(),
                     deps.downloads(),
                     deps.session(),
+                    deps.personalRatings(),
                 )
             compose.runOnUiThread {
                 context.setContent {

@@ -979,4 +979,5 @@
     <string name="library_show_authors">Show authors</string>
     <string name="library_group_series">Group series</string>
     <string name="detail_delete_readonly_confirm">Remove “%1$s” from this read-only server library? Original files will remain on the server. Reading history follows the server retention policy.</string>
+    <string name="personal_rating_failed">The server could not save this rating. Check access and metadata locks, then retry.</string>
 </resources>

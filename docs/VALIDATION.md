@@ -556,3 +556,7 @@ Final source Full/F-Droid JVM,dual Lint and APK passed (/tmp/bookorbit-return-re
 ## 2026-12-01 fractional personal-rating queue
 
 Full/F-Droid JVM passed (/tmp/bookorbit-personal-queue-tests.log), dual Lint/test APK passed (/tmp/bookorbit-personal-migration-build.log),984 resources passed. PersonalRatingRepositoryTest covers3.5 failure persistence/overlay, other-user isolation,signed-out no flush and scoped timestamp acknowledgement after retry. DatabaseUpgradeTest four actual Room upgrade cases5/7/8/9 to10 passed (/tmp/bookorbit-personal-migration-native.log): downloads/file bytes,reader/audio positions and existing queues preserved; new REAL column retains3.5. Personal rating UI/permissions not yet enabled.
+
+## 2026-12-01 personal-rating UI connection
+
+Feature-gated ordinary-reader personal rating separated from metadata edit permission. Summary uses ratingExact, dialog selects exact half steps/explicit null, legacy integer star flow retained. Full/F-Droid JVM, dual Lint, APK/test build passed (/tmp/bookorbit-personal-ui-final.log),985 resources passed. Five native cases passed (/tmp/bookorbit-personal-ui-native.log): half3.5/clear, summary permissions and legacy detail metadata flows. Subsequent401-retain/403-report queue regression passed dual JVM (/tmp/bookorbit-personal-rating-auth.log). Initial trailing-lambda test compile corrected before passing checks. Full ordinary-user HTTP path, narrow half editor, cold offline capability cache and account-switch response guards remain pending.

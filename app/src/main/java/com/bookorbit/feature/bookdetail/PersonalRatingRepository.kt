@@ -46,7 +46,7 @@ constructor(
                     clock.updateAndGet { maxOf(System.currentTimeMillis(), it + 1) },
                 )
             dao.upsert(entry)
-            if (!upload(entry)) scheduler.schedule()
+            if (!upload(entry, true)) scheduler.schedule()
         }
 
     suspend fun overlay(book: BookDetail): BookDetail {
@@ -55,7 +55,10 @@ constructor(
         return book.copy(rating = pending.rating, ratingExact = pending.rating)
     }
 
-    private suspend fun upload(entry: PendingPersonalRating): Boolean {
+    private suspend fun upload(
+        entry: PendingPersonalRating,
+        reportRejection: Boolean = false,
+    ): Boolean {
         if (owner() != (entry.serverUrl to entry.userId)) return false
         return try {
             api.setPersonalRating(entry.bookId, PersonalRatingRequest(entry.rating))
@@ -63,6 +66,12 @@ constructor(
             true
         } catch (e: CancellationException) {
             throw e
+        } catch (e: retrofit2.HttpException) {
+            if (e.code() in 400..499 && e.code() !in listOf(401, 408, 429)) {
+                dao.acknowledge(entry.serverUrl, entry.userId, entry.bookId, entry.updatedAt)
+                if (reportRejection) throw e
+                true
+            } else false
         } catch (_: Exception) {
             false
         }

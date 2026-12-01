@@ -29,7 +29,9 @@ class DetailSummaryTest {
                 language = "zh",
                 genres = listOf("History", "Biography", "Fiction"),
             )
-        compose.setContent { MaterialTheme { DetailSummary(book, allowed, false) { rated = it } } }
+        compose.setContent {
+            MaterialTheme { DetailSummary(book, allowed, false, onRating = { rated = it }) }
+        }
         compose.onNodeWithText("ZH").assertIsDisplayed()
         compose.onNodeWithText("History").assertIsDisplayed()
         compose

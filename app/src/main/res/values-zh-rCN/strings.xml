@@ -978,4 +978,5 @@
     <string name="library_show_authors">显示作者</string>
     <string name="library_group_series">合并显示系列</string>
     <string name="detail_delete_readonly_confirm">从服务端只读书库移除“%1$s”的记录？原始文件会保留在服务端，阅读历史按服务端策略保留。</string>
+    <string name="personal_rating_failed">服务端无法保存此评分，请检查访问权限和元数据锁定后重试。</string>
 </resources>

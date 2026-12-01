@@ -28,6 +28,7 @@ constructor(
     private val repo: BookDetailRepository,
     private val downloads: DownloadsRepository,
     private val session: SessionManager,
+    private val personalRatings: PersonalRatingRepository,
     private val upNext: com.bookorbit.feature.player.UpNextRepository? = null,
 ) : ViewModel() {
 
@@ -39,6 +40,9 @@ constructor(
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     data class UiState(
+        val personalRatings: Boolean = false,
+        val halfStarRatings: Boolean = false,
+        val ratingError: Boolean = false,
         val deleting: Boolean = false,
         val deleteError: Boolean = false,
         val deleted: Boolean = false,
@@ -85,9 +89,12 @@ constructor(
 
     val canEmail: Boolean = session.currentUser?.canEmailBooks() == true
 
-    val canRate: Boolean =
+    val canEditMetadata: Boolean =
         session.currentUser?.let { it.isSuperuser || EDIT_METADATA_PERMISSION in it.permissions }
             ?: false
+
+    val canRate: Boolean
+        get() = canEditMetadata || (_ui.value.personalRatings && session.currentUser != null)
 
     val canManageFollow: Boolean =
         session.currentUser?.let {
@@ -108,6 +115,23 @@ constructor(
     private var progressObserver: kotlinx.coroutines.Job? = null
 
     init {
+        val owner = session.serverUrl to session.currentUser?.id
+        viewModelScope.launch {
+            try {
+                val info = personalRatings.capabilities()
+                if (owner == (session.serverUrl to session.currentUser?.id))
+                    _ui.update {
+                        it.copy(
+                            personalRatings = "personal-book-rating" in info.features,
+                            halfStarRatings =
+                                "personal-book-rating" in info.features &&
+                                    "half-star-ratings" in info.features,
+                        )
+                    }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {}
+        }
         load()
     }
 
@@ -374,7 +398,35 @@ constructor(
         }
     }
 
+    fun setPersonalRating(rating: Double?) {
+        if (
+            !_ui.value.personalRatings ||
+                !canRate ||
+                _ui.value.ratingUpdating ||
+                !com.bookorbit.core.model.validPersonalRating(rating, _ui.value.halfStarRatings)
+        )
+            return
+        _ui.update { it.copy(ratingUpdating = true, ratingError = false) }
+        viewModelScope.launch {
+            try {
+                personalRatings.save(bookId, rating, _ui.value.halfStarRatings)
+                reloadBook()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                _ui.update { it.copy(ratingError = true) }
+            } finally {
+                _ui.update { it.copy(ratingUpdating = false) }
+            }
+        }
+    }
+
     fun setRating(rating: Int?) {
+        if (_ui.value.personalRatings) {
+            setPersonalRating(rating?.toDouble())
+            return
+        }
+        if (!canEditMetadata || _ui.value.ratingUpdating) return
         _ui.update { it.copy(ratingUpdating = true) }
         viewModelScope.launch {
             runCatching { repo.setRating(bookId, rating) }
@@ -436,6 +488,6 @@ constructor(
      */
     private suspend fun loadedBook(): BookDetail? {
         val book = runCatching { repo.detail(bookId) }.getOrNull() ?: downloads.cachedBook(bookId)
-        return book?.let { repo.applyPending(it) }
+        return book?.let { personalRatings.overlay(repo.applyPending(it)) }
     }
 }

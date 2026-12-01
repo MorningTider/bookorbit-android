@@ -20,8 +20,12 @@ internal fun DetailSummary(
     canRate: Boolean,
     ratingBusy: Boolean,
     onRating: (Int?) -> Unit,
+    personalRatings: Boolean = false,
+    halfStars: Boolean = false,
+    onPersonalRating: ((Double?) -> Unit)? = null,
 ) {
     var ratingDialog by remember(book.id) { mutableStateOf(false) }
+    val rating = book.ratingExact ?: book.rating
     val language = book.language?.takeIf { it.isNotBlank() }
     val locale = language?.let { Locale.forLanguageTag(it) }
     Row(
@@ -38,10 +42,10 @@ internal fun DetailSummary(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Text(stringResource(R.string.rating), style = MaterialTheme.typography.labelMedium)
-            StarRating(book.rating, size = 15.dp)
+            StarRating(rating, size = 15.dp)
             Text(
                 if (canRate) stringResource(R.string.detail_tap_to_rate)
-                else book.rating?.toString() ?: "—",
+                else rating?.toString() ?: "—",
                 style = MaterialTheme.typography.labelSmall,
                 textAlign = TextAlign.Center,
             )
@@ -81,13 +85,24 @@ internal fun DetailSummary(
                 )
         }
     }
-    if (ratingDialog)
+    if (ratingDialog && personalRatings && onPersonalRating != null)
+        PersonalRatingDialog(
+            rating,
+            halfStars,
+            ratingBusy,
+            { ratingDialog = false },
+            {
+                onPersonalRating(it)
+                ratingDialog = false
+            },
+        )
+    else if (ratingDialog)
         AlertDialog(
             onDismissRequest = { ratingDialog = false },
             title = { Text(stringResource(R.string.rating)) },
             text = {
                 StarRating(
-                    book.rating,
+                    rating,
                     onChange = {
                         onRating(it)
                         ratingDialog = false
@@ -107,7 +122,7 @@ internal fun DetailSummary(
                         onRating(null)
                         ratingDialog = false
                     },
-                    enabled = !ratingBusy && book.rating != null,
+                    enabled = !ratingBusy && rating != null,
                 ) {
                     Text(stringResource(R.string.clear))
                 }

@@ -272,7 +272,7 @@ fun BookDetailScreen(
                                         collectionSheet = true
                                     },
                                 )
-                                if (vm.canRate)
+                                if (vm.canEditMetadata)
                                     androidx.compose.material3.DropdownMenuItem(
                                         text = {
                                             Text(stringResource(R.string.detail_edit_metadata))
@@ -284,7 +284,7 @@ fun BookDetailScreen(
                                         },
                                         enabled = !ui.metadataRefreshing && !ui.deleting,
                                     )
-                                if (vm.canRate)
+                                if (vm.canEditMetadata)
                                     androidx.compose.material3.DropdownMenuItem(
                                         text = {
                                             Text(stringResource(R.string.detail_refresh_metadata))
@@ -469,6 +469,12 @@ private fun BookDetailContent(
     val download by vm.downloadState.collectAsStateWithLifecycle()
 
     Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
+        if (ui.ratingError)
+            Text(
+                stringResource(R.string.personal_rating_failed),
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(16.dp),
+            )
         if (ui.metadataRefreshing) LinearProgressIndicator(Modifier.fillMaxWidth())
         if (ui.metadataError)
             Text(
@@ -535,7 +541,15 @@ private fun BookDetailContent(
                 }
         }
 
-        DetailSummary(book, vm.canRate, ui.ratingUpdating, vm::setRating)
+        DetailSummary(
+            book,
+            vm.canRate,
+            ui.ratingUpdating,
+            vm::setRating,
+            ui.personalRatings,
+            ui.halfStarRatings,
+            vm::setPersonalRating,
+        )
 
         if (book.linkedBooks.isNotEmpty()) {
             Column(
@@ -1055,7 +1069,7 @@ private fun ShelfCards(
             }
         }
 
-        if (vm.canRate || book.rating != null) {
+        if (vm.canRate || book.ratingExact != null || book.rating != null) {
             Surface(
                 color = MaterialTheme.colorScheme.surface,
                 shape = RoundedCornerShape(10.dp),
@@ -1072,7 +1086,7 @@ private fun ShelfCards(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     StarRating(
-                        value = book.rating,
+                        value = book.ratingExact ?: book.rating,
                         onChange = if (vm.canRate) vm::setRating else null,
                         enabled = !ui.ratingUpdating,
                     )

@@ -287,3 +287,5 @@ BookDetail.libraryReadOnly selects record-only deletion explanation; original fi
 ### BA-C75 - personal-rating fractional offline queue
 
 Room10 adds pending_personal_ratings with server/user/book composite ownership and REAL rating, leaving legacy integer queue unchanged. MIGRATION_9_10 only creates new table. PersonalRatingRepository validates values, persists before upload, overlays pending exact value, acknowledges matching timestamp and retries in32-row batches capped at8 batches. SyncWorker flushes both queues. UI/capability connection pending.
+
+BA-C75 UI follow-up: BookDetailViewModel negotiates personal-book-rating/half-star-ratings once, keeps canEditMetadata separate from canRate, overlays scoped queue and routes personal writes to new repository. PersonalRatingDialog rounds slider steps before save. DetailSummary reads ratingExact. Preserve401 pending writes; report/drop exact rejected403 entry, keep408/429/server failures queued. Capability cold-offline cache and end-to-end personal HTTP acceptance pending.

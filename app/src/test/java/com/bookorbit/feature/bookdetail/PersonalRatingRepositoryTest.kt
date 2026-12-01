@@ -8,6 +8,7 @@ import com.bookorbit.core.sync.SyncScheduler
 import com.bookorbit.util.MainDispatcherRule
 import io.mockk.*
 import kotlinx.coroutines.test.runTest
+import okhttp3.ResponseBody.Companion.toResponseBody
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
@@ -48,5 +49,35 @@ class PersonalRatingRepositoryTest {
         assertFalse(repo.flushPending())
         coVerify { dao.acknowledge("https://fixture.invalid", 3, 7, saved.captured.updatedAt) }
         coVerify(exactly = 2) { api.setPersonalRating(7, PersonalRatingRequest(3.5)) }
+    }
+
+    @Test
+    fun expiredSessionRetainsQueueWhileForbiddenRatingIsReported() = runTest {
+        for (code in listOf(401, 403)) {
+            val api = mockk<ApiService>()
+            val dao = mockk<PendingPersonalRatingDao>(relaxed = true)
+            val scheduler = mockk<SyncScheduler>(relaxed = true)
+            val session =
+                mockk<SessionManager> {
+                    every { serverUrl } returns "https://fixture.invalid"
+                    every { currentUser } returns AuthUser(3, "fixture")
+                }
+            coEvery { api.setPersonalRating(any(), any()) } throws
+                retrofit2.HttpException(
+                    retrofit2.Response.error<BookDetail>(code, "rejected".toResponseBody())
+                )
+            val outcome = runCatching {
+                PersonalRatingRepository(api, dao, session, scheduler).save(7, 3.5, true)
+            }
+            if (code == 401) {
+                assertTrue(outcome.isSuccess)
+                coVerify(exactly = 0) { dao.acknowledge(any(), any(), any(), any()) }
+                verify { scheduler.schedule() }
+            } else {
+                assertTrue(outcome.isFailure)
+                coVerify(exactly = 1) { dao.acknowledge(any(), any(), any(), any()) }
+                verify(exactly = 0) { scheduler.schedule() }
+            }
+        }
     }
 }
