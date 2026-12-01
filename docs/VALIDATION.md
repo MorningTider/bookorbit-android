@@ -552,3 +552,7 @@ Readonly field/confirmation Full build/JVM and F-Droid JVM/dual Lint passed (/tm
 Explicit return notification native rerun passed (/tmp/bookorbit-explicit-return-native.log). Combined library plus three deletion cases passed320dp/font1.3 (/tmp/bookorbit-series-readonly-narrow.log); display restored. This verifies grouped series destination/back, later book-detail return query refresh, readonly/ordinary delete confirmation and unauthorized guard. Earlier failure is retained above. Final retention wording revised to server policy rather than promising history removal; final source dual-variant checks pending /tmp/bookorbit-return-readonly-final.log.
 
 Final source Full/F-Droid JVM,dual Lint and APK passed (/tmp/bookorbit-return-readonly-final.log).984 resources passed. Both readonly and ordinary retention wording reflects server policy.
+
+## 2026-12-01 fractional personal-rating queue
+
+Full/F-Droid JVM passed (/tmp/bookorbit-personal-queue-tests.log), dual Lint/test APK passed (/tmp/bookorbit-personal-migration-build.log),984 resources passed. PersonalRatingRepositoryTest covers3.5 failure persistence/overlay, other-user isolation,signed-out no flush and scoped timestamp acknowledgement after retry. DatabaseUpgradeTest four actual Room upgrade cases5/7/8/9 to10 passed (/tmp/bookorbit-personal-migration-native.log): downloads/file bytes,reader/audio positions and existing queues preserved; new REAL column retains3.5. Personal rating UI/permissions not yet enabled.

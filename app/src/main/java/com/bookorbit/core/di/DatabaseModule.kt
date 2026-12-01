@@ -37,10 +37,21 @@ object DatabaseModule {
         session.activeDataScope = scope
         val name = if (scope.isEmpty()) "bookorbit.db" else "bookorbit-$scope.db"
         return Room.databaseBuilder(context, BookOrbitDatabase::class.java, name)
-            .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+            .addMigrations(
+                MIGRATION_5_6,
+                MIGRATION_6_7,
+                MIGRATION_7_8,
+                MIGRATION_8_9,
+                com.bookorbit.core.db.MIGRATION_9_10,
+            )
             .fallbackToDestructiveMigration()
             .build()
     }
+
+    @Provides
+    fun providePendingPersonalRatingDao(
+        db: BookOrbitDatabase
+    ): com.bookorbit.core.db.PendingPersonalRatingDao = db.pendingPersonalRatingDao()
 
     @Provides
     fun provideReaderProgressDao(db: BookOrbitDatabase): ReaderProgressDao = db.readerProgressDao()

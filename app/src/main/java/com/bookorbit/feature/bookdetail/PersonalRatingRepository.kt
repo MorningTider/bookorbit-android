@@ -1,0 +1,81 @@
+package com.bookorbit.feature.bookdetail
+
+import com.bookorbit.core.auth.SessionManager
+import com.bookorbit.core.db.PendingPersonalRating
+import com.bookorbit.core.db.PendingPersonalRatingDao
+import com.bookorbit.core.model.*
+import com.bookorbit.core.network.ApiService
+import com.bookorbit.core.sync.SyncScheduler
+import java.util.concurrent.atomic.AtomicLong
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+
+@Singleton
+class PersonalRatingRepository
+@Inject
+constructor(
+    private val api: ApiService,
+    private val dao: PendingPersonalRatingDao,
+    private val session: SessionManager,
+    private val scheduler: SyncScheduler,
+) {
+    private val writes = Mutex()
+    private val clock = AtomicLong()
+
+    private fun owner(): Pair<String, Int>? {
+        val server = session.serverUrl ?: return null
+        val user = session.currentUser ?: return null
+        return server to user.id
+    }
+
+    suspend fun capabilities() = api.getAppInfo()
+
+    suspend fun save(bookId: Int, rating: Double?, halfStars: Boolean) =
+        writes.withLock {
+            require(validPersonalRating(rating, halfStars))
+            val current = owner() ?: return@withLock
+            val entry =
+                PendingPersonalRating(
+                    current.first,
+                    current.second,
+                    bookId,
+                    rating,
+                    clock.updateAndGet { maxOf(System.currentTimeMillis(), it + 1) },
+                )
+            dao.upsert(entry)
+            if (!upload(entry)) scheduler.schedule()
+        }
+
+    suspend fun overlay(book: BookDetail): BookDetail {
+        val current = owner() ?: return book
+        val pending = dao.get(current.first, current.second, book.id) ?: return book
+        return book.copy(rating = pending.rating, ratingExact = pending.rating)
+    }
+
+    private suspend fun upload(entry: PendingPersonalRating): Boolean {
+        if (owner() != (entry.serverUrl to entry.userId)) return false
+        return try {
+            api.setPersonalRating(entry.bookId, PersonalRatingRequest(entry.rating))
+            dao.acknowledge(entry.serverUrl, entry.userId, entry.bookId, entry.updatedAt)
+            true
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+            false
+        }
+    }
+
+    suspend fun flushPending(): Boolean =
+        writes.withLock {
+            val current = owner() ?: return@withLock false
+            repeat(8) {
+                val batch = dao.batch(current.first, current.second)
+                if (batch.isEmpty()) return@withLock false
+                for (entry in batch) if (!upload(entry)) return@withLock true
+            }
+            dao.batch(current.first, current.second).isNotEmpty()
+        }
+}

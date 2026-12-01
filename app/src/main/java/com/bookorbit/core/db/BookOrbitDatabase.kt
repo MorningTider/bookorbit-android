@@ -12,6 +12,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
 @Database(
     entities =
         [
+            PendingPersonalRating::class,
             ReaderProgressEntity::class,
             AudioProgressEntity::class,
             DownloadEntity::class,
@@ -21,10 +22,12 @@ import androidx.sqlite.db.SupportSQLiteDatabase
             PendingAnnotationOpEntity::class,
             AnnotationCacheEntity::class,
         ],
-    version = 9,
+    version = 10,
     exportSchema = false,
 )
 abstract class BookOrbitDatabase : RoomDatabase() {
+    abstract fun pendingPersonalRatingDao(): PendingPersonalRatingDao
+
     abstract fun readerProgressDao(): ReaderProgressDao
 
     abstract fun audioProgressDao(): AudioProgressDao
@@ -92,5 +95,14 @@ val MIGRATION_8_9 =
         override fun migrate(db: SupportSQLiteDatabase) {
             db.execSQL("ALTER TABLE `pending_annotation_ops` ADD COLUMN `pdfJson` TEXT")
             db.execSQL("ALTER TABLE `annotation_cache` ADD COLUMN `ownerUserId` INTEGER")
+        }
+    }
+
+val MIGRATION_9_10 =
+    object : Migration(9, 10) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL(
+                "CREATE TABLE IF NOT EXISTS `pending_personal_ratings` (`serverUrl` TEXT NOT NULL, `userId` INTEGER NOT NULL, `bookId` INTEGER NOT NULL, `rating` REAL, `updatedAt` INTEGER NOT NULL, PRIMARY KEY(`serverUrl`, `userId`, `bookId`))"
+            )
         }
     }

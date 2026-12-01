@@ -31,6 +31,7 @@ constructor(
     private val readingSessionTracker: ReadingSessionTracker,
     private val annotationRepository: ReaderAnnotationRepository,
     private val session: SessionManager,
+    private val personalRatings: com.bookorbit.feature.bookdetail.PersonalRatingRepository,
     private val bookmarkRepository: com.bookorbit.feature.reader.ReaderBookmarkRepository? = null,
 ) : CoroutineWorker(appContext, params) {
 
@@ -44,6 +45,7 @@ constructor(
                 bookmarkRepository?.flushPending() ?: false,
                 readerProgressRepository.flushPending(),
                 audioProgressRepository.flushPending(),
+                personalRatings.flushPending(),
                 bookDetailRepository.flushPendingRatings(),
                 bookDetailRepository.flushPendingReadStatus(),
             )

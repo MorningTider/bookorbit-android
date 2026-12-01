@@ -12,6 +12,8 @@ import org.junit.runner.RunWith
 
 @RunWith(AndroidJUnit4::class)
 class DatabaseUpgradeTest {
+    @Test fun versionNinePreservesQueuesAndAddsFractionalPersonalRatings() = verifyUpgrade(9)
+
     @Test fun versionEightPreservesDownloadsAndQueues() = verifyUpgrade(8)
 
     @Test fun versionSevenPreservesDownloadsPositionsAndOfflineQueues() = verifyUpgrade(7)
@@ -63,20 +65,39 @@ class DatabaseUpgradeTest {
                     )
                     old.execSQL("INSERT INTO annotation_cache VALUES (3,'[]')")
                 }
-                if (previousVersion == 8) {
+                if (previousVersion >= 8) {
                     old.execSQL("ALTER TABLE `pending_annotation_ops` ADD COLUMN `userId` INTEGER")
                     old.execSQL(
                         "ALTER TABLE `pending_reading_sessions` ADD COLUMN `userId` INTEGER"
                     )
                 }
+                if (previousVersion >= 9) {
+                    old.execSQL("ALTER TABLE pending_annotation_ops ADD COLUMN pdfJson TEXT")
+                    old.execSQL("ALTER TABLE annotation_cache ADD COLUMN ownerUserId INTEGER")
+                }
                 old.version = previousVersion
             }
             migrated =
                 Room.databaseBuilder(context, BookOrbitDatabase::class.java, name)
-                    .addMigrations(MIGRATION_5_6, MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9)
+                    .addMigrations(
+                        MIGRATION_5_6,
+                        MIGRATION_6_7,
+                        MIGRATION_7_8,
+                        MIGRATION_8_9,
+                        MIGRATION_9_10,
+                    )
                     .build()
             val database = migrated.openHelper.writableDatabase
-            assertEquals(9, database.version)
+            assertEquals(10, database.version)
+            database.execSQL(
+                "INSERT INTO pending_personal_ratings VALUES ('https://fixture',7,3,3.5,1001)"
+            )
+            database
+                .query("SELECT rating FROM pending_personal_ratings WHERE userId=7 AND bookId=3")
+                .use {
+                    assertTrue(it.moveToFirst())
+                    assertEquals(3.5, it.getDouble(0), 0.0)
+                }
             database.query("SELECT cfi,percentage,dirty FROM reader_progress WHERE fileId=9").use {
                 assertTrue(it.moveToFirst())
                 assertEquals("epubcfi(saved)", it.getString(0))
