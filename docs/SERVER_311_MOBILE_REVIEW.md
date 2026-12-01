@@ -12,3 +12,5 @@ Required follow-up, not yet accepted:
 - Comic/DjVu page notes and EPUB obfuscated-font HTTP regression need coverage.
 
 Web-only visual changes and Apple Watch/iOS-only integrations are not Android implementation evidence. No server/SPK changes made by this client task.
+
+Authoritative local v3.11.0 tag inspection: book.controller.ts PATCH books/:id/personal-rating has ordinary session authorization, separate from metadata permission. UpdatePersonalRatingDto accepts PERSONAL_RATING_VALUES. BookCard/BookDetail ratingExact is fractional personal value with rating fallback. Implement via separate DTO/path; do not relax authorization on old metadata rating endpoint.

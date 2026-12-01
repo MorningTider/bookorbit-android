@@ -17,6 +17,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -174,6 +175,7 @@ fun BookCard(
             )
                 Text(
                     book.title ?: stringResource(R.string.card_unknown_title),
+                    modifier = Modifier.testTag("book-title-${book.id}"),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = if (libraryStyle) 1 else 2,
@@ -198,6 +200,7 @@ fun BookCard(
             ) {
                 Text(
                     book.authors.joinToString(", "),
+                    modifier = Modifier.testTag("book-author-${book.id}"),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,

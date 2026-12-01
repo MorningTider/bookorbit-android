@@ -536,3 +536,7 @@ Full/F-Droid JVM, dual Lint and APK/test builds passed (/tmp/bookorbit-library-f
 ## 2026-12-01 library display controls
 
 Full/F-Droid JVM and APK/test build passed (/tmp/bookorbit-library-views-resume.log); dual Lint passed (/tmp/bookorbit-library-views-lint.log);982 resources passed. First native run timed out on detail-return refresh; same APK rerun passed (/tmp/bookorbit-library-views-native-retry.log). ViewModel pager regeneration then Full build/JVM passed (/tmp/bookorbit-library-return-refresh.log), latest APK full navigation passed (/tmp/bookorbit-library-view-refresh-native.log), including list/grid and2-column persistence, sort/back/search. Caption toggles,narrow display controls and final dual-variant refresh checks remain pending. Emulator restarted after confirmed stopped state.
+
+## 2026-12-01 caption visibility and narrow library
+
+Full/F-Droid JVM, dual Lint, APK/test builds passed (/tmp/bookorbit-library-caption-final.log). Actual MainActivity fixture flow passed normal (/tmp/bookorbit-library-caption-native.log) and320dp/font1.3 (/tmp/bookorbit-library-caption-narrow.log): list/grid,2columns persisted, title/author captions hidden and restored, sort direction, detail return refresh and search. Display restored.982 resources passed. This closes those isolated interactions only; series grouping, bulk actions and complete visual comparison remain open.

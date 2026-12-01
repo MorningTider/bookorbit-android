@@ -6,6 +6,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookorbit.core.model.BookCard
@@ -36,6 +37,7 @@ internal fun LibraryBookRow(
             if (showTitle)
                 Text(
                     book.title.orEmpty(),
+                    modifier = Modifier.testTag("book-title-${book.id}"),
                     style = MaterialTheme.typography.titleMedium,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,
@@ -43,6 +45,7 @@ internal fun LibraryBookRow(
             if (showAuthor && book.authors.isNotEmpty())
                 Text(
                     book.authors.joinToString(", "),
+                    modifier = Modifier.testTag("book-author-${book.id}"),
                     style = MaterialTheme.typography.bodySmall,
                     maxLines = 2,
                     overflow = TextOverflow.Ellipsis,

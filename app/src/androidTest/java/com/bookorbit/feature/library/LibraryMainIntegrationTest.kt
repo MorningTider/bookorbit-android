@@ -115,6 +115,17 @@ class LibraryMainIntegrationTest {
                         .columns == 2
                 }
             }
+            viewMenu()
+            compose.onNodeWithText(context.getString(R.string.library_show_titles)).performClick()
+            compose.onNodeWithTag("book-title-94801", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.library_show_authors)).performClick()
+            compose.onNodeWithTag("book-author-94801", useUnmergedTree = true).assertDoesNotExist()
+            compose.onNodeWithText(context.getString(R.string.library_show_titles)).performClick()
+            compose.onNodeWithText(context.getString(R.string.library_show_authors)).performClick()
+            androidx.test.platform.app.InstrumentationRegistry.getInstrumentation()
+                .sendKeyDownUpSync(android.view.KeyEvent.KEYCODE_BACK)
+            compose.onNodeWithTag("book-title-94801", useUnmergedTree = true).assertIsDisplayed()
+            compose.onNodeWithTag("book-author-94801", useUnmergedTree = true).assertIsDisplayed()
             compose.onNodeWithText("#1").assertIsDisplayed()
             compose.onNodeWithText("↑ " + context.getString(R.string.sort_title)).performClick()
             compose.onNodeWithText(context.getString(R.string.sort_added)).performClick()
