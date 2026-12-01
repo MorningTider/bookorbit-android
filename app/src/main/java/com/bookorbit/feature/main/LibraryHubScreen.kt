@@ -80,6 +80,7 @@ fun LibraryHubScreen(
                     }
                 }
             }
+            if (section == 0) com.bookorbit.feature.library.LibraryDisplayMenu()
             androidx.compose.material3.IconButton(onClick = onSearch) {
                 androidx.compose.material3.Icon(
                     androidx.compose.material.icons.Icons.Default.Search,

@@ -271,3 +271,7 @@ BA-C66 layout follow-up: detail hero uses measured cover intrinsic ratio within 
 ### BA-C71 - library presentation and direct navigation
 
 BookGrid opts into libraryStyle BookCard: original cover fit/bottom alignment, series index/dark format badge, single-line title/aligned captions. Compact/home defaults retained. LibrariesScreen direct field/direction sort uses existing query persistence. LibraryHubScreen search navigates native Search. Paged queries and custom sources/scopes retained. Overflow view modes/grouping/bulk selection remain pending.
+
+### BA-C72 - persistent library display controls
+
+Per-library StoredFilterPrefs now includes backward-compatible display defaults: grid/list,2/3columns,title/author visibility. LibraryDisplayMenu shares LibrariesViewModel with list; paged list rows retain cover/update markers. Resume requests regenerate pager in ViewModel. Preserve old filter/sort values on display save. Grouping/bulk actions remain open.

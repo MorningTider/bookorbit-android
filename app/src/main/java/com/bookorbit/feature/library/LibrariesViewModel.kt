@@ -12,12 +12,13 @@ import com.bookorbit.core.paging.BookPagingSource
 import com.bookorbit.core.paging.DEFAULT_PAGE_SIZE
 import com.bookorbit.feature.browse.BrowseRepository
 import com.bookorbit.feature.library.filters.CatalogKind
+import com.bookorbit.feature.library.filters.FilterPrefsStore
 import com.bookorbit.feature.library.filters.LibraryFilters
 import com.bookorbit.feature.library.filters.LibrarySort
 import com.bookorbit.feature.library.filters.StoredFilterPrefs
-import com.bookorbit.feature.library.filters.FilterPrefsStore
 import com.bookorbit.feature.library.filters.buildBookQuery
 import dagger.hilt.android.lifecycle.HiltViewModel
+import javax.inject.Inject
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -26,10 +27,11 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.launch
-import javax.inject.Inject
 
 @HiltViewModel
-class LibrariesViewModel @Inject constructor(
+class LibrariesViewModel
+@Inject
+constructor(
     private val repo: BrowseRepository,
     private val prefsStore: FilterPrefsStore,
     private val progress: com.bookorbit.feature.reader.ReaderProgressRepository,
@@ -38,8 +40,16 @@ class LibrariesViewModel @Inject constructor(
     private val _libraries = MutableStateFlow<List<Library>>(emptyList())
     val libraries = _libraries.asStateFlow()
 
-    /** Where loading the library list stands, so the screen can show an error instead of spinning forever. */
-    enum class Status { LOADING, READY, EMPTY, ERROR }
+    /**
+     * Where loading the library list stands, so the screen can show an error instead of spinning
+     * forever.
+     */
+    enum class Status {
+        LOADING,
+        READY,
+        EMPTY,
+        ERROR,
+    }
 
     private val _status = MutableStateFlow(Status.LOADING)
     val status = _status.asStateFlow()
@@ -50,12 +60,23 @@ class LibrariesViewModel @Inject constructor(
     private val _filters = MutableStateFlow(LibraryFilters())
     val filters = _filters.asStateFlow()
 
+    private val _display = MutableStateFlow(com.bookorbit.feature.library.filters.LibraryDisplay())
+    val display = _display.asStateFlow()
+
     private val _sort = MutableStateFlow(LibrarySort())
     val sort = _sort.asStateFlow()
 
+    private val refreshGeneration = MutableStateFlow(0L)
+
+    fun refreshBooks() {
+        refreshGeneration.value += 1
+    }
+
     @OptIn(ExperimentalCoroutinesApi::class)
     val books: Flow<PagingData<BookCard>> =
-        combine(_selectedId, _filters, _sort) { id, filters, sort -> Triple(id, filters, sort) }
+        combine(_selectedId, _filters, _sort, refreshGeneration) { id, filters, sort, _ ->
+                Triple(id, filters, sort)
+            }
             .flatMapLatest { (id, filters, sort) ->
                 if (id == null) emptyFlow() else pagerFor(id, filters, sort)
             }
@@ -73,11 +94,12 @@ class LibrariesViewModel @Inject constructor(
             val result = runCatching { repo.libraries() }
             val libs = result.getOrDefault(emptyList())
             _libraries.value = libs
-            _status.value = when {
-                result.isFailure -> Status.ERROR
-                libs.isEmpty() -> Status.EMPTY
-                else -> Status.READY
-            }
+            _status.value =
+                when {
+                    result.isFailure -> Status.ERROR
+                    libs.isEmpty() -> Status.EMPTY
+                    else -> Status.READY
+                }
             if (_selectedId.value == null) {
                 libs.firstOrNull()?.id?.let { selectLibrary(it) }
             }
@@ -90,6 +112,7 @@ class LibrariesViewModel @Inject constructor(
             val prefs = prefsStore.load(id)
             _filters.value = prefs.filters
             _sort.value = prefs.sort
+            _display.value = prefs.display
         }
     }
 
@@ -97,21 +120,42 @@ class LibrariesViewModel @Inject constructor(
         _filters.value = filters
         _sort.value = sort
         _selectedId.value?.let { id ->
-            viewModelScope.launch { prefsStore.save(id, StoredFilterPrefs(filters, sort)) }
+            viewModelScope.launch {
+                prefsStore.save(id, StoredFilterPrefs(filters, sort, _display.value))
+            }
+        }
+    }
+
+    fun applyDisplay(value: com.bookorbit.feature.library.filters.LibraryDisplay) {
+        _display.value = value.copy(columns = value.columns.coerceIn(2, 3))
+        _selectedId.value?.let { id ->
+            viewModelScope.launch {
+                prefsStore.save(id, StoredFilterPrefs(_filters.value, _sort.value, _display.value))
+            }
         }
     }
 
     suspend fun searchCatalog(kind: CatalogKind, query: String): List<String> =
         repo.searchCatalog(kind.path, query)
 
-    private fun pagerFor(libraryId: Int, filters: LibraryFilters, sort: LibrarySort): Flow<PagingData<BookCard>> =
+    private fun pagerFor(
+        libraryId: Int,
+        filters: LibraryFilters,
+        sort: LibrarySort,
+    ): Flow<PagingData<BookCard>> =
         Pager(
-            config = PagingConfig(DEFAULT_PAGE_SIZE, initialLoadSize = DEFAULT_PAGE_SIZE, enablePlaceholders = false),
-        ) {
-            BookPagingSource(DEFAULT_PAGE_SIZE) { page, size ->
-                val query = buildBookQuery(filters, sort, page, size)
-                val result = repo.libraryBooks(libraryId, query)
-                Triple(result.items, result.total, result.size)
+                config =
+                    PagingConfig(
+                        DEFAULT_PAGE_SIZE,
+                        initialLoadSize = DEFAULT_PAGE_SIZE,
+                        enablePlaceholders = false,
+                    )
+            ) {
+                BookPagingSource(DEFAULT_PAGE_SIZE) { page, size ->
+                    val query = buildBookQuery(filters, sort, page, size)
+                    val result = repo.libraryBooks(libraryId, query)
+                    Triple(result.items, result.total, result.size)
+                }
             }
-        }.flow
+            .flow
 }

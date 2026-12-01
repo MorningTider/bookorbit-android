@@ -532,3 +532,7 @@ Compared actual official detail screenshot and corrected bounded cover width/int
 ## 2026-11-30 library presentation and direct controls
 
 Full/F-Droid JVM, dual Lint and APK/test builds passed (/tmp/bookorbit-library-final.log, /tmp/bookorbit-library-cover-final.log). Latest APK LibraryMainIntegrationTest passed (/tmp/bookorbit-library-cover-native.log): bottom Library, addedAt sort/direction, detail back refresh and header search. Same functional flow passed320dp/font1.3 before last cover-fit correction (/tmp/bookorbit-library-narrow.log); display restored. Fixture screenshot /tmp/bookorbit-library-main.png inspected, not same-account visual acceptance. Read-only official library/menu captures reveal list/grid,2/3columns,caption toggles,group series,selection/upload pending. No production writes.
+
+## 2026-12-01 library display controls
+
+Full/F-Droid JVM and APK/test build passed (/tmp/bookorbit-library-views-resume.log); dual Lint passed (/tmp/bookorbit-library-views-lint.log);982 resources passed. First native run timed out on detail-return refresh; same APK rerun passed (/tmp/bookorbit-library-views-native-retry.log). ViewModel pager regeneration then Full build/JVM passed (/tmp/bookorbit-library-return-refresh.log), latest APK full navigation passed (/tmp/bookorbit-library-view-refresh-native.log), including list/grid and2-column persistence, sort/back/search. Caption toggles,narrow display controls and final dual-variant refresh checks remain pending. Emulator restarted after confirmed stopped state.

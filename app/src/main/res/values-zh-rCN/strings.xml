@@ -972,4 +972,8 @@
     <string name="detail_delete_book_failed">删除失败，部分服务端文件可能已经移除。请检查服务端后再重试。</string>
     <string name="detail_tap_to_rate">点击评分</string>
     <string name="detail_more_genres">另有 %1$d 项</string>
+    <string name="library_view_options">书库显示选项</string>
+    <string name="library_columns">%1$d 列</string>
+    <string name="library_show_titles">显示书名</string>
+    <string name="library_show_authors">显示作者</string>
 </resources>

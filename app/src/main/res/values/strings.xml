@@ -973,4 +973,8 @@
     <string name="detail_delete_book_failed">Deletion failed. Some server files may already have been removed. Check the server before retrying.</string>
     <string name="detail_tap_to_rate">Tap to rate</string>
     <string name="detail_more_genres">+%1$d more</string>
+    <string name="library_view_options">Library view options</string>
+    <string name="library_columns">%1$d columns</string>
+    <string name="library_show_titles">Show titles</string>
+    <string name="library_show_authors">Show authors</string>
 </resources>

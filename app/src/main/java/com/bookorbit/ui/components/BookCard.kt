@@ -50,6 +50,8 @@ fun BookCard(
     modifier: Modifier = Modifier,
     compact: Boolean = false,
     libraryStyle: Boolean = false,
+    showTitle: Boolean = true,
+    showAuthor: Boolean = true,
     captionStyle: com.bookorbit.core.settings.HomeCaptionStyle? = null,
 ) {
     val imageUrls = LocalImageUrls.current
@@ -165,9 +167,10 @@ fun BookCard(
                 )
         ) {
             if (
-                !compact ||
-                    (captionStyle != null &&
-                        captionStyle != com.bookorbit.core.settings.HomeCaptionStyle.NONE)
+                showTitle &&
+                    (!compact ||
+                        (captionStyle != null &&
+                            captionStyle != com.bookorbit.core.settings.HomeCaptionStyle.NONE))
             )
                 Text(
                     book.title ?: stringResource(R.string.card_unknown_title),
@@ -187,8 +190,10 @@ fun BookCard(
                 )
             }
             if (
-                (!compact ||
-                    captionStyle == com.bookorbit.core.settings.HomeCaptionStyle.TITLE_AUTHOR) &&
+                showAuthor &&
+                    (!compact ||
+                        captionStyle ==
+                            com.bookorbit.core.settings.HomeCaptionStyle.TITLE_AUTHOR) &&
                     book.authors.isNotEmpty()
             ) {
                 Text(

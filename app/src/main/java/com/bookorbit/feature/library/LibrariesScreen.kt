@@ -41,6 +41,7 @@ import kotlinx.coroutines.launch
 
 @Composable
 fun LibrariesScreen(onBookClick: (Int) -> Unit, vm: LibrariesViewModel = hiltViewModel()) {
+    val display by vm.display.collectAsStateWithLifecycle()
     val libraries by vm.libraries.collectAsStateWithLifecycle()
     val status by vm.status.collectAsStateWithLifecycle()
     val selectedId by vm.selectedId.collectAsStateWithLifecycle()
@@ -51,7 +52,7 @@ fun LibrariesScreen(onBookClick: (Int) -> Unit, vm: LibrariesViewModel = hiltVie
     androidx.lifecycle.compose.LifecycleEventEffect(androidx.lifecycle.Lifecycle.Event.ON_RESUME) {
         scope.launch {
             kotlinx.coroutines.withTimeoutOrNull(3_000) { vm.awaitReadingProgress() }
-            books.refresh()
+            vm.refreshBooks()
         }
     }
 
@@ -185,6 +186,7 @@ fun LibrariesScreen(onBookClick: (Int) -> Unit, vm: LibrariesViewModel = hiltVie
             else ->
                 BookGrid(
                     items = books,
+                    display = display,
                     onBookClick = onBookClick,
                     emptyText = stringResource(R.string.no_books_in_this_library),
                     modifier = Modifier.fillMaxSize(),

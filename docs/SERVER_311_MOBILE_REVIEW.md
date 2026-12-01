@@ -1,0 +1,14 @@
+# Server 3.11 mobile compatibility review
+
+Confirmed official v3.11.0 release, commit17ffd73, reviewed2026-12-01. Source: https://github.com/bookorbit/bookorbit/releases/tag/v3.11.0
+
+Required follow-up, not yet accepted:
+- Personal half-star ratings: remove metadata permission requirement only where server capabilities support personal ratings; retain older-server behavior and pending-sync value precision.
+- Read-only libraries: deletion can remove records only, so current permanent-file deletion confirmation must become capability/library aware. Disable unsupported file-changing actions.
+- Request fulfilment uploads: validate format/size/multi-book errors, then follow import status; no production test uploads.
+- Series volumes/chapters/issues and run ordering: preserve new metadata and display labels rather than assuming every index is a volume.
+- Smart Scope narrator/story-arc/gap rules and template import need native compatibility review.
+- History for deleted files/books must retain sessions and support authorized removal; chart navigation should preserve library context.
+- Comic/DjVu page notes and EPUB obfuscated-font HTTP regression need coverage.
+
+Web-only visual changes and Apple Watch/iOS-only integrations are not Android implementation evidence. No server/SPK changes made by this client task.

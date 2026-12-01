@@ -39,6 +39,7 @@ fun BookGrid(
     onBookClick: (Int) -> Unit,
     emptyText: String,
     modifier: Modifier = Modifier,
+    display: com.bookorbit.feature.library.filters.LibraryDisplay? = null,
 ) {
     val refreshing = items.loadState.refresh is LoadState.Loading
     PullToRefreshBox(
@@ -48,7 +49,11 @@ fun BookGrid(
     ) {
         LazyVerticalGrid(
             // ~3 columns on a phone; more on tablets/landscape instead of 3 stretched cards.
-            columns = GridCells.Adaptive(minSize = 100.dp),
+            columns =
+                if (display?.mode == com.bookorbit.feature.library.filters.LibraryViewMode.LIST)
+                    GridCells.Fixed(1)
+                else if (display != null) GridCells.Fixed(display.columns.coerceIn(2, 3))
+                else GridCells.Adaptive(minSize = 100.dp),
             contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -56,7 +61,18 @@ fun BookGrid(
         ) {
             items(count = items.itemCount, key = items.itemKey { it.id }) { index ->
                 items[index]?.let { book ->
-                    BookCard(book = book, onClick = { onBookClick(book.id) }, libraryStyle = true)
+                    if (display?.mode == com.bookorbit.feature.library.filters.LibraryViewMode.LIST)
+                        LibraryBookRow(book, display.showTitles, display.showAuthors) {
+                            onBookClick(book.id)
+                        }
+                    else
+                        BookCard(
+                            book = book,
+                            onClick = { onBookClick(book.id) },
+                            libraryStyle = true,
+                            showTitle = display?.showTitles != false,
+                            showAuthor = display?.showAuthors != false,
+                        )
                 }
             }
 

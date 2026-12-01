@@ -86,6 +86,35 @@ class LibraryMainIntegrationTest {
             compose.waitUntil(10000) {
                 compose.onAllNodesWithText("Title fixture 1").fetchSemanticsNodes().isNotEmpty()
             }
+            fun viewMenu() {
+                compose
+                    .onNodeWithContentDescription(context.getString(R.string.library_view_options))
+                    .performClick()
+            }
+            viewMenu()
+            compose.onNodeWithText(context.getString(R.string.list_view)).performClick()
+            compose.waitUntil(10000) {
+                kotlinx.coroutines.runBlocking {
+                    com.bookorbit.feature.library.filters
+                        .FilterPrefsStore(context, Json)
+                        .load(94781)
+                        .display
+                        .mode == com.bookorbit.feature.library.filters.LibraryViewMode.LIST
+                }
+            }
+            viewMenu()
+            compose.onNodeWithText(context.getString(R.string.grid_view)).performClick()
+            viewMenu()
+            compose.onNodeWithText(context.getString(R.string.library_columns, 2)).performClick()
+            compose.waitUntil(10000) {
+                kotlinx.coroutines.runBlocking {
+                    com.bookorbit.feature.library.filters
+                        .FilterPrefsStore(context, Json)
+                        .load(94781)
+                        .display
+                        .columns == 2
+                }
+            }
             compose.onNodeWithText("#1").assertIsDisplayed()
             compose.onNodeWithText("↑ " + context.getString(R.string.sort_title)).performClick()
             compose.onNodeWithText(context.getString(R.string.sort_added)).performClick()
