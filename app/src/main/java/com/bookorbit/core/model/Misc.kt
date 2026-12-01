@@ -12,6 +12,7 @@ data class AppInfo(
     val updateAvailable: Boolean? = null,
     val latestVersion: String? = null,
     val bookDockPath: String? = null,
+    val features: List<String> = emptyList(),
 )
 
 /** Catalog typeahead rows (`GET /metadata/{authors,genres,tags,languages}`) return `{ name }`. */

@@ -81,6 +81,12 @@ interface ApiService {
     @POST("genres/{id}/books/query")
     suspend fun searchGenreBooks(@Path("id") id: Int, @Body query: BookQuery): BooksPage
 
+    @PATCH("books/{id}/personal-rating")
+    suspend fun setPersonalRating(
+        @Path("id") id: Int,
+        @Body body: com.bookorbit.core.model.PersonalRatingRequest,
+    ): BookDetail
+
     @HTTP(method = "DELETE", path = "books", hasBody = true)
     suspend fun deleteLibraryBooks(@Body body: com.bookorbit.core.model.CollectionBookIds)
 

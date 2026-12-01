@@ -64,6 +64,7 @@ data class BookCard(
     val language: String? = null,
     val genres: List<String> = emptyList(),
     val rating: Double? = null,
+    val ratingExact: Double? = null,
     val readingProgress: Double? = null,
     val addedAt: String,
     val hasCover: Boolean = false,
@@ -96,6 +97,7 @@ data class BookDetail(
     val seriesName: String? = null,
     val seriesIndex: Double? = null,
     val rating: Double? = null,
+    val ratingExact: Double? = null,
     val coverSource: String? = null,
     val providerIds: Map<String, String?> = emptyMap(),
     val authors: List<BookAuthorRef> = emptyList(),
@@ -199,3 +201,17 @@ data class LinkedBookSummary(
             )
             .joinToString(" · ")
 }
+
+@Serializable data class PersonalRatingRequest(val rating: Double?)
+
+fun AppInfo.supportsPersonalRatings() = "personal-book-rating" in features
+
+fun AppInfo.supportsHalfStarRatings() = supportsPersonalRatings() && "half-star-ratings" in features
+
+fun validPersonalRating(value: Double?, halfStars: Boolean): Boolean =
+    value == null ||
+        value.isFinite() &&
+            value >= (if (halfStars) .5 else 1.0) &&
+            value <= 5.0 &&
+            (if (halfStars) value * 2 == kotlin.math.floor(value * 2)
+            else value == kotlin.math.floor(value))
