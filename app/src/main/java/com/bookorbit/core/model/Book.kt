@@ -202,7 +202,15 @@ data class LinkedBookSummary(
             .joinToString(" · ")
 }
 
-@Serializable data class PersonalRatingRequest(val rating: Double?)
+@Serializable
+data class PersonalRatingRequest(val rating: kotlinx.serialization.json.JsonElement) {
+    constructor(
+        rating: Double?
+    ) : this(
+        rating?.let { kotlinx.serialization.json.JsonPrimitive(it) }
+            ?: kotlinx.serialization.json.JsonNull
+    )
+}
 
 fun AppInfo.supportsPersonalRatings() = "personal-book-rating" in features
 

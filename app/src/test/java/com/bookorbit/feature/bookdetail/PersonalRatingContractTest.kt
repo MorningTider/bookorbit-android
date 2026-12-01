@@ -22,7 +22,10 @@ class PersonalRatingContractTest {
     @Test
     fun fractionalValuesAndExplicitClearUsePersonalContract() {
         assertEquals("{\"rating\":3.5}", Json.encodeToString(PersonalRatingRequest(3.5)))
-        assertEquals("{\"rating\":null}", Json.encodeToString(PersonalRatingRequest(null)))
+        assertEquals(
+            "{\"rating\":null}",
+            Json { explicitNulls = false }.encodeToString(PersonalRatingRequest(null)),
+        )
         assertTrue(validPersonalRating(.5, true))
         assertTrue(validPersonalRating(null, false))
         assertFalse(validPersonalRating(3.5, false))

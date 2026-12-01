@@ -399,6 +399,9 @@ constructor(
     }
 
     fun setPersonalRating(rating: Double?) {
+        val server = session.serverUrl ?: return
+        val user = session.currentUser ?: return
+        val owner = server to user.id
         if (
             !_ui.value.personalRatings ||
                 !canRate ||
@@ -409,14 +412,16 @@ constructor(
         _ui.update { it.copy(ratingUpdating = true, ratingError = false) }
         viewModelScope.launch {
             try {
-                personalRatings.save(bookId, rating, _ui.value.halfStarRatings)
-                reloadBook()
+                personalRatings.save(bookId, rating, _ui.value.halfStarRatings, owner)
+                if (owner == (session.serverUrl to session.currentUser?.id)) reloadBook()
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
             } catch (_: Exception) {
-                _ui.update { it.copy(ratingError = true) }
+                if (owner == (session.serverUrl to session.currentUser?.id))
+                    _ui.update { it.copy(ratingError = true) }
             } finally {
-                _ui.update { it.copy(ratingUpdating = false) }
+                if (owner == (session.serverUrl to session.currentUser?.id))
+                    _ui.update { it.copy(ratingUpdating = false) }
             }
         }
     }
